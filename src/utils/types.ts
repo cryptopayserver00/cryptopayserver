@@ -50,6 +50,7 @@ export interface OrderType {
   lightningInvoice: string
   lightningUrl: string
   cryptoAmount: string
+  cryptoDecimals?: number
   fromAddress: string
   toAddress: string
   hash: string
@@ -64,6 +65,8 @@ export interface OrderType {
   storeWebsite: string
   storeCustomCssUrl?: string
   sourceType: string
+  /** Present for authenticated merchants — use as /invoices/{id}?t=… share link. */
+  accessToken?: string
 }
 
 export interface PaymentRequestType {

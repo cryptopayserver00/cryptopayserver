@@ -9,6 +9,9 @@ import {
   STORE_PERMISSION,
   storeAccessHasPermission,
 } from '@/lib/auth'
+import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
+import { formatPayoutCryptoAmount } from '@/lib/security/payout-price'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -46,6 +49,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return forbidden(res)
     }
 
+    const decimals = resolveInvoiceCryptoDecimals({
+      crypto: payout.crypto,
+      chainId: payout.chain_id,
+      network: payout.network,
+    })
+
     return res.status(200).json({
       message: '',
       result: true,
@@ -53,8 +62,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         address: payout.address,
         crypto: payout.crypto,
         currency: payout.currency,
-        amount: payout.amount,
-        cryptoAmount: payout.crypto_amount,
+        amount: formatInvoiceFiatAmount(payout.amount),
+        cryptoAmount: formatPayoutCryptoAmount(payout.crypto_amount, decimals),
+        cryptoDecimals: decimals,
+        chainId: payout.chain_id,
+        network: payout.network,
       },
     })
   } catch (e) {

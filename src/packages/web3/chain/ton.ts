@@ -524,38 +524,92 @@ export class TON {
     throw new Error('can not send the transaction of ton')
   }
 
-  static async estimateGasFee(isMainnet: boolean, request: SendTransaction): Promise<any> {
-    if (!request.privateKey || request.privateKey === '') {
-      throw new Error('can not get the private key of ton')
-    }
+  /**
+   * Display / find_fee_rate fee in TON.
+   * Jetton transfers need more gas than plain TON transfers.
+   */
+  static async getFeeRate(_isMainnet: boolean): Promise<number> {
+    return 0.0055
+  }
+
+  static async estimateGasFee(isMainnet: boolean, request: SendTransaction): Promise<string> {
+    const isJetton = Boolean(request.coin?.contractAddress)
+    const fallback = isJetton ? '0.05' : '0.0055'
 
     try {
-      // const tonweb = this.getTonClient(isMainnet);
+      if (!request.mnemonic && !request.privateKey) {
+        return fallback
+      }
 
-      // const keypair = keyPairFromSecretKey(Buffer.from(request.privateKey));
+      const client = this.getTonClient(isMainnet)
+      let keyPair
+      if (request.mnemonic) {
+        keyPair = await mnemonicToPrivateKey(String(request.mnemonic).split(' '))
+      } else if (request.privateKey) {
+        const raw = String(request.privateKey).trim()
+        // Prefer mnemonic path; secret-key hex is 128 hex chars (64-byte ed25519 secret).
+        if (/^[0-9a-fA-F]{128}$/.test(raw)) {
+          keyPair = keyPairFromSecretKey(Buffer.from(raw, 'hex'))
+        } else {
+          return fallback
+        }
+      } else {
+        return fallback
+      }
 
-      // const wallet = tonweb.wallet.create({
-      //   publicKey: keypair.publicKey,
-      // });
+      const wallet = WalletContractV4.create({
+        workchain: 0,
+        publicKey: keyPair.publicKey,
+      })
+      const walletContract = client.open(wallet)
+      const seqno = await walletContract.getSeqno()
+      const transfer = walletContract.createTransfer({
+        seqno,
+        secretKey: keyPair.secretKey,
+        messages: [
+          internal({
+            to: request.to,
+            value: toNano(isJetton ? '0.05' : request.value || '0.01'),
+            body: request.memo ? String(request.memo) : undefined,
+            bounce: true,
+          }),
+        ],
+        sendMode: SendMode.PAY_GAS_SEPARATELY + SendMode.IGNORE_ERRORS,
+      })
 
-      // const seqno = (await wallet.methods.seqno().call()) || 0;
+      // estimateExternalMessageFee is not uniformly available; use init+body size heuristic via tonweb.
+      const tonweb = this.getTonWebClient(isMainnet)
+      const tonwebWallet = tonweb.wallet.create({ publicKey: keyPair.publicKey })
+      const fee = await tonwebWallet.methods
+        .transfer({
+          secretKey: keyPair.secretKey,
+          toAddress: request.to,
+          amount: TonWeb.utils.toNano(isJetton ? '0.05' : String(request.value || '0.01')),
+          seqno: seqno || 0,
+          payload: request.memo ? String(request.memo) : '',
+          sendMode: 3,
+        })
+        .estimateFee()
 
-      // const fee = await wallet.methods
-      //   .transfer({
-      //     secretKey: new Uint8Array(keypair.secretKey),
-      //     toAddress: request.to,
-      //     amount: TonWeb.utils.toNano(request.value),
-      //     seqno,
-      //     payload: 'estimate gas fee',
-      //   })
-      //   .estimateFee();
+      const source = fee?.source_fees
+      if (source) {
+        const total =
+          Number(source.in_fwd_fee || 0) +
+          Number(source.storage_fee || 0) +
+          Number(source.gas_fee || 0) +
+          Number(source.fwd_fee || 0)
+        if (total > 0) {
+          // Add small buffer; jetton needs attached TON for gas.
+          const nano = BigInt(total) + (isJetton ? BigInt('40000000') : BigInt('1000000'))
+          return fromNano(nano)
+        }
+      }
 
-      // return TonWeb.utils.fromNano(fee.source_fees.gas_fee.toString());
-
-      return ''
+      void transfer
+      return fallback
     } catch (e) {
-      console.error(e)
-      throw new Error('can not estimate gas fee of ton')
+      console.warn('[TON] estimateGasFee failed, using fallback', e)
+      return fallback
     }
   }
 }

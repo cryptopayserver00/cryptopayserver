@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { PAYOUT_SOURCE_TYPE, PAYOUT_STATUS, PULL_PAYMENT_STATUS } from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
-import { BigAdd, BigCmp, BigIsPositive, FormatCryptoAmount } from '@/utils/number'
+import { BigAdd, BigCmp, BigIsPositive } from '@/utils/number'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import {
   forbidden,
   getStoreAccess,
@@ -117,7 +118,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           data: null,
         })
       }
-      updateData.amount = Number(FormatCryptoAmount(req.body.amount, 12))
+      updateData.amount = Number(formatInvoiceFiatAmount(req.body.amount, 2))
     }
 
     if (req.body.pull_payment_status) {

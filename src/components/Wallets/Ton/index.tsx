@@ -32,10 +32,12 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useShallow } from 'zustand/react/shallow'
 import { EvmWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const Ton = () => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<EvmWalletType[]>([])
+  const [loading, setLoading] = useState(true)
 
   const [settingId, setSettingId] = useState<number>(0)
   const [paymentExpire, setPaymentExpire] = useState<number>(0)
@@ -159,19 +161,26 @@ const Ton = () => {
   }
 
   const init = async (walletId: number, storeId: number, network: string) => {
-    await Promise.all([
-      await getTonWalletAddress(walletId, network),
-      await getTonPaymentSetting(userId, storeId, network),
-    ])
+    if (!walletId || !storeId) {
+      setWallet([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      await Promise.all([
+        getTonWalletAddress(walletId, network),
+        getTonPaymentSetting(userId, storeId, network),
+      ])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
-    getTonWalletAddress(walletId, network)
-  }, [walletId, network])
-
-  useEffect(() => {
-    getTonPaymentSetting(userId, storeId, network)
-  }, [userId, storeId, network])
+    void init(walletId, storeId, network)
+  }, [userId, walletId, storeId, network])
 
   return (
     <div>
@@ -184,6 +193,7 @@ const Ton = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = '/wallets/ton/send'
               }}
@@ -191,6 +201,7 @@ const Ton = () => {
               Send
             </Button>
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = `/wallets/receive?chainId=${
                   CHAINS.TON
@@ -200,19 +211,32 @@ const Ton = () => {
               Receive
             </Button>
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = '/wallets/manage/privatekey'
               }}
             >
               Private Key
             </Button>
-            <Button onClick={onClickRescanAddress}>Rescan address</Button>
-            <Button variant="ghost" size="icon" aria-label="Wallet settings" aria-pressed={isSettings} onClick={() => setIsSettings(!isSettings)}>
+            <Button onClick={onClickRescanAddress} disabled={loading}>
+              Rescan address
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Wallet settings"
+              aria-pressed={isSettings}
+              disabled={loading}
+              onClick={() => setIsSettings(!isSettings)}
+            >
               <Settings className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
+        {loading ? (
+          <LoadingBlock label="Loading Ton Wallet…" />
+        ) : (
         <div className="mt-10">
           {isSettings ? (
             <div className="max-w-md">
@@ -352,6 +376,7 @@ const Ton = () => {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   )

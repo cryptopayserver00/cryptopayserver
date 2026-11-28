@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Copy, ExternalLink, Archive, CreditCard } from 'lucide-react'
+import { Copy, ExternalLink, Archive, CreditCard, Share2 } from 'lucide-react'
 
 import {
   AlertDialog,
@@ -30,7 +30,8 @@ import {
   GetBlockchainTxUrlByChainIds,
 } from '@/utils/web3'
 import { CHAINS } from '@/packages/constants/blockchain'
-import { FormatCryptoDisplay } from '@/utils/number'
+import { FormatCryptoAmount } from '@/utils/number'
+import { formatBlockchainTime } from '@/utils/invoice-format'
 import { OmitMiddleString } from '@/utils/strings'
 import { GetImgSrcByChain } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
@@ -116,12 +117,33 @@ const PaymentInvoiceDetails = () => {
     }
   }
 
-  const copyToClipboard = async (text: string) => {
+  const copyToClipboard = async (text: string, successMessage = 'Copied successfully') => {
     if (!text) return
     await navigator.clipboard.writeText(text)
-    setSnackMessage('Copied successfully')
+    setSnackMessage(successMessage)
     setSnackSeverity('success')
     setSnackOpen(true)
+  }
+
+  const buildCheckoutShareUrl = () => {
+    if (!order?.orderId) return ''
+    const token = String(order.accessToken || '').trim()
+    const path = token
+      ? `/invoices/${order.orderId}?t=${encodeURIComponent(token)}`
+      : `/invoices/${order.orderId}`
+    if (typeof window === 'undefined') return path
+    return `${window.location.origin}${path}`
+  }
+
+  const onCopyPaymentLink = async () => {
+    const url = buildCheckoutShareUrl()
+    if (!url || !order?.accessToken) {
+      setSnackSeverity('error')
+      setSnackMessage('Payment link is unavailable. Refresh the page and try again.')
+      setSnackOpen(true)
+      return
+    }
+    await copyToClipboard(url, 'Payment link copied — share it with your buyer.')
   }
 
   const renderStatusBadge = (status: string) => {
@@ -159,12 +181,23 @@ const PaymentInvoiceDetails = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            className="gap-1.5"
+            onClick={onCopyPaymentLink}
+            disabled={!order.accessToken}
+            title="Copy public checkout link with access token"
+          >
+            <Share2 className="h-4 w-4" />
+            Copy payment link
+          </Button>
+
           <Button
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-sm"
             onClick={() => {
-              // Merchant session can open checkout without token; buyers need ?t=.
-              window.location.href = '/invoices/' + order.orderId
+              // Open buyer checkout with share token so private windows work too.
+              window.location.href = buildCheckoutShareUrl() || `/invoices/${order.orderId}`
             }}
           >
             <CreditCard className="w-4 h-4 mr-2" />
@@ -246,6 +279,30 @@ const PaymentInvoiceDetails = () => {
                 }
               />
               <DetailRow label="Refund Email" value={order.buyerEmail || '-'} />
+              {order.accessToken ? (
+                <DetailRow
+                  label="Payment Link"
+                  value={
+                    <div className="flex items-center gap-1.5 max-w-full">
+                      <span
+                        className="font-mono text-xs break-all text-left"
+                        title={buildCheckoutShareUrl()}
+                      >
+                        {OmitMiddleString(buildCheckoutShareUrl(), 18)}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 shrink-0"
+                        onClick={onCopyPaymentLink}
+                        title="Copy payment link"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  }
+                />
+              ) : null}
             </CardContent>
           </Card>
 
@@ -367,18 +424,18 @@ const PaymentInvoiceDetails = () => {
 
               <DetailRow
                 label="Rate"
-                value={`${CURRENCY_SYMBOLS[order.currency] || ''}${order.rate}`}
+                value={`${CURRENCY_SYMBOLS[order.currency] || ''}${FormatCryptoAmount(order.rate, 8)}`}
               />
 
               <DetailRow
                 label="Total Due"
                 value={
                   <span
-                    className="font-bold text-foreground"
+                    className="font-bold text-foreground font-mono"
                     title={`${order.cryptoAmount} ${order.crypto}`}
                   >
-                    {FormatCryptoDisplay(order.cryptoAmount, { coin: order.crypto })}{' '}
-                    {order.crypto}
+                    {/* API already rounds to token decimals — do not re-truncate USDT to 2dp */}
+                    {order.cryptoAmount} {order.crypto}
                   </span>
                 }
               />
@@ -463,7 +520,7 @@ const PaymentInvoiceDetails = () => {
                   {order.blockTimestamp ? (
                     <DetailRow
                       label="Block Timestamp"
-                      value={new Date(order.blockTimestamp).toLocaleString()}
+                      value={formatBlockchainTime(order.blockTimestamp)}
                     />
                   ) : null}
                 </>

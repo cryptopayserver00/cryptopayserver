@@ -22,6 +22,7 @@ import lightningPayReq from 'bolt11'
 import { BtcToSatoshis } from '@/utils/number'
 import { useShallow } from 'zustand/react/shallow'
 import { LightningRowType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const CODE_SNIPPETS: Record<string, string> = {
   clightning:
@@ -64,6 +65,7 @@ const Lightning = () => {
   const [page, setPage] = useState<number>(1)
   const [text, setText] = useState<string>('')
   const [openDialog, setOpenDialog] = useState<boolean>(false)
+  const [loading, setLoading] = useState(true)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -187,6 +189,12 @@ const Lightning = () => {
 
   async function init(userId: number, storeId: number, network: string) {
     try {
+      setLoading(true)
+      if (!storeId) {
+        setRows([])
+        return
+      }
+
       const response: any = await axios.get(Http.find_lightning_network, {
         params: {
           user_id: userId,
@@ -224,6 +232,8 @@ const Lightning = () => {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -283,6 +293,14 @@ const Lightning = () => {
       setSnackOpen(true)
       console.error(e)
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-10">
+        <LoadingBlock label="Loading Lightning…" />
+      </div>
+    )
   }
 
   return (

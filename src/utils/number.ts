@@ -154,6 +154,30 @@ export function BigAlmostEqual(
   }
 }
 
+/**
+ * Compare amounts at token on-chain precision.
+ * Invoice fiat→crypto often keeps extra fractions (e.g. 11.005965233156) while
+ * chain transfers are rounded to token decimals (USDT=6 → 11.005965).
+ */
+export function BigAlmostEqualDecimals(
+  a: string | number,
+  b: string | number,
+  decimals: number
+): boolean {
+  try {
+    const d = Math.max(0, Math.min(18, Math.floor(Number(decimals) || 0)))
+    // Round half-up so payer sending exact on-chain units still matches.
+    const left = new Big(String(a ?? 0)).round(d, Big.roundHalfUp)
+    const right = new Big(String(b ?? 0)).round(d, Big.roundHalfUp)
+    if (left.eq(right)) return true
+    // Allow 1 unit of the smallest denomination (e.g. 1 sat / 1 wei / 1 micro-USDT).
+    const unit = new Big(10).pow(-d)
+    return left.minus(right).abs().lte(unit)
+  } catch {
+    return false
+  }
+}
+
 /** UI display decimals by symbol when coin metadata is not in hand. */
 const DISPLAY_DECIMALS_BY_SYMBOL: Record<string, number> = {
   BTC: 8,
@@ -193,6 +217,25 @@ export function GetDisplayDecimalsForSymbol(
   // Stablecoin-ish suffixes
   if (key.includes('USD')) return 2
   return fallback
+}
+
+/**
+ * Round a payable crypto amount to on-chain token decimals.
+ * - up: ceil (invoice fiat coverage)
+ * - down: floor
+ * - halfUp: banker's common half-up
+ * Returns a fixed decimal string (trailing zeros kept for exact chain units).
+ */
+export function RoundToTokenDecimals(
+  value: string | number | null | undefined,
+  decimals: number,
+  mode: 'up' | 'down' | 'halfUp' = 'up'
+): string {
+  const d = Math.max(0, Math.min(18, Math.floor(Number(decimals) || 0)))
+  const num = new Big(String(value ?? 0))
+  const rounding =
+    mode === 'down' ? Big.roundDown : mode === 'halfUp' ? Big.roundHalfUp : Big.roundUp
+  return num.round(d, rounding).toFixed(d)
 }
 
 /**

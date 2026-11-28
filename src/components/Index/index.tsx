@@ -15,12 +15,14 @@ import {
   Loader2,
   FlaskConical,
   AlertTriangle,
+  Store,
 } from 'lucide-react'
 import HomeHeader from '../Home/HomeHeader'
 import HomeFooter from '../Home/HomeFooter'
 import { RouteType } from '@/utils/types'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
+import { useStorePresistStore } from '@/lib/store/store'
 
 const snackIcons = {
   success: { icon: CheckCircle2, className: 'text-green-500' },
@@ -42,6 +44,8 @@ const Index = () => {
     setSidebarCollapsed,
     network,
     showProgress,
+    progressKind,
+    endProgress,
   } = useUserPresistStore(
     useShallow((state) => ({
       isLogin: state.isLogin,
@@ -51,6 +55,15 @@ const Index = () => {
       setSidebarCollapsed: state.setSidebarCollapsed,
       network: state.network,
       showProgress: state.showProgress,
+      progressKind: state.progressKind,
+      endProgress: state.endProgress,
+    }))
+  )
+
+  const { storeId, storeName } = useStorePresistStore(
+    useShallow((state) => ({
+      storeId: state.storeId,
+      storeName: state.storeName,
     }))
   )
 
@@ -86,6 +99,11 @@ const Index = () => {
   }
 
   useEffect(() => {
+    // Clear any stuck overlay left from a previous session.
+    endProgress()
+  }, [endProgress])
+
+  useEffect(() => {
     setSnackOpen(false)
   }, [setSnackOpen])
 
@@ -97,6 +115,9 @@ const Index = () => {
 
   const SnackIcon = snackSeverity ? snackIcons[snackSeverity]?.icon : Info
   const snackIconClass = snackSeverity ? snackIcons[snackSeverity]?.className : ''
+  const contentKey = `${network}-${storeId}`
+  const isStoreProgress = progressKind === 'store'
+  const isTestnetNetworkProgress = progressKind === 'network' && network === 'testnet'
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -141,7 +162,7 @@ const Index = () => {
             ) : null}
 
             <main
-              key={network}
+              key={contentKey}
               className={cn(
                 'flex-1 w-full min-w-0 px-3 py-4 sm:px-4 sm:py-5 lg:p-6 transition-opacity duration-300',
                 showProgress ? 'opacity-40 pointer-events-none' : 'opacity-100'
@@ -154,7 +175,7 @@ const Index = () => {
         </div>
       ) : (
         <div className="flex flex-col min-h-screen">
-          <main key={network} className="flex-1 w-full min-w-0">
+          <main key={contentKey} className="flex-1 w-full min-w-0">
             {currentRoute?.component || null}
           </main>
           {currentRoute?.enableHomeFooter && <HomeFooter />}
@@ -167,10 +188,16 @@ const Index = () => {
             <div
               className={cn(
                 'flex h-12 w-12 items-center justify-center rounded-full',
-                network === 'testnet' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                isStoreProgress
+                  ? 'bg-sky-100 text-sky-700'
+                  : isTestnetNetworkProgress
+                    ? 'bg-amber-100 text-amber-700'
+                    : 'bg-emerald-100 text-emerald-700'
               )}
             >
-              {network === 'testnet' ? (
+              {isStoreProgress ? (
+                <Store className="h-6 w-6" />
+              ) : isTestnetNetworkProgress ? (
                 <AlertTriangle className="h-6 w-6" />
               ) : (
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -178,10 +205,14 @@ const Index = () => {
             </div>
             <div>
               <p className="text-base font-semibold">
-                Switching to {network === 'testnet' ? 'Testnet' : 'Mainnet'}
+                {isStoreProgress
+                  ? `Switching to ${storeName || 'store'}`
+                  : `Switching to ${network === 'testnet' ? 'Testnet' : 'Mainnet'}`}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Reloading wallets, invoices, and balances for this network…
+                {isStoreProgress
+                  ? 'Reloading wallets, invoices, and balances for this store…'
+                  : 'Reloading wallets, invoices, and balances for this network…'}
               </p>
             </div>
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

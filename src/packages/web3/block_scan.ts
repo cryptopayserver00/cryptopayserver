@@ -143,7 +143,8 @@ export class BLOCKSCAN {
       if (pageSize) {
         findData.page_size = pageSize
       } else {
-        findData.page_size = 10
+        // Settlement may need more than the newest few txs on busy shared addresses.
+        findData.page_size = 50
       }
 
       const url = this.baseUrl + '/getTransactionsByChainAndAddress'

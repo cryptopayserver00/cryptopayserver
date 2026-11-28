@@ -1,10 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { PAYMENT_REQUEST_STATUS } from '@/packages/constants'
-import { BigIsPositive, FormatCryptoAmount, GenerateOrderIDByTime } from '@/utils/number'
+import { BigIsPositive, GenerateOrderIDByTime } from '@/utils/number'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireStorePermission, STORE_PERMISSION } from '@/lib/auth'
 import { signPublicResource } from '@/lib/security/public-token'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -37,7 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (req.body.amount == null || req.body.amount === '' || !BigIsPositive(req.body.amount)) {
       return res.status(200).json({ message: 'Invalid amount', result: false, data: null })
     }
-    const amount = Number(FormatCryptoAmount(req.body.amount, 12))
+    const amount = Number(formatInvoiceFiatAmount(req.body.amount, 2))
 
     const paymentRequestId = GenerateOrderIDByTime()
     const title = req.body.title

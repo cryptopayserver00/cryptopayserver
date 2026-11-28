@@ -8,6 +8,7 @@ import {
   signPublicResource,
   verifyPublicResource,
 } from '@/lib/security/public-token'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -82,7 +83,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       result: true,
       data: invoices.map((item) => ({
         orderId: item.order_id,
-        amount: item.amount,
+        amount: formatInvoiceFiatAmount(item.amount),
         currency: item.currency,
         orderStatus: item.order_status,
         accessToken: signPublicResource('invoice', item.order_id),

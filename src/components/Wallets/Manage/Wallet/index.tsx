@@ -33,6 +33,7 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { BlockchainCoinType, BlockchainType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const ManageWallet = () => {
   const [openExplain, setOpenExplain] = useState<boolean>(false)
@@ -41,6 +42,7 @@ const ManageWallet = () => {
   const [isBackup, setIsBackup] = useState<boolean>(false)
   const [open, setOpen] = useState<boolean>(false)
   const [blockchains, setBlockchains] = useState<BlockchainType[]>([])
+  const [loading, setLoading] = useState(true)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -218,18 +220,34 @@ const ManageWallet = () => {
   }
 
   const init = async (storeId: number, walletId: number, network: string) => {
-    await Promise.all([getWalletInfo(walletId), getWalletManage(walletId, storeId, network)])
+    if (!walletId || !storeId) {
+      setBlockchains([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      await Promise.all([getWalletInfo(walletId), getWalletManage(walletId, storeId, network)])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
-    getWalletInfo(walletId)
-  }, [walletId])
-
-  useEffect(() => {
-    getWalletManage(walletId, storeId, network)
+    void init(storeId, walletId, network)
   }, [walletId, storeId, network])
 
   const defaultExpandedValues = blockchains.slice(0, 2).map((_, index) => `item-${index}`)
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-screen-lg px-4">
+        <h2 className="text-lg font-semibold">Wallet Manage</h2>
+        <LoadingBlock label="Loading wallet…" />
+      </div>
+    )
+  }
 
   return (
     <div>

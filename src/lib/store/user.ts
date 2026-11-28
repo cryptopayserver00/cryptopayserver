@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+export type ProgressKind = 'network' | 'store' | null
+
 type UserPerisistState = {
   userId: number
   userEmail: string
@@ -9,6 +11,7 @@ type UserPerisistState = {
   userTheme: 'auto' | 'light' | 'dark'
   userHideSensitiveInfo: boolean
   showProgress: boolean
+  progressKind: ProgressKind
   sidebarCollapsed: boolean
   network: 'mainnet' | 'testnet'
   lang: string
@@ -31,6 +34,10 @@ type UserPerisistAction = {
   getNetwork: () => string
   setShowProgress: (showProgress: boolean) => void
   getShowProgress: () => boolean
+  setProgressKind: (progressKind: ProgressKind) => void
+  getProgressKind: () => ProgressKind
+  beginProgress: (kind: Exclude<ProgressKind, null>) => void
+  endProgress: () => void
   setSidebarCollapsed: (sidebarCollapsed: boolean) => void
   getSidebarCollapsed: () => boolean
   setLang: (lang: string) => void
@@ -47,13 +54,14 @@ const initialUserState: UserPerisistState = {
   userTheme: 'auto',
   userHideSensitiveInfo: false,
   showProgress: false,
+  progressKind: null,
   sidebarCollapsed: false,
   network: 'mainnet',
   lang: '',
 }
 
-export const useUserPresistStore = create(
-  persist<UserPerisistState & UserPerisistAction>(
+export const useUserPresistStore = create<UserPerisistState & UserPerisistAction>()(
+  persist(
     (set, get) => ({
       ...initialUserState,
 
@@ -73,6 +81,10 @@ export const useUserPresistStore = create(
       getNetwork: () => get().network,
       setShowProgress: (value) => set(() => ({ showProgress: value })),
       getShowProgress: () => get().showProgress,
+      setProgressKind: (value) => set(() => ({ progressKind: value })),
+      getProgressKind: () => get().progressKind,
+      beginProgress: (kind) => set(() => ({ showProgress: true, progressKind: kind })),
+      endProgress: () => set(() => ({ showProgress: false, progressKind: null })),
       setSidebarCollapsed: (value) => set(() => ({ sidebarCollapsed: value })),
       getSidebarCollapsed: () => get().sidebarCollapsed,
       setLang: (value) => set(() => ({ lang: value })),
@@ -84,6 +96,18 @@ export const useUserPresistStore = create(
     }),
     {
       name: 'cryptopayserver.store.user',
+      // Avoid restoring a mid-switch overlay after refresh.
+      partialize: (state) => ({
+        userId: state.userId,
+        userEmail: state.userEmail,
+        username: state.username,
+        isLogin: state.isLogin,
+        userTheme: state.userTheme,
+        userHideSensitiveInfo: state.userHideSensitiveInfo,
+        sidebarCollapsed: state.sidebarCollapsed,
+        network: state.network,
+        lang: state.lang,
+      }),
     }
   )
 )

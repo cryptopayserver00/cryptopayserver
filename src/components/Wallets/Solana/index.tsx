@@ -31,11 +31,13 @@ import {
 } from '@/components/ui/select'
 import { useShallow } from 'zustand/react/shallow'
 import { SolanaWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const Solana = () => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<SolanaWalletType[]>([])
   const [feeRate, setFeeRate] = useState<number>(0)
+  const [loading, setLoading] = useState(true)
 
   const [settingId, setSettingId] = useState<number>(0)
   const [currentUsedAddressId, setCurrentUsedAddressId] = useState<number>(0)
@@ -170,24 +172,27 @@ const Solana = () => {
   }
 
   const init = async (userId: number, storeId: number, walletId: number, network: string) => {
-    await Promise.all([
-      getSolanaWalletAddress(walletId, network),
-      getSolanaPaymentSetting(userId, storeId, network),
-      getSolanaFeeRate(network),
-    ])
+    if (!walletId || !storeId) {
+      setWallet([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      await Promise.all([
+        getSolanaWalletAddress(walletId, network),
+        getSolanaPaymentSetting(userId, storeId, network),
+        getSolanaFeeRate(network),
+      ])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
-    getSolanaWalletAddress(walletId, network)
-  }, [walletId, network])
-
-  useEffect(() => {
-    getSolanaPaymentSetting(userId, storeId, network)
-  }, [userId, storeId, network])
-
-  useEffect(() => {
-    getSolanaFeeRate(network)
-  }, [network])
+    void init(userId, storeId, walletId, network)
+  }, [userId, storeId, walletId, network])
 
   return (
     <div>
@@ -200,6 +205,7 @@ const Solana = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = '/wallets/solana/send'
               }}
@@ -207,6 +213,7 @@ const Solana = () => {
               Send
             </Button>
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = `/wallets/receive?chainId=${
                   CHAINS.SOLANA
@@ -216,19 +223,33 @@ const Solana = () => {
               Receive
             </Button>
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = '/wallets/manage/privatekey'
               }}
             >
               Private Key
             </Button>
-            <Button onClick={onClickRescanAddress}>Rescan address</Button>
-            <Button variant="ghost" size="icon" aria-label="Wallet settings" aria-pressed={isSettings} onClick={() => setIsSettings(!isSettings)}>
+            <Button onClick={onClickRescanAddress} disabled={loading}>
+              Rescan address
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Wallet settings"
+              aria-pressed={isSettings}
+              disabled={loading}
+              onClick={() => setIsSettings(!isSettings)}
+            >
               <Settings className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
+        {loading ? (
+          <LoadingBlock label="Loading Solana Wallet…" />
+        ) : (
+          <>
         <div className="mt-10">
           <Card className="inline-block">
             <CardContent className="px-10 py-6 text-center">
@@ -352,6 +373,8 @@ const Solana = () => {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
     </div>
   )

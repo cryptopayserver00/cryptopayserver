@@ -4,7 +4,6 @@ import {
   BigCmp,
   BigIsPositive,
   BigSub,
-  FormatCryptoAmount,
   GenerateOrderIDByTime,
 } from '@/utils/number'
 import { PAYOUT_SOURCE_TYPE, PAYOUT_STATUS, PULL_PAYMENT_STATUS } from '@/packages/constants'
@@ -13,6 +12,8 @@ import { rateLimit } from '@/lib/auth'
 import { readAccessToken, verifyPublicResource } from '@/lib/security/public-token'
 import { WEB3 } from '@/packages/web3'
 import { CHAINS } from '@/packages/constants/blockchain'
+import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -39,7 +40,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (req.body.amount == null || req.body.amount === '' || !BigIsPositive(req.body.amount)) {
       return res.status(200).json({ message: 'Invalid amount', result: false, data: null })
     }
-    const amount = Number(FormatCryptoAmount(req.body.amount, 12))
+    // Fiat claim amount — 2 dp for standard currencies.
+    const amountStr = formatInvoiceFiatAmount(req.body.amount, 2)
+    const amount = Number(amountStr)
+    if (!BigIsPositive(amount)) {
+      return res.status(200).json({ message: 'Invalid amount', result: false, data: null })
+    }
 
     const externalPaymentId = Number(req.body.external_payment_id)
     if (!externalPaymentId) {
@@ -60,16 +66,36 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const sourceType = req.body.source_type
-    const currency = req.body.currency
-    const crypto = req.body.crypto
+    const currency = String(req.body.currency || '')
+    const crypto = String(req.body.crypto || '')
 
     if (sourceType !== PAYOUT_SOURCE_TYPE.PullPayment) {
       return res.status(200).json({ message: 'Invalid source type', result: false, data: null })
     }
 
+    if (!currency || !crypto) {
+      return res.status(200).json({ message: 'Invalid currency or crypto', result: false, data: null })
+    }
+
     const addressOk = await WEB3.checkAddress(network === 1, chainId as CHAINS, address)
     if (!addressOk) {
       return res.status(200).json({ message: 'Invalid chain address', result: false, data: null })
+    }
+
+    // Lock crypto_amount at create time (token decimals) — Send page must not re-derive from float/rate noise.
+    const priced = await resolvePayoutCryptoAmount({
+      crypto,
+      currency,
+      amount: amountStr,
+      chainId,
+      network,
+    })
+    if (!priced.ok) {
+      return res.status(200).json({ message: priced.message, result: false, data: null })
+    }
+    const cryptoAmount = Number(priced.cryptoAmount)
+    if (!BigIsPositive(cryptoAmount)) {
+      return res.status(200).json({ message: 'Invalid crypto amount', result: false, data: null })
     }
 
     const payoutId = GenerateOrderIDByTime()
@@ -142,7 +168,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         return { error: 'Invalid claimed total' as const }
       }
       const remaining = BigSub(poolAmount, claimedTotal)
-      if (BigCmp(req.body.amount, remaining) > 0) {
+      if (BigCmp(amountStr, remaining) > 0) {
         return { error: 'Amount exceeds remaining pull payment balance' as const }
       }
 
@@ -161,8 +187,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           address: address,
           source_type: sourceType,
           currency: currency,
-          amount: Number(amount),
+          amount: amount,
           crypto: crypto,
+          crypto_amount: cryptoAmount,
           external_payment_id: externalPaymentId,
           payout_status: payoutStatus,
           status: 1,
@@ -181,6 +208,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       result: true,
       data: {
         id: result.payout.id,
+        cryptoAmount: priced.cryptoAmount,
+        decimals: priced.decimals,
+        rate: priced.rate,
       },
     })
   } catch (e) {

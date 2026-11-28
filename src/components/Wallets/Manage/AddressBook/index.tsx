@@ -38,9 +38,11 @@ import { CHAINNAMES } from '@/packages/constants/blockchain'
 import { GetImgSrcByChain } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { AddressBookRowType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const ManageAddressBook = () => {
   const [rows, setRows] = useState<AddressBookRowType[]>([])
+  const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState<boolean>(false)
 
   const [selectId, setSelectId] = useState<number>(0)
@@ -180,6 +182,12 @@ const ManageAddressBook = () => {
 
   const init = async (storeId: number, network: string) => {
     try {
+      setLoading(true)
+      if (!storeId) {
+        setRows([])
+        return
+      }
+
       const response: any = await axios.get(Http.find_address_book, {
         params: { store_id: storeId, network: network === 'mainnet' ? 1 : 2 },
       })
@@ -199,6 +207,8 @@ const ManageAddressBook = () => {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -210,11 +220,13 @@ const ManageAddressBook = () => {
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
       <h1 className="text-lg font-semibold">Address Book ({rows.length})</h1>
 
-      <Button className="mt-4 w-full" onClick={handleOpen}>
+      <Button className="mt-4 w-full" onClick={handleOpen} disabled={loading}>
         Add an address
       </Button>
 
-      <div className="mt-4 space-y-2">
+      {loading && rows.length === 0 ? <LoadingBlock label="Loading address book…" /> : null}
+
+      <div className={loading ? 'mt-4 space-y-2 opacity-60 pointer-events-none' : 'mt-4 space-y-2'}>
         {rows.map((item, index) => (
           <Card key={index} className="flex w-full items-center justify-between p-4">
             <div

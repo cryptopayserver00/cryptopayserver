@@ -29,6 +29,7 @@ import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPane
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { EvmChainFeeType, ChainWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 type Props = {
   chainId: CHAINS
@@ -58,6 +59,7 @@ const EvmChainWalletPage = ({
   const [confirmBlock, setConfirmBlock] = useState<number>(0)
   const [showRecommendedFee, setShowRecommendedFee] = useState<boolean>(false)
   const [currentUsedAddressId, setCurrentUsedAddressId] = useState<number>(0)
+  const [loading, setLoading] = useState(true)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -203,24 +205,27 @@ const EvmChainWalletPage = ({
   }
 
   const init = async (userId: number, storeId: number, walletId: number, network: string) => {
-    await Promise.all([
-      getWalletAddress(walletId, network),
-      getPaymentSetting(userId, storeId, network),
-      getFeeRate(network),
-    ])
+    if (!walletId || !storeId) {
+      setWallet([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      await Promise.all([
+        getWalletAddress(walletId, network),
+        getPaymentSetting(userId, storeId, network),
+        getFeeRate(network),
+      ])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
-    getWalletAddress(walletId, network)
-  }, [walletId, network])
-
-  useEffect(() => {
-    getPaymentSetting(userId, storeId, network)
-  }, [userId, storeId, network])
-
-  useEffect(() => {
-    getFeeRate(network)
-  }, [network])
+    void init(userId, storeId, walletId, network)
+  }, [userId, storeId, walletId, network])
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -230,24 +235,43 @@ const EvmChainWalletPage = ({
           <h1 className="pl-2 text-xl font-semibold">{displayName}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => (window.location.href = sendHref)}>Send</Button>
+          <Button onClick={() => (window.location.href = sendHref)} disabled={loading}>
+            Send
+          </Button>
           <Button
+            disabled={loading}
             onClick={() =>
               (window.location.href = `/wallets/receive?chainId=${chainId}&storeId=${storeId}&network=${network}`)
             }
           >
             Receive
           </Button>
-          <Button onClick={() => (window.location.href = '/wallets/manage/privatekey')}>
+          <Button
+            disabled={loading}
+            onClick={() => (window.location.href = '/wallets/manage/privatekey')}
+          >
             Private Key
           </Button>
-          <Button onClick={onClickRescanAddress}>Rescan address</Button>
-          <Button variant="ghost" size="icon" aria-label="Wallet settings" aria-pressed={isSettings} onClick={() => setIsSettings(!isSettings)}>
+          <Button onClick={onClickRescanAddress} disabled={loading}>
+            Rescan address
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Wallet settings"
+            aria-pressed={isSettings}
+            disabled={loading}
+            onClick={() => setIsSettings(!isSettings)}
+          >
             <Settings className="h-5 w-5" />
           </Button>
         </div>
       </div>
 
+      {loading ? (
+        <LoadingBlock label={`Loading ${displayName}…`} />
+      ) : (
+      <>
       <div className="mt-12">
         <h2 className="text-lg font-semibold">{gasTrackerTitle}</h2>
         <div className="mt-4 grid grid-cols-1 gap-4 text-center sm:grid-cols-3">
@@ -397,6 +421,8 @@ const EvmChainWalletPage = ({
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   )
 }

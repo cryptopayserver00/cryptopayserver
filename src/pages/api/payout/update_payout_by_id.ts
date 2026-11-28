@@ -12,7 +12,9 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { verifyPayoutOnChain } from '@/lib/payout/verify-on-chain'
-import { BigAdd, BigGte, BigIsPositive, FormatCryptoAmount } from '@/utils/number'
+import { BigAdd, BigGte, BigIsPositive, RoundToTokenDecimals } from '@/utils/number'
+import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
+import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
 
 const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
   [PAYOUT_STATUS.AwaitingApproval]: new Set([
@@ -92,6 +94,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     let statusAfter = updateData.payout_status || owned.payout_status
 
+    const tokenDecimals = resolveInvoiceCryptoDecimals({
+      crypto: owned.crypto,
+      chainId: owned.chain_id,
+      network: owned.network,
+    })
+
+    // Legacy payouts created without crypto_amount: fill at token decimals when approving / sending.
+    if (
+      owned.crypto_amount == null &&
+      (statusAfter === PAYOUT_STATUS.AwaitingPayment ||
+        statusAfter === PAYOUT_STATUS.InProgress ||
+        statusAfter === PAYOUT_STATUS.Completed)
+    ) {
+      const priced = await resolvePayoutCryptoAmount({
+        crypto: owned.crypto,
+        currency: owned.currency,
+        amount: owned.amount,
+        chainId: owned.chain_id,
+        network: owned.network,
+      })
+      if (priced.ok) {
+        updateData.crypto_amount = Number(priced.cryptoAmount)
+      }
+    }
+
     // Completing a payout requires step-up + on-chain verification of the tx.
     if (statusAfter === PAYOUT_STATUS.Completed) {
       if (
@@ -136,11 +163,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (!BigIsPositive(req.body.crypto_amount)) {
           return res.status(200).json({ message: 'Invalid crypto amount', result: false, data: null })
         }
-        const cryptoAmountStr = FormatCryptoAmount(req.body.crypto_amount, 12)
+        const cryptoAmountStr = RoundToTokenDecimals(req.body.crypto_amount, tokenDecimals, 'halfUp')
         expectedAmount = cryptoAmountStr
         updateData.crypto_amount = Number(cryptoAmountStr)
+      } else if (updateData.crypto_amount != null) {
+        expectedAmount = updateData.crypto_amount
       } else if (owned.crypto_amount != null) {
-        expectedAmount = owned.crypto_amount
+        expectedAmount = RoundToTokenDecimals(owned.crypto_amount, tokenDecimals, 'halfUp')
       }
 
       if (expectedAmount == null || !BigIsPositive(expectedAmount)) {
@@ -162,16 +191,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
       if (!verified.ok && verified.reason === 'mismatch') {
         return res.status(200).json({
-          message: 'Transaction does not match payout destination/amount',
+          message: 'Transaction does not match payout destination, asset, or amount',
           result: false,
           data: null,
         })
       }
 
       if (!verified.ok && verified.reason === 'not_found') {
-        // Tx just broadcast may not be indexed yet — park as InProgress with hash.
-        updateData.payout_status = PAYOUT_STATUS.InProgress
-        statusAfter = PAYOUT_STATUS.InProgress
+        // Keep hash on the payout but do not pretend Completed succeeded.
+        await prisma.payouts.update({
+          data: {
+            tx: txHash,
+            payout_status: PAYOUT_STATUS.InProgress,
+            ...(updateData.crypto_amount != null
+              ? { crypto_amount: updateData.crypto_amount }
+              : {}),
+          },
+          where: { payout_id: owned.payout_id },
+        })
+        return res.status(200).json({
+          message:
+            'Transaction not confirmed on-chain yet (or could not be decoded). Status kept as In Progress — retry Mark as paid after confirmation.',
+          result: false,
+          data: null,
+        })
       }
 
       updateData.tx = txHash
@@ -213,7 +256,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (!BigIsPositive(req.body.crypto_amount)) {
         return res.status(200).json({ message: 'Invalid crypto amount', result: false, data: null })
       }
-      updateData.crypto_amount = Number(FormatCryptoAmount(req.body.crypto_amount, 12))
+      updateData.crypto_amount = Number(
+        RoundToTokenDecimals(req.body.crypto_amount, tokenDecimals, 'halfUp')
+      )
     }
 
     if (Object.keys(updateData).length === 0) {

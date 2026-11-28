@@ -4,9 +4,9 @@ import {
   BigIsPositive,
   BtcToMsatoshis,
   BtcToSatoshis,
-  FormatCryptoAmount,
   GenerateOrderIDByTime,
 } from '@/utils/number'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import { INVOICE_SOURCE_TYPE, NOTIFICATION_TYPE, ORDER_STATUS } from '@/packages/constants'
 import { CHAINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
 import { LIGHTNING } from '@/packages/lightning'
@@ -110,12 +110,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       amount: req.body.amount,
       clientRate: req.body.rate,
       clientCryptoAmount: req.body.crypto_amount,
+      chainId,
+      network,
     })
     if (!priced.ok) {
       return res.status(200).json({ message: priced.message, result: false, data: null })
     }
     // Float DB columns: convert only after Big-validated decimal strings.
-    const amount = Number(FormatCryptoAmount(req.body.amount, 12))
+    // Fiat → 2dp; cryptoAmount already rounded UP to token on-chain decimals.
+    const amount = Number(formatInvoiceFiatAmount(req.body.amount, 2))
     const rate = Number(priced.rate)
     const crypto_amount = Number(priced.cryptoAmount)
 

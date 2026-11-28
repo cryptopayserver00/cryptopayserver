@@ -1,7 +1,9 @@
-import { CHAINS } from '@/packages/constants/blockchain'
+import { CHAINS, ETHEREUM_CATEGORY_CHAINS } from '@/packages/constants/blockchain'
 import { WEB3 } from '@/packages/web3'
+import { normalizeEvmTxHash } from '@/packages/web3/chain/evm_erc20_transfer'
 import { TRANSACTIONSTATUS } from '@/packages/web3/types'
-import { BigAlmostEqual, BigIsPositive } from '@/utils/number'
+import { BigAlmostEqualDecimals, BigIsPositive } from '@/utils/number'
+import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
 
 function addressesMatch(a: string, b: string): boolean {
   return a === b || a.toLowerCase() === b.toLowerCase()
@@ -21,13 +23,14 @@ export async function verifyPayoutOnChain(opts: {
   crypto: string
   expectedAmount?: number | string | null
 }): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'mismatch' }> {
+  const chain = opts.chainId as CHAINS
+  const txHash = ETHEREUM_CATEGORY_CHAINS.includes(chain)
+    ? normalizeEvmTxHash(opts.txHash)
+    : String(opts.txHash || '').trim()
+
   let detail: Awaited<ReturnType<typeof WEB3.getTransactionDetail>> | null = null
   try {
-    detail = await WEB3.getTransactionDetail(
-      opts.network === 1,
-      opts.chainId as CHAINS,
-      opts.txHash
-    )
+    detail = await WEB3.getTransactionDetail(opts.network === 1, chain, txHash)
   } catch {
     return { ok: false, reason: 'not_found' }
   }
@@ -64,8 +67,13 @@ export async function verifyPayoutOnChain(opts: {
     if (detail.value === undefined || detail.value === null || detail.value === '') {
       return { ok: false, reason: 'not_found' }
     }
-    // 1e-6 relative tolerance covers explorer rounding without float epsilon hacks.
-    if (!BigAlmostEqual(detail.value, opts.expectedAmount, '1e-6', '1e-12')) {
+    // Compare at on-chain token decimals (not float relative tol).
+    const decimals = resolveInvoiceCryptoDecimals({
+      crypto: opts.crypto,
+      chainId: opts.chainId,
+      network: opts.network,
+    })
+    if (!BigAlmostEqualDecimals(detail.value, opts.expectedAmount, decimals)) {
       return { ok: false, reason: 'mismatch' }
     }
   }

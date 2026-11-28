@@ -84,7 +84,8 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
     setUserHideSensitiveInfo,
     network,
     setNetwork,
-    setShowProgress,
+    beginProgress,
+    endProgress,
     resetUser,
     lang,
     setLang,
@@ -99,7 +100,8 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
       setUserHideSensitiveInfo: state.setUserHideSensitiveInfo,
       network: state.network,
       setNetwork: state.setNetwork,
-      setShowProgress: state.setShowProgress,
+      beginProgress: state.beginProgress,
+      endProgress: state.endProgress,
       resetUser: state.resetUser,
       lang: state.lang,
       setLang: state.setLang,
@@ -148,7 +150,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
     setConfirmOpen(false)
     setOpen(false)
     setPendingNetwork(null)
-    setShowProgress(true)
+    beginProgress('network')
 
     try {
       setNetwork(next)
@@ -165,7 +167,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
       await router.replace(router.asPath, undefined, { scroll: false })
       await new Promise((resolve) => window.setTimeout(resolve, 350))
     } finally {
-      setShowProgress(false)
+      endProgress()
     }
   }
 

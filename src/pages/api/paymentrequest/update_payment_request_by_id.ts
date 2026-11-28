@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { PAYMENT_REQUEST_STATUS } from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
-import { BigIsPositive, FormatCryptoAmount } from '@/utils/number'
+import { BigIsPositive } from '@/utils/number'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import {
   rateLimit,
   forbidden,
@@ -145,7 +146,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (!BigIsPositive(req.body.amount)) {
         return res.status(200).json({ message: 'Invalid amount', result: false, data: null })
       }
-      updateData.amount = Number(FormatCryptoAmount(req.body.amount, 12))
+      updateData.amount = Number(formatInvoiceFiatAmount(req.body.amount, 2))
     }
 
     if (req.body.payment_request_status) {

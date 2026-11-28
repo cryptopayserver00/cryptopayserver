@@ -386,15 +386,74 @@ export class TRON {
 
       const freeNetLimit = tronAccountResource.freeNetLimit ? tronAccountResource.freeNetLimit : 0
       const netLimit = tronAccountResource.NetLimit ? tronAccountResource.NetLimit : 0
+      const freeNetUsed = tronAccountResource.freeNetUsed ? tronAccountResource.freeNetUsed : 0
+      const netUsed = tronAccountResource.NetUsed ? tronAccountResource.NetUsed : 0
       const energyLimit = tronAccountResource.EnergyLimit ? tronAccountResource.EnergyLimit : 0
+      const energyUsed = tronAccountResource.EnergyUsed ? tronAccountResource.EnergyUsed : 0
+
+      const bandwidthTotal = Number(BigAdd(String(freeNetLimit), String(netLimit)))
+      const bandwidthUsed = Number(BigAdd(String(freeNetUsed), String(netUsed)))
+      const bandwidthLeft = Math.max(0, bandwidthTotal - bandwidthUsed)
+      const energyLeft = Math.max(0, Number(energyLimit) - Number(energyUsed))
 
       return {
-        bandwidth: BigAdd(String(freeNetLimit), String(netLimit)),
-        energy: energyLimit,
+        bandwidth: String(bandwidthLeft),
+        energy: String(energyLeft),
+        bandwidthTotal: String(bandwidthTotal),
+        energyTotal: String(energyLimit),
       }
     } catch (e) {
       console.error(e)
       return ''
+    }
+  }
+
+  /**
+   * Estimate burnable TRX fees from chain params.
+   * - slow/nativeWithBandwidth: ~0 when free bandwidth covers a TRX transfer
+   * - normal/native: TRX transfer paid fully in bandwidth burn
+   * - fast/token: typical TRC20 (USDT-like) energy + bandwidth burn
+   */
+  static async getFeeRate(isMainnet: boolean): Promise<{
+    slow: string
+    normal: string
+    fast: string
+    native: string
+    token: string
+  }> {
+    const TRX_BANDWIDTH = 268
+    const TRC20_BANDWIDTH = 345
+    const TRC20_ENERGY = 65_000
+
+    let bandwidthPriceSun = 1000
+    let energyPriceSun = 100
+
+    try {
+      const tronWeb = await this.getTronClient(isMainnet)
+      const params = await tronWeb.trx.getChainParameters()
+      for (const item of params || []) {
+        if (item?.key === 'getTransactionFee' && item.value != null) {
+          bandwidthPriceSun = Number(item.value) || bandwidthPriceSun
+        }
+        if (item?.key === 'getEnergyFee' && item.value != null) {
+          energyPriceSun = Number(item.value) || energyPriceSun
+        }
+      }
+    } catch (e) {
+      console.warn('[TRON] getChainParameters failed, using default prices', e)
+    }
+
+    const nativeSun = TRX_BANDWIDTH * bandwidthPriceSun
+    const tokenSun = TRC20_BANDWIDTH * bandwidthPriceSun + TRC20_ENERGY * energyPriceSun
+    const native = String(TronWeb.fromSun(nativeSun))
+    const token = String(TronWeb.fromSun(tokenSun))
+
+    return {
+      slow: '0',
+      normal: native,
+      fast: token,
+      native,
+      token,
     }
   }
 

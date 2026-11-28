@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
@@ -13,13 +13,14 @@ import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import TransactionDataGrid from '../../DataList/TransactionDataGrid'
 import { CHAINNAMES } from '@/packages/constants/blockchain'
 import { FindChainIdsByChainNames } from '@/utils/web3'
-import { useUserPresistStore } from '@/lib/store'
+import { useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
 
 const PaymentTransactions = () => {
   const ALL_CHAINS = 'All Chains' as const
 
   const [address, setAddress] = useState<string>('')
+  const [debouncedAddress, setDebouncedAddress] = useState<string>('')
   const [txChain, setTxChain] = useState<CHAINNAMES | typeof ALL_CHAINS>(ALL_CHAINS)
 
   const { network } = useUserPresistStore(
@@ -28,11 +29,23 @@ const PaymentTransactions = () => {
     }))
   )
 
+  const { storeId } = useStorePresistStore(
+    useShallow((state) => ({
+      storeId: state.storeId,
+    }))
+  )
+
+  // Debounce address filter so typing does not hammer the API.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedAddress(address.trim()), 350)
+    return () => clearTimeout(t)
+  }, [address])
+
   return (
     <PageShell>
       <PageHeader
         title="Transactions"
-        description="On-chain activity for addresses used by your store, pulled from explorer APIs."
+        description="On-chain activity across all wallet addresses for this store."
       />
 
       <div className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row">
@@ -40,7 +53,7 @@ const PaymentTransactions = () => {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Search address…"
+            placeholder="Filter by address (optional)…"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
           />
@@ -69,9 +82,10 @@ const PaymentTransactions = () => {
 
       <TransactionDataGrid
         source="none"
+        storeId={storeId}
         chain={txChain === ALL_CHAINS ? undefined : FindChainIdsByChainNames(txChain)}
         network={network}
-        address={address}
+        address={debouncedAddress}
       />
     </PageShell>
   )

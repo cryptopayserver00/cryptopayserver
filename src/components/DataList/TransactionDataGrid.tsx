@@ -27,6 +27,7 @@ import {
   GetBlockchainTxUrlByChainIds,
 } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface RowType {
   id: number
@@ -100,25 +101,28 @@ export default function TransactionDataGrid(props: GridType) {
     address?: string
   ) => {
     try {
-      if (!storeIdValue || !networkValue || !address) {
+      // Address is optional: empty → all store wallet addresses.
+      if (!storeIdValue || !networkValue) {
         return
       }
 
       setLoading(true)
+      const addressParam = String(address || '').trim()
       const response: any = await axios.get(Http.find_transaction, {
         params: {
-          ...(chain ? { chain_id: chain } : {}),
+          ...(Number.isFinite(chain) && chain > 0 ? { chain_id: chain } : {}),
           store_id: storeIdValue,
           network: networkValue === 'mainnet' ? 1 : 2,
-          address: address,
+          ...(addressParam ? { address: addressParam } : {}),
           page: pageNum,
           page_size: size,
         },
       })
 
       if (response.result) {
-        if (response.data.transactions.length > 0) {
-          const rt: RowType[] = response.data.transactions.map((item: any, index: number) => {
+        const list = response.data?.transactions ?? []
+        if (list.length > 0) {
+          const rt: RowType[] = list.map((item: any, index: number) => {
             const chainId = item.chainId ?? item.chain_id
             const blockTimestamp = item.blockTimestamp ?? item.block_timestamp
             return {
@@ -141,16 +145,15 @@ export default function TransactionDataGrid(props: GridType) {
             }
           })
           setRows(rt)
-          setPage(Number(response.data.page))
-          setRowCount(Number(response.data.total))
+          setPage(Number(response.data.page) || pageNum)
+          setRowCount(Number(response.data.total) || list.length)
         } else {
           setRows([])
-          setPage(1)
           setRowCount(0)
         }
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(response.message || 'Could not load data.')
         setSnackOpen(true)
       }
     } catch (e) {
@@ -164,6 +167,7 @@ export default function TransactionDataGrid(props: GridType) {
   }
 
   const resolvedStoreId = Number(props.storeId ?? storeId)
+  const addressFilter = String(props.address || '').trim()
 
   const fetchPage = async (newPage: number) => {
     setPage(newPage)
@@ -173,24 +177,25 @@ export default function TransactionDataGrid(props: GridType) {
       Number(props.chain),
       resolvedStoreId,
       props.network,
-      props.address
+      addressFilter
     )
   }
 
   useEffect(() => {
     const timer = setInterval(() => {
-      init(page, pageSize, Number(props.chain), resolvedStoreId, props.network, props.address)
+      init(page, pageSize, Number(props.chain), resolvedStoreId, props.network, addressFilter)
     }, 10 * 1000)
 
     return () => clearInterval(timer)
-  }, [props.chain, resolvedStoreId, props.network, props.address, page])
+  }, [props.chain, resolvedStoreId, props.network, addressFilter, page])
 
   useEffect(() => {
-    init(page, pageSize, Number(props.chain), resolvedStoreId, props.network, props.address)
-  }, [props.chain, resolvedStoreId, props.network, props.address])
+    setPage(1)
+    init(1, pageSize, Number(props.chain), resolvedStoreId, props.network, addressFilter)
+  }, [props.chain, resolvedStoreId, props.network, addressFilter])
 
   const totalPages = Math.max(1, Math.ceil(rowCount / pageSize))
-  const canFetch = Boolean(resolvedStoreId && props.network && props.address)
+  const canFetch = Boolean(resolvedStoreId && props.network)
 
   return (
     <div className="w-full space-y-4">
@@ -200,28 +205,34 @@ export default function TransactionDataGrid(props: GridType) {
             <p className="text-sm font-semibold">Transactions</p>
             <p className="text-xs text-muted-foreground">
               {!canFetch
-                ? 'Enter an address to load transactions'
+                ? 'Select a store to load transactions'
                 : loading && rows.length === 0
                   ? 'Loading…'
                   : rowCount > 0
                     ? `${rowCount} record${rowCount === 1 ? '' : 's'}`
-                    : 'No records for this address'}
+                    : addressFilter
+                      ? 'No records for this filter'
+                      : 'No transactions yet'}
             </p>
           </div>
         </div>
 
-        {!canFetch || rows.length === 0 ? (
+        {loading && rows.length === 0 && canFetch ? (
+          <LoadingBlock label="Loading transactions…" compact />
+        ) : !canFetch || rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
               <Inbox className="h-5 w-5 text-muted-foreground" />
             </div>
             <p className="text-sm font-medium">
-              {!canFetch ? 'Waiting for address' : 'No transactions found'}
+              {!canFetch ? 'Waiting for store' : 'No transactions found'}
             </p>
             <p className="max-w-sm text-xs text-muted-foreground">
               {!canFetch
-                ? 'Provide a wallet address to search on-chain activity for your store.'
-                : 'Incoming and outgoing transfers will appear here once available.'}
+                ? 'Open a store first, then transactions for its wallet addresses will load here.'
+                : addressFilter
+                  ? 'Try another address filter, or clear the search to see all store activity.'
+                  : 'Incoming and outgoing transfers for this store will appear here once available.'}
             </p>
           </div>
         ) : (

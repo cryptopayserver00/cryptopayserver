@@ -17,6 +17,8 @@ import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import { REPORT_STATUS } from '@/packages/constants'
 import ReportDataGrid from '@/components/DataList/ReportDataGrid'
 import { CHAINNAMES } from '@/packages/constants/blockchain'
+import { useSnackPresistStore } from '@/lib/store'
+import { useShallow } from 'zustand/react/shallow'
 
 export interface RowType {
   id: number
@@ -41,6 +43,52 @@ const formatForDateTimeInput = (date: Date | dayjs.Dayjs) => {
   return dayjs(date).format('YYYY-MM-DDTHH:mm')
 }
 
+/** Stable CSV columns / headers for Excel-friendly export. */
+const CSV_COLUMNS: { key: keyof RowType; header: string }[] = [
+  { key: 'id', header: 'ID' },
+  { key: 'storeName', header: 'Store Name' },
+  { key: 'orderId', header: 'Order Id' },
+  { key: 'fiatAmount', header: 'Fiat Amount' },
+  { key: 'chain', header: 'Chain' },
+  { key: 'cryptoAmount', header: 'Crypto Amount' },
+  { key: 'rate', header: 'Rate' },
+  { key: 'sourceType', header: 'Source Type' },
+  { key: 'orderStatus', header: 'Order Status' },
+  { key: 'paymentMethod', header: 'Payment Method' },
+  { key: 'buyerEmail', header: 'Buyer Email' },
+  { key: 'description', header: 'Description' },
+  { key: 'metadata', header: 'Metadata' },
+  { key: 'createdDate', header: 'Created Date' },
+  { key: 'expirationDate', header: 'Expiration Date' },
+]
+
+function downloadReportCsv(rows: RowType[], filename: string) {
+  const data = rows.map((row) => {
+    const out: Record<string, string | number> = {}
+    for (const col of CSV_COLUMNS) {
+      const v = row[col.key]
+      out[col.header] = v == null ? '' : (v as string | number)
+    }
+    return out
+  })
+
+  const csv = Papa.unparse(data, {
+    columns: CSV_COLUMNS.map((c) => c.header),
+  })
+
+  // BOM so Excel opens UTF-8 correctly (currency symbols, etc.).
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
 const Reporting = () => {
   const [reportStatus, setReportStatus] = useState<string>(REPORT_STATUS.All)
 
@@ -51,22 +99,32 @@ const Reporting = () => {
 
   const [rows, setRows] = useState<RowType[]>([])
 
+  const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
+    useShallow((state) => ({
+      setSnackSeverity: state.setSnackSeverity,
+      setSnackMessage: state.setSnackMessage,
+      setSnackOpen: state.setSnackOpen,
+    }))
+  )
+
   const onClickExport = () => {
-    const filterRows = rows.map(({ chainId, ...rest }) => rest)
-    const csv = Papa.unparse(filterRows)
+    if (!rows.length) {
+      setSnackSeverity('warning')
+      setSnackMessage('No rows to export for the selected filters.')
+      setSnackOpen(true)
+      return
+    }
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-
-    const link = document.createElement('a')
-    if (link.download) {
-      const url = URL.createObjectURL(blob)
-      link.setAttribute('href', url)
-      link.setAttribute('download', `report-${dayjs().format('YYYYMMDD-HHmm')}.csv`)
-      link.style.visibility = 'hidden'
-      document.body.appendChild(link)
-
-      link.click()
-      document.body.removeChild(link)
+    try {
+      downloadReportCsv(rows, `report-${dayjs().format('YYYYMMDD-HHmm')}.csv`)
+      setSnackSeverity('success')
+      setSnackMessage(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`)
+      setSnackOpen(true)
+    } catch (e) {
+      console.error(e)
+      setSnackSeverity('error')
+      setSnackMessage('Failed to export CSV.')
+      setSnackOpen(true)
     }
   }
 
@@ -76,9 +134,15 @@ const Reporting = () => {
         title="Reporting"
         description="Review store payment data and export a CSV for the selected range."
         actions={
-          <Button onClick={onClickExport} variant="outline" className="gap-1.5">
+          <Button
+            onClick={onClickExport}
+            variant="outline"
+            className="gap-1.5"
+            disabled={rows.length === 0}
+            title={rows.length === 0 ? 'No data to export' : `Export ${rows.length} rows`}
+          >
             <Download className="h-4 w-4" />
-            Export CSV
+            Export CSV{rows.length > 0 ? ` (${rows.length})` : ''}
           </Button>
         }
       />

@@ -23,6 +23,7 @@ import { GetImgSrcByChain } from '@/utils/qrcode'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AssetWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const AssetsToken = () => {
   const router = useRouter()
@@ -32,6 +33,7 @@ const AssetsToken = () => {
   const [useCoin, setUseCoin] = useState<COINS>()
   const [assetWallet, setAssetWallet] = useState<AssetWalletType>()
   const [blockchain, setBlockchain] = useState<BLOCKCHAIN>()
+  const [loading, setLoading] = useState(true)
   const [coinPair, setCoinPair] = useState<(typeof COINPAIR)[keyof typeof COINPAIR]>(
     COINPAIR.BTCUSDT
   )
@@ -70,6 +72,7 @@ const AssetsToken = () => {
     coin: COINS
   ) => {
     try {
+      setLoading(true)
       setUseCoin(coin)
       setChainId(chain)
       setCoinPair(COINTOPAIR[coin as keyof typeof COINTOPAIR])
@@ -98,6 +101,8 @@ const AssetsToken = () => {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -172,8 +177,16 @@ const AssetsToken = () => {
     setSnackOpen(true)
   }
 
+  if (loading && !assetWallet) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-4 py-8">
+        <LoadingBlock label="Loading token…" />
+      </div>
+    )
+  }
+
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
+    <div className={loading ? 'mx-auto w-full max-w-5xl px-4 py-8 opacity-60 pointer-events-none' : 'mx-auto w-full max-w-5xl px-4 py-8'}>
       <div className="flex items-center">
         {assetWallet?.chainId && (
           <Image

@@ -35,6 +35,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useShallow } from 'zustand/react/shallow'
 import { XrpFeeType, XrpTrustLineType, XrpWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const TrustLineRow = ({
   trustItem,
@@ -70,6 +71,7 @@ const XRP = () => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<XrpWalletType[]>([])
   const [feeObj, setFeeObj] = useState<XrpFeeType>()
+  const [loading, setLoading] = useState(true)
 
   const [settingId, setSettingId] = useState<number>(0)
   const [paymentExpire, setPaymentExpire] = useState<number>(0)
@@ -274,24 +276,27 @@ const XRP = () => {
   }
 
   const init = async (walletId: number, storeId: number, userId: number, network: string) => {
-    await Promise.all([
-      await getXrpWalletAddress(walletId, network),
-      await getXrpPaymentSetting(userId, storeId, network),
-      await getXrpFeeRate(network),
-    ])
+    if (!walletId || !storeId) {
+      setWallet([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      await Promise.all([
+        getXrpWalletAddress(walletId, network),
+        getXrpPaymentSetting(userId, storeId, network),
+        getXrpFeeRate(network),
+      ])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
-    getXrpWalletAddress(walletId, network)
-  }, [walletId, network])
-
-  useEffect(() => {
-    getXrpPaymentSetting(userId, storeId, network)
-  }, [userId, storeId, network])
-
-  useEffect(() => {
-    getXrpFeeRate(network)
-  }, [network])
+    void init(walletId, storeId, userId, network)
+  }, [walletId, storeId, userId, network])
 
   return (
     <div>
@@ -304,6 +309,7 @@ const XRP = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = '/wallets/xrp/send'
               }}
@@ -311,6 +317,7 @@ const XRP = () => {
               Send
             </Button>
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = `/wallets/receive?chainId=${
                   CHAINS.XRP
@@ -320,19 +327,33 @@ const XRP = () => {
               Receive
             </Button>
             <Button
+              disabled={loading}
               onClick={() => {
                 window.location.href = '/wallets/manage/privatekey'
               }}
             >
               Private Key
             </Button>
-            <Button onClick={onClickRescanAddress}>Rescan address</Button>
-            <Button variant="ghost" size="icon" aria-label="Wallet settings" aria-pressed={isSettings} onClick={() => setIsSettings(!isSettings)}>
+            <Button onClick={onClickRescanAddress} disabled={loading}>
+              Rescan address
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Wallet settings"
+              aria-pressed={isSettings}
+              disabled={loading}
+              onClick={() => setIsSettings(!isSettings)}
+            >
               <Settings className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
+        {loading ? (
+          <LoadingBlock label="Loading XRP Wallet…" />
+        ) : (
+          <>
         <div className="mt-10">
           <h3 className="text-lg font-semibold">Transaction Fee</h3>
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -568,6 +589,8 @@ const XRP = () => {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
     </div>
   )

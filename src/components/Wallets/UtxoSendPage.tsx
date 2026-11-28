@@ -19,7 +19,7 @@ import {
 } from '@/lib/store'
 import { CHAINS, COINS } from '@/packages/constants/blockchain'
 import { OmitMiddleString } from '@/utils/strings'
-import { COINGECKO_IDS, PAYOUT_STATUS } from '@/packages/constants'
+import { PAYOUT_STATUS } from '@/packages/constants'
 import {
   BigAdd,
   BigDiv,
@@ -30,11 +30,13 @@ import {
   BigSub,
   FormatCryptoAmount,
 } from '@/utils/number'
+import { resolvePayoutSendAmount } from '@/utils/payout-send'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AddressBookRowType, CoinBalanceType, UtxoFeeType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 /** Conservative P2WPKH 2-in/2-out vsize; real fee is computed on the server. */
 const fee_byte_length = 220
@@ -94,6 +96,8 @@ const UtxoSendPage = ({
 
   const [isDisableDestinationAddress, setIsDisableDestinationAddress] = useState<boolean>(false)
   const [isDisableAmount, setIsDisableAmount] = useState<boolean>(false)
+  const [isDisableCoin, setIsDisableCoin] = useState<boolean>(false)
+  const [loading, setLoading] = useState(true)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -138,6 +142,13 @@ const UtxoSendPage = ({
 
   const getBalance = async (storeId: number, network: string) => {
     try {
+      setLoading(true)
+      if (!storeId) {
+        setFromAddress('')
+        setBalance({})
+        return
+      }
+
       const response: any = await axios.get(Http.find_asset_balance, {
         params: {
           chain_id: chainId,
@@ -159,6 +170,8 @@ const UtxoSendPage = ({
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -220,44 +233,22 @@ const UtxoSendPage = ({
         setDestinationAddress(response.data.address)
         if (response.data.crypto) {
           setCoin(response.data.crypto as COINS)
+          setIsDisableCoin(true)
         }
+        setIsDisableDestinationAddress(true)
+        setIsDisableAmount(true)
 
-        const storedCryptoAmount = response.data.cryptoAmount ?? response.data.crypto_amount
-        if (storedCryptoAmount != null && BigIsPositive(storedCryptoAmount)) {
-          setAmount(FormatCryptoAmount(String(storedCryptoAmount), 8))
-          setIsDisableDestinationAddress(true)
-          setIsDisableAmount(true)
+        const resolved = await resolvePayoutSendAmount(response.data, {
+          chainId,
+          network: network === 'mainnet' ? 1 : 2,
+        })
+        if (!resolved.ok) {
+          setSnackSeverity('error')
+          setSnackMessage(resolved.message)
+          setSnackOpen(true)
           return
         }
-
-        const ids = COINGECKO_IDS[response.data.crypto as COINS]
-        const rate_response: any = await axios.get(Http.find_crypto_price, {
-          params: { ids, currency: response.data.currency },
-        })
-        if (rate_response.result) {
-          const rate = Number(
-            rate_response.data?.[ids]?.[String(response.data.currency).toLowerCase()]
-          )
-          if (!Number.isFinite(rate) || rate <= 0) {
-            setSnackSeverity('error')
-            setSnackMessage('Could not resolve payout amount from market rate')
-            setSnackOpen(true)
-            return
-          }
-          const totalPrice = FormatCryptoAmount(
-            BigDiv(String(response.data.amount ?? 0), String(rate)),
-            8
-          )
-          if (!totalPrice || totalPrice === '0') {
-            setSnackSeverity('error')
-            setSnackMessage('Invalid payout amount')
-            setSnackOpen(true)
-            return
-          }
-          setAmount(totalPrice)
-          setIsDisableDestinationAddress(true)
-          setIsDisableAmount(true)
-        }
+        setAmount(resolved.amount)
       }
     } catch (e) {
       setSnackSeverity('error')
@@ -448,7 +439,8 @@ const UtxoSendPage = ({
       </div>
 
       <div className="w-full">
-        {page === 1 && (
+        {loading && page === 1 ? <LoadingBlock label="Loading send…" /> : null}
+        {!loading && page === 1 && (
           <div className="space-y-6">
             <div className="space-y-2">
               <Label>From address</Label>
@@ -484,14 +476,22 @@ const UtxoSendPage = ({
             )}
 
             <div className="space-y-2">
-              <Label>Coin</Label>
+              <Label>Coin{isDisableCoin ? ' (locked by payout)' : ''}</Label>
               <div className="flex flex-wrap gap-2">
-                {Object.entries(balance).map(([token, amt], balanceIndex) => (
+                {Object.entries(balance)
+                  .filter(([token]) => !isDisableCoin || token === coin)
+                  .map(([token, amt], balanceIndex) => (
                   <Badge
                     key={balanceIndex}
                     variant={token === coin ? 'default' : 'outline'}
-                    className="cursor-pointer gap-1.5 py-1.5"
-                    onClick={() => setCoin(token as COINS)}
+                    className={cn(
+                      'gap-1.5 py-1.5',
+                      isDisableCoin ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
+                    )}
+                    onClick={() => {
+                      if (isDisableCoin) return
+                      setCoin(token as COINS)
+                    }}
                   >
                     <Image
                       src={GetImgSrcByCrypto(token as COINS)}

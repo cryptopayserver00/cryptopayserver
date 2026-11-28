@@ -93,39 +93,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           }
         }
 
-        const rawBalance = await soft('balance', () => WEB3.getAssetBalance(isMainnet, chainId, item.address), {
-          // Keep page usable when a chain RPC is down.
-        } as any)
+        // Fetch balance + history (+ extras) in parallel so the wallet page is not gated
+        // by the slowest sequential explorer/RPC call.
+        const [rawBalance, accountOk, transactions, resource, trustLine] = await Promise.all([
+          soft(
+            'balance',
+            () => WEB3.getAssetBalance(isMainnet, chainId, item.address),
+            {} as any
+          ),
+          soft('status', () => WEB3.checkAccountStatus(isMainnet, chainId, item.address), false),
+          soft('transactions', () => WEB3.getTransactions(isMainnet, chainId, item.address), []),
+          soft('resource', () => WEB3.getAccountResource(isMainnet, chainId, item.address), null),
+          soft(
+            'trust_line',
+            async () => (await WEB3.getTokenTrustLine(isMainnet, chainId, item.address)) || [],
+            []
+          ),
+        ])
 
         return {
           id: item.id,
           address: item.address,
           note: item.note,
           balance: formatAssetBalance(rawBalance || {}, chainIds),
-          status: (await soft(
-            'status',
-            () => WEB3.checkAccountStatus(isMainnet, chainId, item.address),
-            false
-          ))
-            ? 1
-            : 2,
+          status: accountOk ? 1 : 2,
           // Public block-explorer address URL (never BlockScan/node API — those need X-API-Token)
           txUrl: GetBlockchainAddressUrlByChainIds(isMainnet, chainId, item.address),
-          transactions: await soft(
-            'transactions',
-            () => WEB3.getTransactions(isMainnet, chainId, item.address),
-            []
-          ),
-          resource: await soft(
-            'resource',
-            () => WEB3.getAccountResource(isMainnet, chainId, item.address),
-            null
-          ),
-          trust_line: await soft(
-            'trust_line',
-            async () => (await WEB3.getTokenTrustLine(isMainnet, chainId, item.address)) || [],
-            []
-          ),
+          transactions,
+          resource,
+          trust_line: trustLine,
         }
       })
       newRows = await Promise.all(promises)

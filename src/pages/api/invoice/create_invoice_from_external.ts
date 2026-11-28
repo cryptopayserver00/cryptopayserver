@@ -3,9 +3,9 @@ import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import {
   BigAlmostEqual,
   BigIsPositive,
-  FormatCryptoAmount,
   GenerateOrderIDByTime,
 } from '@/utils/number'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import { INVOICE_SOURCE_TYPE, ORDER_STATUS, PAYMENT_REQUEST_STATUS } from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/auth'
@@ -134,12 +134,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       amount: amountRaw,
       clientRate: req.body.rate,
       clientCryptoAmount: req.body.crypto_amount,
+      chainId,
+      network,
     })
     if (!priced.ok) {
       return res.status(200).json({ message: priced.message, result: false, data: null })
     }
-    const amount = Number(FormatCryptoAmount(amountRaw, 12))
+    const amount = Number(formatInvoiceFiatAmount(amountRaw, 2))
     const rate = Number(priced.rate)
+    // Already rounded UP to token on-chain decimals in resolveAndValidateInvoicePrice.
     const crypto_amount = Number(priced.cryptoAmount)
 
     const email = String(req.body.email || paymentRequest.email || '')

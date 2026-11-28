@@ -278,11 +278,12 @@ export class LTC {
   }
 
   static async getCurrentFeeRate(isMainnet: boolean): Promise<BTCFeeRate> {
+    // LTC fees are usually low; keep modest defaults if litecoinspace is down.
     const defaults: BTCFeeRate = {
-      fastest: 20,
-      halfHour: 15,
-      hour: 10,
-      economy: 5,
+      fastest: 5,
+      halfHour: 2,
+      hour: 1,
+      economy: 1,
       minimum: 1,
     }
 

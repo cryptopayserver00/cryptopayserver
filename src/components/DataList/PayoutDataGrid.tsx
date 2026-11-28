@@ -26,9 +26,10 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { OmitMiddleString } from '@/utils/strings'
-import { BigIsPositive, FormatCryptoAmount } from '@/utils/number'
+import { BigIsPositive } from '@/utils/number'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface RowType {
   id: number
@@ -75,6 +76,7 @@ export default function PayoutDataGrid(props: GridType) {
 
   const [rows, setRows] = useState<RowType[]>([])
   const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(true)
   const [loadingId, setLoadingId] = useState<number | null>(null)
   const [pendingCancel, setPendingCancel] = useState<RowType | null>(null)
   const [pendingMarkPaid, setPendingMarkPaid] = useState<RowType | null>(null)
@@ -85,7 +87,7 @@ export default function PayoutDataGrid(props: GridType) {
     payoutId: number,
     payout_status: string,
     successMsg = 'Updated successfully!',
-    extras?: { account_password?: string; tx?: string; crypto_amount?: number }
+    extras?: { account_password?: string; tx?: string; crypto_amount?: string | number }
   ) => {
     try {
       setLoadingId(payoutId)
@@ -94,7 +96,8 @@ export default function PayoutDataGrid(props: GridType) {
         payout_status,
         ...(extras?.account_password ? { account_password: extras.account_password } : {}),
         ...(extras?.tx ? { tx: extras.tx } : {}),
-        ...(extras?.crypto_amount != null ? { crypto_amount: extras.crypto_amount } : {}),
+        // Keep as string to avoid Number() float precision loss before server rounding.
+        ...(extras?.crypto_amount != null ? { crypto_amount: String(extras.crypto_amount) } : {}),
       })
       if (response.result) {
         setSnackSeverity('success')
@@ -170,6 +173,7 @@ export default function PayoutDataGrid(props: GridType) {
     status: (typeof PAYOUT_STATUS)[keyof typeof PAYOUT_STATUS]
   ) => {
     try {
+      setLoading(true)
       if (!currentStoreId) {
         setRows([])
         return
@@ -194,7 +198,8 @@ export default function PayoutDataGrid(props: GridType) {
           crypto: item.crypto,
           cryptoAmount:
             item.cryptoAmount != null && BigIsPositive(item.cryptoAmount)
-              ? FormatCryptoAmount(String(item.cryptoAmount), 12)
+              ? // API already formats at token decimals when available.
+                String(item.cryptoAmount)
               : null,
           sourceType: item.sourceType,
           externalPaymentId: item.externalPaymentId,
@@ -213,6 +218,8 @@ export default function PayoutDataGrid(props: GridType) {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -333,8 +340,12 @@ export default function PayoutDataGrid(props: GridType) {
     }
   }
 
+  if (loading && rows.length === 0) {
+    return <LoadingBlock label="Loading payouts…" />
+  }
+
   return (
-    <div className="w-full space-y-4">
+    <div className={loading ? 'w-full space-y-4 opacity-60 pointer-events-none' : 'w-full space-y-4'}>
       <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
@@ -569,7 +580,7 @@ export default function PayoutDataGrid(props: GridType) {
                   await updateStatus(row.payoutId, PAYOUT_STATUS.Completed, 'Marked as paid', {
                     account_password: accountPassword,
                     tx: row.transaction,
-                    crypto_amount: Number(row.cryptoAmount),
+                    crypto_amount: String(row.cryptoAmount),
                   })
                   setPendingMarkPaid(null)
                 })()

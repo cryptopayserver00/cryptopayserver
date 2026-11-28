@@ -3,6 +3,7 @@ import { TestNetWallet, Wallet } from 'mainnet-js'
 import { CHAINIDS, CHAINS, COINS, INNERCHAINNAMES } from '@/packages/constants/blockchain'
 import {
   AssetBalance,
+  BTCFeeRate,
   ChainAccountType,
   QRCodeText,
   SendTransaction,
@@ -199,6 +200,62 @@ export class BITCOINCASH {
     let items = {} as AssetBalance
     items.BCH = await this.getBalance(isMainnet, address, toBCH)
     return items
+  }
+
+  /** sat/B fee ladder. Mainnet: bchexplorer recommended; chipnet defaults to 1 sat/B. */
+  static async getCurrentFeeRate(isMainnet: boolean): Promise<BTCFeeRate> {
+    const defaults: BTCFeeRate = {
+      fastest: 1,
+      halfHour: 1,
+      hour: 1,
+      economy: 1,
+      minimum: 1,
+    }
+
+    const normalize = (value: unknown, fallback: number): number => {
+      const n = Number(value)
+      return Number.isFinite(n) && n > 0 ? Math.max(1, Math.ceil(n)) : fallback
+    }
+
+    if (!isMainnet) {
+      return defaults
+    }
+
+    try {
+      const url = `${GetNodeApi(true)}/v1/fees/recommended`
+      const response = await this.axiosInstance.get(url)
+      if (response.data) {
+        return {
+          fastest: normalize(response.data.fastestFee, defaults.fastest),
+          halfHour: normalize(response.data.halfHourFee, defaults.halfHour),
+          hour: normalize(response.data.hourFee, defaults.hour),
+          economy: normalize(response.data.economyFee, defaults.economy),
+          minimum: normalize(response.data.minimumFee, defaults.minimum),
+        }
+      }
+    } catch (e) {
+      console.warn('[BCH] esplora fee rate unavailable, trying blockbook', e)
+    }
+
+    try {
+      // Blockbook estimatefee returns BCH/kB for ~2-block target.
+      const response = await this.axiosInstance.get('https://bch1.trezor.io/api/v2/estimatefee/2')
+      const perKB = Number(response.data?.result)
+      if (Number.isFinite(perKB) && perKB > 0) {
+        const satPerB = Math.max(1, Math.ceil((perKB * 1e8) / 1000))
+        return {
+          fastest: satPerB,
+          halfHour: satPerB,
+          hour: satPerB,
+          economy: satPerB,
+          minimum: 1,
+        }
+      }
+    } catch (e) {
+      console.warn('[BCH] blockbook fee rate unavailable, using defaults', e)
+    }
+
+    return defaults
   }
 
   static async getBalance(

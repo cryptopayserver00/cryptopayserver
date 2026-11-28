@@ -16,7 +16,6 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import {
   BigAdd,
-  BigDiv,
   BigGt,
   BigGte,
   BigIsPositive,
@@ -24,7 +23,8 @@ import {
 } from '@/utils/number'
 import { OmitMiddleString } from '@/utils/strings'
 import { GetBlockchainTxUrl } from '@/utils/chain/ton'
-import { COINGECKO_IDS, PAYOUT_STATUS } from '@/packages/constants'
+import { PAYOUT_STATUS } from '@/packages/constants'
+import { resolvePayoutSendAmount } from '@/utils/payout-send'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
 import { FindChainNamesByChains } from '@/utils/web3'
 
@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AddressBookRowType, CoinBalanceType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const SuffixInput = ({ value, suffix }: { value: string | number; suffix: string }) => (
   <div className="relative w-[220px]">
@@ -59,13 +60,15 @@ const TonSend = () => {
   const [amount, setAmount] = useState<string>('')
   const [memo, setMemo] = useState<string>('')
 
-  const [networkFee, setNetworkFee] = useState<number>(0.0032)
+  const [networkFee, setNetworkFee] = useState<number>(0)
   const [blockExplorerLink, setBlockExplorerLink] = useState<string>('')
   const [coin, setCoin] = useState<COINS>()
   const [amountRed, setAmountRed] = useState<boolean>(false)
 
   const [isDisableDestinationAddress, setIsDisableDestinationAddress] = useState<boolean>(false)
   const [isDisableAmount, setIsDisableAmount] = useState<boolean>(false)
+  const [isDisableCoin, setIsDisableCoin] = useState<boolean>(false)
+  const [loading, setLoading] = useState(true)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -102,6 +105,13 @@ const TonSend = () => {
 
   const getBalance = async (storeId: number, network: string) => {
     try {
+      setLoading(true)
+      if (!storeId) {
+        setFromAddress('')
+        setBalance({})
+        return
+      }
+
       const response: any = await axios.get(Http.find_asset_balance, {
         params: {
           chain_id: CHAINS.TON,
@@ -117,6 +127,8 @@ const TonSend = () => {
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -147,35 +159,28 @@ const TonSend = () => {
   const getPayoutInfo = async (id: any) => {
     try {
       const response: any = await axios.get(Http.find_payout_by_id, {
-        params: {
-          id: id,
-        },
+        params: { id },
       })
 
-      if (response.result) {
-        setDestinationAddress(response.data.address)
+      if (!response.result) return
 
-        const ids = COINGECKO_IDS[response.data.crypto as COINS]
-        const rate_response: any = await axios.get(Http.find_crypto_price, {
-          params: {
-            ids: ids,
-            currency: response.data.currency,
-          },
-        })
-        if (rate_response.result) {
-          const rate = rate_response.data[ids][response.data.currency.toLowerCase()]
-          const totalPrice = FormatCryptoAmount(
-            BigDiv(String(response.data.amount ?? 0), rate),
-            8
-          )
-
-          setAmount(totalPrice)
-          setCoin(response.data.crypto)
-
-          setIsDisableDestinationAddress(true)
-          setIsDisableAmount(true)
-        }
+      setDestinationAddress(response.data.address)
+      if (response.data.crypto) {
+        setCoin(response.data.crypto as COINS)
+        setIsDisableCoin(true)
       }
+      setIsDisableDestinationAddress(true)
+      setIsDisableAmount(true)
+
+      const resolved = await resolvePayoutSendAmount(response.data, {
+        chainId: CHAINS.TON,
+        network: network === 'mainnet' ? 1 : 2,
+      })
+      if (!resolved.ok) {
+        showSnack('error', resolved.message)
+        return
+      }
+      setAmount(resolved.amount)
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
@@ -303,6 +308,25 @@ const TonSend = () => {
     }
   }
 
+  const getFeeRate = async (networkValue: string) => {
+    try {
+      const response: any = await axios.get(Http.find_fee_rate, {
+        params: {
+          chain_id: CHAINS.TON,
+          network: networkValue === 'mainnet' ? 1 : 2,
+        },
+      })
+      if (response.result && response.data != null) {
+        const fee = Number(response.data)
+        setNetworkFee(Number.isFinite(fee) && fee > 0 ? fee : 0.0055)
+        return
+      }
+    } catch (e) {
+      console.warn('TON fee rate unavailable', e)
+    }
+    setNetworkFee(0.0055)
+  }
+
   useEffect(() => {
     if (payoutId) {
       getPayoutInfo(Number(payoutId))
@@ -315,6 +339,10 @@ const TonSend = () => {
 
   useEffect(() => {
     getAddressBook(network)
+  }, [network])
+
+  useEffect(() => {
+    getFeeRate(network)
   }, [network])
 
   return (
@@ -336,7 +364,8 @@ const TonSend = () => {
       </div>
 
       <div className="mx-auto w-full max-w-screen-lg px-4">
-        {page === 1 && (
+        {loading && page === 1 ? <LoadingBlock label="Loading send…" /> : null}
+        {!loading && page === 1 && (
           <div className="mx-auto max-w-2xl">
             <div className="space-y-2">
               <Label>From Address</Label>
@@ -371,19 +400,28 @@ const TonSend = () => {
             )}
 
             <div className="mt-6">
-              <Label className="mb-2 block">Coin</Label>
+              <Label className="mb-2 block">
+                Coin{isDisableCoin ? ' (locked by payout)' : ''}
+              </Label>
               <div className="flex flex-wrap gap-2">
-                {balance &&
-                  Object.entries(balance).map(([token, tokenAmount], balanceIndex) => (
+                {(isDisableCoin && coin
+                  ? [[String(coin), balance[String(coin)] ?? '0'] as const]
+                  : Object.entries(balance || {})
+                ).map(([token, tokenAmount], balanceIndex) => (
                     <button
                       key={balanceIndex}
                       type="button"
-                      onClick={() => setCoin(token as COINS)}
+                      disabled={isDisableCoin}
+                      onClick={() => {
+                        if (isDisableCoin) return
+                        setCoin(token as COINS)
+                      }}
                       className={cn(
                         'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
                         token === coin
                           ? 'border-transparent bg-primary text-primary-foreground'
-                          : 'hover:bg-muted'
+                          : 'hover:bg-muted',
+                        isDisableCoin && 'cursor-not-allowed opacity-90'
                       )}
                     >
                       <Image

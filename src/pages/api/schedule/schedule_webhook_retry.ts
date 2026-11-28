@@ -27,7 +27,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       result: true,
       data: locked.result,
     })
-  } catch (e) {
+  } catch (e: any) {
+    // Missing migration table must not take down cron / look like settlement failure.
+    const code = e?.code || e?.meta?.code
+    if (code === 'P2021') {
+      console.warn(
+        '[schedule_webhook_retry] webhook_deliveries table missing — run prisma migrate deploy'
+      )
+      return res.status(200).json({
+        message: 'skipped: webhook_deliveries table missing',
+        result: true,
+        data: null,
+      })
+    }
     console.error(e)
     return res.status(500).json({
       message: 'Internal server error',

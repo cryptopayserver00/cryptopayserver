@@ -287,8 +287,12 @@ export class WEB3 {
         return await AVAX.getGasPrice(isMainnet)
       case CHAINS.SOLANA:
         return await SOLANA.getFeePerSignature(isMainnet)
+      case CHAINS.BITCOINCASH:
+        return await BITCOINCASH.getCurrentFeeRate(isMainnet)
+      case CHAINS.TRON:
+        return await TRON.getFeeRate(isMainnet)
       case CHAINS.TON:
-        return null
+        return await TON.getFeeRate(isMainnet)
       case CHAINS.XRP:
         return await XRP.getFee(isMainnet)
       default:

@@ -25,6 +25,7 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface RowType {
   id: number
@@ -46,6 +47,7 @@ const PAGE_SIZE = 10
 export default function PullPaymentDataGrid(props: GridType) {
   const [rows, setRows] = useState<RowType[]>([])
   const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(true)
   const [archivingId, setArchivingId] = useState<number | null>(null)
   const [pendingArchive, setPendingArchive] = useState<RowType | null>(null)
 
@@ -110,6 +112,7 @@ export default function PullPaymentDataGrid(props: GridType) {
     status: (typeof PULL_PAYMENT_STATUS)[keyof typeof PULL_PAYMENT_STATUS]
   ) => {
     try {
+      setLoading(true)
       if (!storeId) {
         setRows([])
         return
@@ -145,6 +148,8 @@ export default function PullPaymentDataGrid(props: GridType) {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -227,8 +232,12 @@ export default function PullPaymentDataGrid(props: GridType) {
     }
   }
 
+  if (loading && rows.length === 0) {
+    return <LoadingBlock label="Loading pull payments…" />
+  }
+
   return (
-    <div className="w-full space-y-4">
+    <div className={loading ? 'w-full space-y-4 opacity-60 pointer-events-none' : 'w-full space-y-4'}>
       <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>

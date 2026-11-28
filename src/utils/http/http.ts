@@ -38,6 +38,7 @@ export class Http {
   static archive_store_by_id = this.baseApiPath + '/store/archive_store_by_id'
   static delete_store_by_id = this.baseApiPath + '/store/delete_store_by_id'
   static find_store_stat = this.baseApiPath + '/store/find_store_stat'
+  static find_store_dashboard = this.baseApiPath + '/store/find_store_dashboard'
   /** @deprecated Use find_store_stat */
   static fint_store_stat = this.baseApiPath + '/store/fint_store_stat'
 
@@ -100,6 +101,8 @@ export class Http {
   static save_wallet_by_private_key = this.baseApiPath + '/wallet/save_wallet_by_private_key'
   static find_wallet_balance_by_network =
     this.baseApiPath + '/wallet/find_wallet_balance_by_network'
+  static find_wallet_balances_summary =
+    this.baseApiPath + '/wallet/find_wallet_balances_summary'
   static find_wallet_address_by_chain_and_network =
     this.baseApiPath + '/wallet/find_wallet_address_by_chain_and_network'
   static find_wallet_address_by_network =

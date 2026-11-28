@@ -2,6 +2,9 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireOwnedStore } from '@/lib/auth'
+import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
+import { formatPayoutCryptoAmount } from '@/lib/security/payout-price'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -41,26 +44,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return res.status(200).json({
       message: '',
       result: true,
-      data: payouts.map((item) => ({
-        id: item.id,
-        userId: item.user_id,
-        chainId: item.chain_id,
-        address: item.address,
-        storeId: item.store_id,
-        network: item.network,
-        payoutStatus: item.payout_status,
-        status: item.status,
-        payoutId: item.payout_id,
-        externalPaymentId: item.external_payment_id,
-        sourceType: item.source_type,
-        currency: item.currency,
-        amount: item.amount,
-        crypto: item.crypto,
-        cryptoAmount: item.crypto_amount,
-        tx: item.tx,
-        createdAt: item.created_at,
-        updatedAt: item.updated_at,
-      })),
+      data: payouts.map((item) => {
+        const decimals = resolveInvoiceCryptoDecimals({
+          crypto: item.crypto,
+          chainId: item.chain_id,
+          network: item.network,
+        })
+        return {
+          id: item.id,
+          userId: item.user_id,
+          chainId: item.chain_id,
+          address: item.address,
+          storeId: item.store_id,
+          network: item.network,
+          payoutStatus: item.payout_status,
+          status: item.status,
+          payoutId: item.payout_id,
+          externalPaymentId: item.external_payment_id,
+          sourceType: item.source_type,
+          currency: item.currency,
+          amount: formatInvoiceFiatAmount(item.amount),
+          crypto: item.crypto,
+          cryptoAmount: formatPayoutCryptoAmount(item.crypto_amount, decimals),
+          cryptoDecimals: decimals,
+          tx: item.tx,
+          createdAt: item.created_at,
+          updatedAt: item.updated_at,
+        }
+      }),
     })
   } catch (e) {
     console.error(e)

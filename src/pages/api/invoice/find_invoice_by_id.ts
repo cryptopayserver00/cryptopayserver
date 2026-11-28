@@ -11,13 +11,21 @@ import {
   STORE_PERMISSION,
   storeAccessHasPermission,
 } from '@/lib/auth'
-import { readAccessToken, verifyPublicResource } from '@/lib/security/public-token'
+import {
+  readAccessToken,
+  signPublicResource,
+  verifyPublicResource,
+} from '@/lib/security/public-token'
 import {
   sanitizePublicWebsiteUrl,
   sanitizeStoreCustomCssUrl,
   sanitizeStoreLogoUrl,
 } from '@/lib/security/safe-url'
-import Big from 'big.js'
+import {
+  formatInvoiceCryptoAmount,
+  formatInvoiceFiatAmount,
+  normalizeTimestampMs,
+} from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -49,19 +57,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const tokenOk = verifyPublicResource('invoice', id, readAccessToken(req))
-    if (!tokenOk) {
-      const session = await getSessionFromRequest(req)
-      const access =
-        session && (await getStoreAccess(invoice.store_id, session.userId))
-      const owns =
-        access &&
+    const session = await getSessionFromRequest(req)
+    const access =
+      session && (await getStoreAccess(invoice.store_id, session.userId))
+    const merchantOwns = Boolean(
+      access &&
         (storeAccessHasPermission(access, STORE_PERMISSION.ViewStores) ||
           storeAccessHasPermission(access, STORE_PERMISSION.ModifyInvoices))
-      if (!owns) {
-        return res
-          .status(403)
-          .json({ message: 'Invalid or missing access token', result: false, data: null })
-      }
+    )
+    if (!tokenOk && !merchantOwns) {
+      return res
+        .status(403)
+        .json({ message: 'Invalid or missing access token', result: false, data: null })
     }
 
     const token = FindTokenByChainIdsAndSymbol(
@@ -84,8 +91,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid store', result: false, data: null })
     }
 
-    // Avoid Number() float loss for high-decimal tokens (e.g. 18)
-    const cryptoAmount = new Big(String(invoice.crypto_amount)).toFixed(token.decimals)
+    // Payable amount at on-chain token decimals (matches QR / settlement).
+    const cryptoAmount =
+      formatInvoiceCryptoAmount(invoice.crypto_amount, token.decimals) ||
+      String(invoice.crypto_amount)
 
     const qrCodeText = WEB3.generateQRCodeText(
       invoice.network === 1,
@@ -109,9 +118,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         network: invoice.network,
         orderId: invoice.order_id,
         currency: invoice.currency,
-        amount: invoice.amount,
+        amount: formatInvoiceFiatAmount(invoice.amount),
         crypto: invoice.crypto,
         cryptoAmount: cryptoAmount,
+        cryptoDecimals: token.decimals,
         rate: invoice.rate,
         lightningInvoice: invoice.lightning_invoice,
         lightningUrl: invoice.lightning_url,
@@ -128,7 +138,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         hash: settled ? invoice.hash : undefined,
         fromAddress: settled ? invoice.from_address : undefined,
         toAddress: settled ? invoice.to_address : undefined,
-        blockTimestamp: settled ? invoice.block_timestamp : undefined,
+        blockTimestamp: settled ? normalizeTimestampMs(invoice.block_timestamp) : undefined,
         qrLightningCodeText: invoice.lightning_invoice
           ? `lightning:${invoice.lightning_invoice?.toUpperCase()}`
           : undefined,
@@ -138,6 +148,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         storeLogoUrl: sanitizeStoreLogoUrl(store.logo_url),
         storeWebsite: sanitizePublicWebsiteUrl(store.website),
         storeCustomCssUrl: sanitizeStoreCustomCssUrl(store.custom_css_url),
+        // Fresh share token for merchants only — buyers already have ?t=.
+        ...(merchantOwns
+          ? { accessToken: signPublicResource('invoice', invoice.order_id) }
+          : {}),
       },
     })
   } catch (e) {

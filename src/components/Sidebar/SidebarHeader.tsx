@@ -36,10 +36,12 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
   const [stores, setStores] = useState<StoreType[]>([])
   const [notificationCount, setNotificationCount] = useState<number>(0)
 
-  const { userId, network } = useUserPresistStore(
+  const { userId, network, beginProgress, endProgress } = useUserPresistStore(
     useShallow((state) => ({
       userId: state.userId,
       network: state.network,
+      beginProgress: state.beginProgress,
+      endProgress: state.endProgress,
     }))
   )
 
@@ -164,6 +166,14 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
   }
 
   const onClickStore = async (id: number) => {
+    if (!id || id === storeId) return
+
+    const preview = stores.find((item) => item.id === id)
+    if (preview) {
+      setStoreName(preview.name)
+    }
+    beginProgress('store')
+
     try {
       const response: any = await axios.get(Http.find_store_by_id, {
         params: { id },
@@ -179,7 +189,14 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
 
         await syncWalletForStore(response.data.id)
 
-        router.replace(router.asPath)
+        setSnackSeverity('success')
+        setSnackMessage(`Switched to ${response.data.name}`)
+        setSnackOpen(true)
+
+        // Let the overlay paint, then remount route data for the new store.
+        await new Promise((resolve) => window.setTimeout(resolve, 450))
+        await router.replace(router.asPath, undefined, { scroll: false })
+        await new Promise((resolve) => window.setTimeout(resolve, 350))
       } else {
         setSnackSeverity('error')
         setSnackMessage('Cannot find the store, please try again later.')
@@ -190,6 +207,8 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      endProgress()
     }
   }
 

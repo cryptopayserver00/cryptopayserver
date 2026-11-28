@@ -17,9 +17,10 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { FindChainNamesByChains } from '@/utils/web3'
-import { FormatCryptoDisplay } from '@/utils/number'
+import { formatBlockchainTime } from '@/utils/invoice-format'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface RowType {
   id: number
@@ -30,6 +31,7 @@ interface RowType {
   cryptoAmount: string
   createdDate: string
   expirationDate: string
+  blockTime: string
   orderStatus: string
 }
 
@@ -41,13 +43,16 @@ interface GridType {
 }
 
 const PAGE_SIZE = 10
+const DASHBOARD_PAGE_SIZE = 5
 
 export default function InvoiceDataGrid(props: GridType) {
   const { t } = useTranslation('')
   const { source } = props
+  const compact = source === 'dashboard'
 
   const [rows, setRows] = useState<RowType[]>([])
   const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(true)
 
   const { network } = useUserPresistStore(
     useShallow((state) => ({
@@ -71,6 +76,7 @@ export default function InvoiceDataGrid(props: GridType) {
 
   const init = async (currentNetwork: string, currentStoreId: number) => {
     try {
+      setLoading(true)
       if (!currentStoreId) {
         setRows([])
         return
@@ -91,14 +97,16 @@ export default function InvoiceDataGrid(props: GridType) {
           id: index + 1,
           orderId: item.orderId,
           sourceType: item.sourceType,
-          fiatAmount: CURRENCY_SYMBOLS[item.currency] + item.amount,
+          // API already formats fiat/crypto at correct precision — do not re-truncate.
+          fiatAmount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
           cryptoAmount:
-            item.cryptoAmount != null
-              ? `${FormatCryptoDisplay(item.cryptoAmount, { coin: item.crypto })} ${item.crypto}`
-              : '—',
+            item.cryptoAmount != null ? `${item.cryptoAmount} ${item.crypto}` : '—',
           chain: FindChainNamesByChains(item.chainId),
-          createdDate: new Date(item.createdAt).toLocaleString(),
-          expirationDate: new Date(item.expirationAt).toLocaleString(),
+          createdDate: item.createdAt ? new Date(item.createdAt).toLocaleString() : '—',
+          expirationDate: item.expirationAt
+            ? new Date(item.expirationAt).toLocaleString()
+            : '—',
+          blockTime: formatBlockchainTime(item.blockTimestamp),
           orderStatus: item.orderStatus,
         }))
         setRows(rows)
@@ -112,6 +120,8 @@ export default function InvoiceDataGrid(props: GridType) {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -120,13 +130,12 @@ export default function InvoiceDataGrid(props: GridType) {
     setPage(0)
   }, [network, storeId, props.orderStatus, props.orderId, props.time])
 
-  const displayRows = source === 'dashboard' ? rows.slice(0, PAGE_SIZE) : rows
+  const displayRows = compact ? rows.slice(0, DASHBOARD_PAGE_SIZE) : rows
 
   const totalPages = Math.ceil(displayRows.length / PAGE_SIZE)
-  const pagedRows =
-    source === 'dashboard'
-      ? displayRows
-      : displayRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const pagedRows = compact
+    ? displayRows
+    : displayRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   const statusVariant = (status: string) => {
     const s = status?.toLowerCase() ?? ''
@@ -136,21 +145,26 @@ export default function InvoiceDataGrid(props: GridType) {
     return 'outline'
   }
 
+  if (loading && rows.length === 0) {
+    return <LoadingBlock label="Loading invoices…" />
+  }
+
   return (
-    <div className="w-full space-y-4">
+    <div className={loading ? 'w-full space-y-4 opacity-60 pointer-events-none' : 'w-full space-y-4'}>
       <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[60px]">ID</TableHead>
+              {!compact ? <TableHead className="w-[60px]">ID</TableHead> : null}
               <TableHead>{t('Order Id')}</TableHead>
               <TableHead>{t('Fiat Amount')}</TableHead>
               <TableHead>{t('Chain')}</TableHead>
               <TableHead>{t('Crypto Amount')}</TableHead>
-              <TableHead>{t('Source Type')}</TableHead>
+              {!compact ? <TableHead>{t('Source Type')}</TableHead> : null}
               <TableHead>{t('Order Status')}</TableHead>
               <TableHead>{t('Created Date')}</TableHead>
-              <TableHead>{t('Expiration Date')}</TableHead>
+              {!compact ? <TableHead>{t('Expiration Date')}</TableHead> : null}
+              {!compact ? <TableHead>{t('Block Time')}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -163,25 +177,33 @@ export default function InvoiceDataGrid(props: GridType) {
                     window.location.href = `/payments/invoices/${row.orderId}`
                   }}
                 >
-                  <TableCell className="font-medium">{row.id}</TableCell>
+                  {!compact ? <TableCell className="font-medium">{row.id}</TableCell> : null}
                   <TableCell className="font-mono text-xs">{row.orderId}</TableCell>
                   <TableCell>{row.fiatAmount}</TableCell>
                   <TableCell>{row.chain}</TableCell>
-                  <TableCell>{row.cryptoAmount}</TableCell>
-                  <TableCell>{row.sourceType}</TableCell>
+                  <TableCell className="font-mono text-xs">{row.cryptoAmount}</TableCell>
+                  {!compact ? <TableCell>{row.sourceType}</TableCell> : null}
                   <TableCell>
                     <Badge variant={statusVariant(row.orderStatus)}>{row.orderStatus}</Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">{row.createdDate}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {row.expirationDate}
-                  </TableCell>
+                  {!compact ? (
+                    <TableCell className="text-muted-foreground text-sm">
+                      {row.expirationDate}
+                    </TableCell>
+                  ) : null}
+                  {!compact ? (
+                    <TableCell className="text-muted-foreground text-sm">{row.blockTime}</TableCell>
+                  ) : null}
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
-                  No invoices found
+                <TableCell
+                  colSpan={compact ? 6 : 10}
+                  className="h-24 text-center text-muted-foreground"
+                >
+                  {compact ? 'No processing invoices' : 'No invoices found'}
                 </TableCell>
               </TableRow>
             )}

@@ -4,6 +4,9 @@ import { PAYOUT_SOURCE_TYPE } from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/auth'
 import { readAccessToken, verifyPublicResource } from '@/lib/security/public-token'
+import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
+import { formatPayoutCryptoAmount } from '@/lib/security/payout-price'
+import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -64,6 +67,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       },
       select: {
         chain_id: true,
+        network: true,
         address: true,
         crypto: true,
         crypto_amount: true,
@@ -80,16 +84,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return res.status(200).json({
       message: '',
       result: true,
-      data: payouts.map((item) => ({
-        chainId: item.chain_id,
-        address: item.address,
-        currency: item.currency,
-        amount: item.amount,
-        crypto: item.crypto,
-        cryptoAmount: item.crypto_amount,
-        payoutStatus: item.payout_status,
-        tx: item.tx,
-      })),
+      data: payouts.map((item) => {
+        const decimals = resolveInvoiceCryptoDecimals({
+          crypto: item.crypto,
+          chainId: item.chain_id,
+          network: item.network,
+        })
+        return {
+          chainId: item.chain_id,
+          address: item.address,
+          currency: item.currency,
+          amount: formatInvoiceFiatAmount(item.amount),
+          crypto: item.crypto,
+          cryptoAmount: formatPayoutCryptoAmount(item.crypto_amount, decimals),
+          cryptoDecimals: decimals,
+          payoutStatus: item.payout_status,
+          tx: item.tx,
+        }
+      }),
     })
   } catch (e) {
     console.error(e)

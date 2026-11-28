@@ -6,6 +6,10 @@ import { WEB3 } from '@/packages/web3'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireOwnedStore } from '@/lib/auth'
 
+function emptyPage(page: number, pageSize: number) {
+  return { transactions: [], page, total: 0, page_size: pageSize }
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
     await CorsMiddleware(req, res, CorsMethod)
@@ -23,9 +27,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const storeId = owned.storeId
 
-    const chainId = req.query.chain_id !== undefined && req.query.chain_id !== ''
-      ? Number(req.query.chain_id)
-      : 0
+    const chainId =
+      req.query.chain_id !== undefined && req.query.chain_id !== ''
+        ? Number(req.query.chain_id)
+        : 0
     if (req.query.chain_id !== undefined && req.query.chain_id !== '' && !Number.isFinite(chainId)) {
       return res.status(200).json({ message: 'Invalid chainId', result: false, data: null })
     }
@@ -35,15 +40,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid network', result: false, data: null })
     }
 
-    const address = String(req.query.address || '')
-    if (!address) {
-      return res.status(200).json({ message: 'Invalid address', result: false, data: null })
-    }
+    const addressFilter = String(req.query.address || '').trim()
+    const page = Math.max(1, Number(req.query.page) || 1)
+    const pageSize = Math.min(100, Math.max(1, Number(req.query.page_size) || 10))
 
-    const page = req.query.page
-    const pageSize = req.query.page_size
-
-    const wallet = await prisma.wallets.findFirst({
+    // All wallets for this store (not just the first).
+    const wallets = await prisma.wallets.findMany({
       where: {
         store_id: storeId,
         status: 1,
@@ -53,88 +55,89 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       },
     })
 
-    if (!wallet) {
+    if (wallets.length === 0) {
       return res.status(200).json({
         message: '',
         result: true,
-        data: { transactions: [], page: Number(page) || 1, total: 0 },
+        data: emptyPage(page, pageSize),
       })
     }
 
+    const walletIds = wallets.map((w) => w.id)
     const addresses = await prisma.addresses.findMany({
       where: {
-        wallet_id: wallet.id,
+        wallet_id: { in: walletIds },
         network: network,
         status: 1,
       },
       select: {
         address: true,
+        chain_id: true,
       },
     })
 
-    const chainIds = Number(network) === 1 ? GetAllMainnetChainIds() : GetAllTestnetChainIds()
+    if (addresses.length === 0) {
+      return res.status(200).json({
+        message: '',
+        result: true,
+        data: emptyPage(page, pageSize),
+      })
+    }
+
+    // Optional address search: only match store-owned addresses (never query arbitrary ones).
+    const matched = addressFilter
+      ? addresses.filter((a) =>
+          String(a.address).toLowerCase().includes(addressFilter.toLowerCase())
+        )
+      : addresses
+
+    if (matched.length === 0) {
+      return res.status(200).json({
+        message: '',
+        result: true,
+        data: emptyPage(page, pageSize),
+      })
+    }
+
+    // Deduplicate addresses for the node query.
+    const uniqueAddresses = Array.from(new Set(matched.map((a) => String(a.address))))
+
+    const chainIds = network === 1 ? GetAllMainnetChainIds() : GetAllTestnetChainIds()
     const formattedChainIds = chainIds.map((id) => `${id}`).join(',')
+    const queryChainIds = chainId
+      ? WEB3.getChainIds(network === 1, chainId).toString()
+      : formattedChainIds
 
-    const formattedAddresses = addresses.map((item) => `${item.address}`).join(',')
+    if (!BLOCKSCAN.isConfigured) {
+      return res.status(200).json({
+        message: 'Block scan is not configured',
+        result: true,
+        data: emptyPage(page, pageSize),
+      })
+    }
 
-    let txs = await BLOCKSCAN.getTransactionsByChainAndAddress(
-      chainId ? WEB3.getChainIds(network === 1, chainId).toString() : formattedChainIds,
-      address ? String(address) : formattedAddresses,
-      Number(page),
-      Number(pageSize)
+    const txs = await BLOCKSCAN.getTransactionsByChainAndAddress(
+      queryChainIds,
+      uniqueAddresses.join(','),
+      page,
+      pageSize
     )
 
     if (!txs) {
-      return res.status(200).json({ message: 'Cannot get txs', result: false, data: null })
+      return res.status(200).json({
+        message: 'Cannot get txs',
+        result: false,
+        data: null,
+      })
     }
 
-    txs.transactions = txs.transactions.map((item: any) => {
-      return {
-        ...item,
-        chain_id: WEB3.getChains(item.chain_id),
-      }
-    })
+    const list = Array.isArray(txs.transactions) ? txs.transactions : []
+    txs.transactions = list.map((item: any) => ({
+      ...item,
+      chain_id: WEB3.getChains(item.chain_id ?? item.chainId),
+    }))
 
     return res.status(200).json({ message: '', result: true, data: txs })
-
-    // const chainIds = GetAllMainnetChainIds();
-    // const formattedChainIds = chainIds.map((id) => `'${id}'`).join(',');
-
-    // let node_own_transactions: any;
-
-    // if (Number(network) === 1) {
-    //   node_own_transactions = await prisma.$queryRaw`
-    //   SELECT node_own_transactions.*, addresses.chain_id
-    //   FROM addresses
-    //   JOIN node_own_transactions
-    //     ON addresses.address = node_own_transactions.address
-    //   WHERE addresses.wallet_id = ${wallet.id}
-    //     AND addresses.network = ${network}
-    //     AND addresses.status = 1
-    //     AND node_own_transactions.chain_id IN (${formattedChainIds})
-    //     AND node_own_transactions.status = 1
-    //   ORDER BY node_own_transactions.block_timestamp DESC;
-    //   `;
-    // } else {
-    //   node_own_transactions = await prisma.$queryRaw`
-    //   SELECT node_own_transactions.*, addresses.chain_id
-    //   FROM addresses
-    //   JOIN node_own_transactions
-    //     ON addresses.address = node_own_transactions.address
-    //   WHERE addresses.wallet_id = ${wallet.id}
-    //     AND addresses.network = ${network}
-    //     AND addresses.status = 1
-    //     AND node_own_transactions.chain_id NOT IN (${formattedChainIds})
-    //     AND node_own_transactions.status = 1
-    //   ORDER BY node_own_transactions.block_timestamp DESC;
-    // `;
-    // }
-
-    // if (!node_own_transactions || node_own_transactions.length !== 1) {
-    //   return res.status(200).json({ message: '', result: false, data: null });
-    // }
-
-    // return res.status(200).json({ message: '', result: true, data: node_own_transactions[0] });
   } catch (e) {
     console.error(e)
     return res.status(500).json({

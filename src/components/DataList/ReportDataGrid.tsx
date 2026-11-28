@@ -15,12 +15,12 @@ import { Separator } from '@/components/ui/separator'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { CURRENCY_SYMBOLS, REPORT_STATUS } from '@/packages/constants'
 import { FindChainNamesByChains } from '@/utils/web3'
-import { FormatCryptoDisplay } from '@/utils/number'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { RowType } from '@/components/Payments/Reporting'
 import { useShallow } from 'zustand/react/shallow'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface GridType {
   startDate: number
@@ -37,6 +37,7 @@ export default function ReportDataGrid(props: GridType) {
   const [open, setOpen] = useState(false)
   const [selectedValue, setSelectedValue] = useState<RowType>()
   const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(true)
 
   const { network } = useUserPresistStore(
     useShallow((state) => ({
@@ -71,6 +72,7 @@ export default function ReportDataGrid(props: GridType) {
     status: string
   ) => {
     try {
+      setLoading(true)
       if (!storeId) {
         setRows([])
         return
@@ -94,8 +96,10 @@ export default function ReportDataGrid(props: GridType) {
             orderId: item.orderId,
             chainId: item.chainId,
             chain: FindChainNamesByChains(item.chainId),
-            cryptoAmount: `${FormatCryptoDisplay(item.cryptoAmount, { coin: item.crypto })} ${item.crypto}`,
-            fiatAmount: CURRENCY_SYMBOLS[item.currency] + item.amount,
+            // API already formats at token decimals — do not re-truncate (e.g. USDT→2).
+            cryptoAmount:
+              item.cryptoAmount != null ? `${item.cryptoAmount} ${item.crypto}` : '—',
+            fiatAmount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
             rate: item.rate,
             description: item.description,
             metadata: item.metadata,
@@ -116,6 +120,8 @@ export default function ReportDataGrid(props: GridType) {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -133,6 +139,10 @@ export default function ReportDataGrid(props: GridType) {
     if (v.includes('pending') || v.includes('await')) return 'secondary'
     if (v.includes('expire') || v.includes('fail') || v.includes('cancel')) return 'destructive'
     return 'outline'
+  }
+
+  if (loading && (!rows || rows.length === 0)) {
+    return <LoadingBlock label="Loading report…" />
   }
 
   if (!rows || rows.length === 0) {

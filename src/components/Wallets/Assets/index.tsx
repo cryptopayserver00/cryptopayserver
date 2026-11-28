@@ -55,6 +55,7 @@ import { GetImgSrcByChain } from '@/utils/qrcode'
 import BitcoinSVG from '@/assets/chain/bitcoin.svg'
 import { useShallow } from 'zustand/react/shallow'
 import { AssetWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 export default function MyAssets() {
   const [assetWallet, setAssetWallet] = useState<AssetWalletType>()
@@ -62,6 +63,7 @@ export default function MyAssets() {
   const [alignment, setAlignment] = useState<string>(WALLET_ITEM_TYPE.TOKENS)
   const [blockchain, setBlockchain] = useState<BLOCKCHAIN>()
   const [selectCoin, setSelectCoin] = useState<COINS>()
+  const [loading, setLoading] = useState(true)
 
   const { network } = useUserPresistStore(
     useShallow((state) => ({
@@ -96,6 +98,12 @@ export default function MyAssets() {
     network: string
   ) => {
     try {
+      setLoading(true)
+      if (!walletId || !storeId) {
+        setAssetWallet(undefined)
+        return
+      }
+
       const response: any = await axios.get(Http.find_wallet_balance_by_network, {
         params: {
           wallet_id: walletId,
@@ -112,6 +120,8 @@ export default function MyAssets() {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -185,8 +195,17 @@ export default function MyAssets() {
   const selectedCoinData = assetWallet?.coins.find((c) => c.coin === selectCoin)
   const selectedCoinMeta = blockchain?.coins.find((c) => c.name === selectCoin)
 
+  if (loading && !assetWallet) {
+    return (
+      <div className="container mx-auto max-w-7xl px-4 py-6">
+        <h2 className="text-sm font-medium text-muted-foreground">My Assets</h2>
+        <LoadingBlock label="Loading assets…" />
+      </div>
+    )
+  }
+
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-6">
+    <div className={loading ? 'container mx-auto max-w-7xl px-4 py-6 opacity-60 pointer-events-none' : 'container mx-auto max-w-7xl px-4 py-6'}>
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-sm font-medium text-muted-foreground">My Assets</h2>

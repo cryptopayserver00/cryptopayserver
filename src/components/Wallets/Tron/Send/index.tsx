@@ -16,7 +16,6 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import {
   BigAdd,
-  BigDiv,
   BigGt,
   BigGte,
   BigIsPositive,
@@ -24,7 +23,8 @@ import {
 } from '@/utils/number'
 import { OmitMiddleString } from '@/utils/strings'
 import { GetBlockchainTxUrl } from '@/utils/chain/tron'
-import { COINGECKO_IDS, PAYOUT_STATUS } from '@/packages/constants'
+import { PAYOUT_STATUS } from '@/packages/constants'
+import { resolvePayoutSendAmount } from '@/utils/payout-send'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
 import { FindChainNamesByChains } from '@/utils/web3'
 
@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AddressBookRowType, CoinBalanceType, TronResourceType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const SuffixInput = ({ value, suffix }: { value: string | number; suffix: string }) => (
   <div className="relative w-[220px]">
@@ -67,6 +68,9 @@ const TronSend = () => {
 
   const [isDisableDestinationAddress, setIsDisableDestinationAddress] = useState<boolean>(false)
   const [isDisableAmount, setIsDisableAmount] = useState<boolean>(false)
+  const [isDisableCoin, setIsDisableCoin] = useState<boolean>(false)
+  const [loading, setLoading] = useState(true)
+  const hasPayout = Boolean(payoutId)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -103,6 +107,13 @@ const TronSend = () => {
 
   const getBalance = async (storeId: number, network: string) => {
     try {
+      setLoading(true)
+      if (!storeId) {
+        setFromAddress('')
+        setBalance({})
+        return
+      }
+
       const response: any = await axios.get(Http.find_asset_balance, {
         params: {
           chain_id: CHAINS.TRON,
@@ -114,16 +125,21 @@ const TronSend = () => {
         setFromAddress(response.data.address)
         setBalance(response.data.balance)
         setMainCoin(response.data.mainCoin.name)
-        if (!coin) {
-          setCoin(response.data.mainCoin.name)
-          setNetworkFee(2)
-        }
+        setCoin((prev) => {
+          if (prev) return prev
+          if (hasPayout) return prev
+          return response.data.mainCoin.name
+        })
 
-        await getAccountResource(network, response.data.address)
+        const resources = await getAccountResource(network, response.data.address)
+        const selected = (coin as COINS | undefined) || response.data.mainCoin.name
+        await getFeeRate(network, selected, response.data.mainCoin.name, resources)
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -141,11 +157,54 @@ const TronSend = () => {
           bandwidth: response.data.bandwidth,
           energy: response.data.energy,
         })
+        return {
+          bandwidth: response.data.bandwidth,
+          energy: response.data.energy,
+        } as TronResourceType
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
-      return false
+    }
+    return undefined
+  }
+
+  const getFeeRate = async (
+    networkValue: string,
+    selectedCoin?: COINS | string,
+    main?: COINS | string,
+    resources?: TronResourceType
+  ) => {
+    try {
+      const response: any = await axios.get(Http.find_fee_rate, {
+        params: {
+          chain_id: CHAINS.TRON,
+          network: networkValue === 'mainnet' ? 1 : 2,
+        },
+      })
+      if (!response.result || !response.data) {
+        setNetworkFee(selectedCoin && main && selectedCoin !== main ? 6.5 : 0.27)
+        return
+      }
+
+      const nativeFee = Number(response.data.native ?? response.data.normal ?? 0.27)
+      const tokenFee = Number(response.data.token ?? response.data.fast ?? 6.5)
+      const res = resources ?? resourceType
+      const bandwidth = Number(res?.bandwidth ?? 0)
+      const energy = Number(res?.energy ?? 0)
+      const isToken = Boolean(selectedCoin && main && selectedCoin !== main)
+
+      if (isToken) {
+        // Enough energy+bandwidth → near-zero burn; else show typical token burn.
+        const fee = energy >= 65000 && bandwidth >= 345 ? Number(response.data.slow ?? 0) : tokenFee
+        setNetworkFee(Number.isFinite(fee) && fee >= 0 ? fee : tokenFee)
+      } else {
+        const fee = bandwidth >= 268 ? Number(response.data.slow ?? 0) : nativeFee
+        setNetworkFee(Number.isFinite(fee) && fee >= 0 ? fee : nativeFee)
+      }
+    } catch (e) {
+      console.warn('Tron fee rate unavailable', e)
+      setNetworkFee(selectedCoin && main && selectedCoin !== main ? 6.5 : 0.27)
     }
   }
 
@@ -181,29 +240,26 @@ const TronSend = () => {
         },
       })
 
-      if (response.result) {
-        setDestinationAddress(response.data.address)
+      if (!response.result) return
 
-        const ids = COINGECKO_IDS[response.data.crypto as COINS]
-        const rate_response: any = await axios.get(Http.find_crypto_price, {
-          params: {
-            ids: ids,
-            currency: response.data.currency,
-          },
-        })
-        if (rate_response.result) {
-          const rate = rate_response.data[ids][response.data.currency.toLowerCase()]
-          const totalPrice = FormatCryptoAmount(
-            BigDiv(String(response.data.amount ?? 0), rate),
-            8
-          )
-          setAmount(totalPrice)
-          setCoin(response.data.crypto)
-
-          setIsDisableDestinationAddress(true)
-          setIsDisableAmount(true)
-        }
+      setDestinationAddress(response.data.address)
+      if (response.data.crypto) {
+        setCoin(response.data.crypto as COINS)
+        setIsDisableCoin(true)
+        void getFeeRate(network, response.data.crypto, mainCoin, resourceType)
       }
+      setIsDisableDestinationAddress(true)
+      setIsDisableAmount(true)
+
+      const resolved = await resolvePayoutSendAmount(response.data, {
+        chainId: CHAINS.TRON,
+        network: network === 'mainnet' ? 1 : 2,
+      })
+      if (!resolved.ok) {
+        showSnack('error', resolved.message)
+        return
+      }
+      setAmount(resolved.amount)
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
@@ -254,25 +310,25 @@ const TronSend = () => {
       return
     }
 
+    // networkFee can be 0 when free bandwidth/energy covers the transfer.
+    if (networkFee == null || !Number.isFinite(networkFee) || networkFee < 0) {
+      showSnack('error', 'Network fee unavailable')
+      return
+    }
+
     if (coin === mainCoin) {
-      if (
-        !networkFee ||
-        !amount ||
-        BigGt(BigAdd(String(networkFee || 0), amount), balance[String(mainCoin)])
-      ) {
+      if (!amount || BigGt(BigAdd(String(networkFee), amount), balance[String(mainCoin)])) {
         showSnack('error', 'Insufficient balance or Insufficient gas fee')
         return
       }
     } else {
-      if (!networkFee || !amount || BigGt(String(networkFee), balance[String(mainCoin)])) {
+      if (!amount || BigGt(String(networkFee), balance[String(mainCoin)])) {
         showSnack('error', 'Insufficient balance or Insufficient gas fee')
         return
       }
     }
 
-    if (networkFee && networkFee > 0) {
-      setPage(2)
-    }
+    setPage(2)
   }
 
   const onClickSignAndPay = async () => {
@@ -359,7 +415,8 @@ const TronSend = () => {
       </div>
 
       <div className="mx-auto w-full max-w-screen-lg px-4">
-        {page === 1 && (
+        {loading && page === 1 ? <LoadingBlock label="Loading send…" /> : null}
+        {!loading && page === 1 && (
           <div className="mx-auto max-w-2xl">
             <div className="space-y-2">
               <Label>From Address</Label>
@@ -394,26 +451,29 @@ const TronSend = () => {
             )}
 
             <div className="mt-6">
-              <Label className="mb-2 block">Coin</Label>
+              <Label className="mb-2 block">
+                Coin{isDisableCoin ? ' (locked by payout)' : ''}
+              </Label>
               <div className="flex flex-wrap gap-2">
                 {balance &&
-                  Object.entries(balance).map(([token, tokenAmount], balanceIndex) => (
+                  Object.entries(balance)
+                    .filter(([token]) => !isDisableCoin || token === coin)
+                    .map(([token, tokenAmount], balanceIndex) => (
                     <button
                       key={balanceIndex}
                       type="button"
+                      disabled={isDisableCoin}
                       onClick={() => {
-                        if (mainCoin === token) {
-                          setNetworkFee(2)
-                        } else {
-                          setNetworkFee(4)
-                        }
+                        if (isDisableCoin) return
                         setCoin(token as COINS)
+                        void getFeeRate(network, token, mainCoin, resourceType)
                       }}
                       className={cn(
                         'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
                         token === coin
                           ? 'border-transparent bg-primary text-primary-foreground'
-                          : 'hover:bg-muted'
+                          : 'hover:bg-muted',
+                        isDisableCoin && 'cursor-not-allowed opacity-90'
                       )}
                     >
                       <Image

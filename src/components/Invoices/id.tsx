@@ -22,7 +22,7 @@ import { useSnackPresistStore } from '@/lib/store'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
-import { FormatCryptoAmount, FormatCryptoDisplay } from '@/utils/number'
+import { FormatCryptoAmount } from '@/utils/number'
 import { OmitMiddleString } from '@/utils/strings'
 import { CURRENCY_SYMBOLS, ORDER_STATUS } from '@/packages/constants'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
@@ -435,9 +435,10 @@ const InvoiceDetails = () => {
             <CardContent className="pt-5">
               <div className="rounded-xl border bg-muted/30 px-4 py-5">
                 <p className="text-sm text-muted-foreground">Amount due</p>
-                <p className="mt-1 text-3xl font-bold tracking-tight">
-                  {FormatCryptoDisplay(order.cryptoAmount, { coin: order.crypto })}{' '}
-                  <span className="text-2xl font-semibold">{order.crypto}</span>
+                <p className="mt-1 text-3xl font-bold tracking-tight font-mono">
+                  {/* API already rounds to on-chain token decimals — do not re-truncate (e.g. USDT→2). */}
+                  {order.cryptoAmount}{' '}
+                  <span className="text-2xl font-semibold font-sans">{order.crypto}</span>
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   ≈ {fiatSymbol}
@@ -679,9 +680,8 @@ const InvoiceDetails = () => {
 
                 <p className="mt-4 text-xs text-muted-foreground">
                   Send exactly{' '}
-                  <span className="font-medium text-foreground">
-                    {FormatCryptoDisplay(order.cryptoAmount, { coin: order.crypto })}{' '}
-                    {order.crypto}
+                  <span className="font-medium text-foreground font-mono">
+                    {order.cryptoAmount} {order.crypto}
                   </span>
                 </p>
 

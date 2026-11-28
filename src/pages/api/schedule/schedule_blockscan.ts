@@ -12,7 +12,7 @@ import { BLOCKSCAN } from '@/packages/web3/block_scan'
 import { WEB3 } from '@/packages/web3'
 import { WEBHOOK } from '@/utils/webhook'
 import { EMAIL } from '@/utils/email'
-import { CHAINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
+import { CHAINS, COINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
 import { LIGHTNING } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
@@ -22,7 +22,9 @@ import {
   unwrapLightningCredentials,
 } from '@/lib/crypto/lightning'
 import { assertSafeHttpUrl } from '@/lib/security/safe-url'
-import { BigAlmostEqual, BigIsPositive } from '@/utils/number'
+import { BigAlmostEqualDecimals, BigIsPositive } from '@/utils/number'
+import { FindTokenByChainIdsAndSymbol } from '@/utils/web3'
+import { normalizeTimestampMs } from '@/utils/invoice-format'
 
 const BLOCKSCAN_BATCH_SIZE = 50
 
@@ -251,12 +253,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               String(item.destination_address).toLowerCase() &&
             String(txItem.transact_type) === 'receive' &&
             String(txItem.token) === String(item.crypto) &&
-            // Exact amount (float-safe). Overpay must not settle a smaller shared-address invoice.
+            // Match at token decimals (invoice fiat conversion may keep extra fractions).
             (() => {
               if (item.crypto_amount == null || !BigIsPositive(item.crypto_amount)) return false
-              return BigAlmostEqual(txItem.amount, item.crypto_amount)
+              const chainIds = WEB3.getChainIds(item.network === 1, item.chain_id)
+              const tokenMeta = FindTokenByChainIdsAndSymbol(
+                chainIds,
+                item.crypto as COINS
+              )
+              const decimals = Number(tokenMeta?.decimals)
+              const d = Number.isFinite(decimals) && decimals >= 0 ? decimals : 8
+              return BigAlmostEqualDecimals(txItem.amount, item.crypto_amount, d)
             })() &&
-            new Date(txItem.block_timestamp).getTime() > item.created_at.getTime() &&
+            (() => {
+              const txMs = normalizeTimestampMs(txItem.block_timestamp)
+              return txMs != null && txMs > item.created_at.getTime()
+            })() &&
             (() => {
               if (requiredConfirmations <= 0) return true
               const confRaw = txItem.confirmations ?? txItem.confirmation
@@ -280,7 +292,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             hash = txItem.hash
             fromAddress = txItem.from_address
             toAddress = txItem.to_address
-            blockTimestamp = txItem.block_timestamp
+            // Normalize sec/ms so Prisma BigInt + UI Date() stay consistent.
+            blockTimestamp = normalizeTimestampMs(txItem.block_timestamp) ?? 0
             generalInvoiceStatus = true
 
             break
@@ -369,7 +382,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               from_address: invoice.from_address ? invoice.from_address : undefined,
               to_address: invoice.to_address ? invoice.to_address : undefined,
               hash: invoice.hash ? invoice.hash : undefined,
-              block_timestamp: invoice.block_timestamp ? invoice.block_timestamp : undefined,
+              block_timestamp: normalizeTimestampMs(invoice.block_timestamp) ?? undefined,
               order_status: invoice.order_status,
               lightning_invoice: invoice.lightning_invoice ? invoice.lightning_invoice : undefined,
               lightning_url: invoice.lightning_url ? invoice.lightning_url : undefined,

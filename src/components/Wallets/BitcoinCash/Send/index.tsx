@@ -23,16 +23,19 @@ import {
   BigGt,
   BigGte,
   BigIsPositive,
+  BigMul,
   FormatCryptoAmount,
 } from '@/utils/number'
 import { OmitMiddleString } from '@/utils/strings'
 import { GetBlockchainTxUrl } from '@/utils/chain/bch'
-import { COINGECKO_IDS, PAYOUT_STATUS } from '@/packages/constants'
+import { PAYOUT_STATUS } from '@/packages/constants'
+import { resolvePayoutSendAmount } from '@/utils/payout-send'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AddressBookRowType, CoinBalanceType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const BitcoinCashSend = () => {
   const router = useRouter()
@@ -54,6 +57,8 @@ const BitcoinCashSend = () => {
   const [amountRed, setAmountRed] = useState<boolean>(false)
   const [isDisableDestinationAddress, setIsDisableDestinationAddress] = useState<boolean>(false)
   const [isDisableAmount, setIsDisableAmount] = useState<boolean>(false)
+  const [isDisableCoin, setIsDisableCoin] = useState<boolean>(false)
+  const [loading, setLoading] = useState(true)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -84,6 +89,13 @@ const BitcoinCashSend = () => {
 
   const getBalance = async (storeId: number, network: string) => {
     try {
+      setLoading(true)
+      if (!storeId) {
+        setFromAddress('')
+        setBalance({})
+        return
+      }
+
       const response: any = await axios.get(Http.find_asset_balance, {
         params: {
           chain_id: CHAINS.BITCOINCASH,
@@ -101,6 +113,8 @@ const BitcoinCashSend = () => {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -129,24 +143,27 @@ const BitcoinCashSend = () => {
     try {
       const response: any = await axios.get(Http.find_payout_by_id, { params: { id } })
 
-      if (response.result) {
-        setDestinationAddress(response.data.address)
+      if (!response.result) return
 
-        const ids = COINGECKO_IDS[response.data.crypto as COINS]
-        const rate_response: any = await axios.get(Http.find_crypto_price, {
-          params: { ids, currency: response.data.currency },
-        })
-        if (rate_response.result) {
-          const rate = rate_response.data[ids][response.data.currency.toLowerCase()]
-          const totalPrice = FormatCryptoAmount(
-            BigDiv(String(response.data.amount ?? 0), rate),
-            8
-          )
-          setAmount(totalPrice)
-          setIsDisableDestinationAddress(true)
-          setIsDisableAmount(true)
-        }
+      setDestinationAddress(response.data.address)
+      if (response.data.crypto) {
+        setCoin(response.data.crypto as COINS)
+        setIsDisableCoin(true)
       }
+      setIsDisableDestinationAddress(true)
+      setIsDisableAmount(true)
+
+      const resolved = await resolvePayoutSendAmount(response.data, {
+        chainId: CHAINS.BITCOINCASH,
+        network: network === 'mainnet' ? 1 : 2,
+      })
+      if (!resolved.ok) {
+        setSnackSeverity('error')
+        setSnackMessage(resolved.message)
+        setSnackOpen(true)
+        return
+      }
+      setAmount(resolved.amount)
     } catch (e) {
       setSnackSeverity('error')
       setSnackMessage(getApiErrorMessage(e))
@@ -278,12 +295,31 @@ const BitcoinCashSend = () => {
     }
   }
 
-  // BCH wallet lib picks fee on-chain; use a conservative UI estimate so checks can proceed.
-  useEffect(() => {
-    if (!networkFee || networkFee <= 0) {
-      setNetworkFee(0.00001)
+  /** Conservative 1-in/2-out P2PKH size; real fee is chosen by mainnet-js on send. */
+  const BCH_FEE_BYTE_LENGTH = 226
+
+  const getFeeRate = async (networkValue: string) => {
+    try {
+      const response: any = await axios.get(Http.find_fee_rate, {
+        params: {
+          chain_id: CHAINS.BITCOINCASH,
+          network: networkValue === 'mainnet' ? 1 : 2,
+        },
+      })
+      if (response.result && response.data) {
+        const satPerByte = Number(response.data.fastest ?? response.data.hour ?? 1)
+        const rate = Number.isFinite(satPerByte) && satPerByte > 0 ? satPerByte : 1
+        const feeBch = Number(
+          FormatCryptoAmount(BigDiv(BigMul(String(BCH_FEE_BYTE_LENGTH), String(rate)), '100000000'), 8)
+        )
+        setNetworkFee(feeBch > 0 ? feeBch : 0.00000226)
+        return
+      }
+    } catch (e) {
+      console.warn('BCH fee rate unavailable', e)
     }
-  }, [networkFee])
+    setNetworkFee(0.00000226)
+  }
 
   useEffect(() => {
     if (payoutId) {
@@ -297,6 +333,10 @@ const BitcoinCashSend = () => {
 
   useEffect(() => {
     getAddressBook(network)
+  }, [network])
+
+  useEffect(() => {
+    getFeeRate(network)
   }, [network])
 
   return (
@@ -318,7 +358,8 @@ const BitcoinCashSend = () => {
       </div>
 
       <div className="w-full">
-        {page === 1 && (
+        {loading && page === 1 ? <LoadingBlock label="Loading send…" /> : null}
+        {!loading && page === 1 && (
           <div className="space-y-6">
             <div className="space-y-2">
               <Label>From Address</Label>
@@ -354,14 +395,23 @@ const BitcoinCashSend = () => {
             )}
 
             <div className="space-y-2">
-              <Label>Coin</Label>
+              <Label>Coin{isDisableCoin ? ' (locked by payout)' : ''}</Label>
               <div className="flex flex-wrap gap-2">
-                {Object.entries(balance).map(([token, amt], balanceIndex) => (
+                {(isDisableCoin && coin
+                  ? [[String(coin), balance[String(coin)] ?? '0'] as const]
+                  : Object.entries(balance)
+                ).map(([token, amt], balanceIndex) => (
                   <Badge
                     key={balanceIndex}
                     variant={token === coin ? 'default' : 'outline'}
-                    className="cursor-pointer gap-1.5 py-1.5"
-                    onClick={() => setCoin(token as COINS)}
+                    className={cn(
+                      'gap-1.5 py-1.5',
+                      isDisableCoin ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'
+                    )}
+                    onClick={() => {
+                      if (isDisableCoin) return
+                      setCoin(token as COINS)
+                    }}
                   >
                     <Image
                       src={GetImgSrcByCrypto(token as COINS)}

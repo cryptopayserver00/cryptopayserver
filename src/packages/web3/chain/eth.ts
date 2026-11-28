@@ -33,6 +33,7 @@ import { BigMul } from '@/utils/number'
 import Big from 'big.js'
 import { GetBlockchainTxUrl } from '@/utils/chain/eth'
 import { BLOCKSCAN } from '../block_scan'
+import { decodeErc20Transfer, normalizeEvmTxHash } from './evm_erc20_transfer'
 import {
   bufferEvmGas,
   encodeErc20Transfer,
@@ -325,17 +326,22 @@ export class ETH {
 
   static async getTokenTransferToAmountAndTokenByInput(
     isMainnet: boolean,
-    input: string
-  ): Promise<any> {
-    const iface = new ethers.Interface(ERC20Abi)
-    const result = iface.decodeFunctionData('transfer', input)
-    const to = result[0]
-    const token = FindTokenByChainIdsAndContractAddress(this.getChainIds(isMainnet), to)
-    const amount = ethers.formatUnits(result[1]._hex, token.decimals)
-
+    input: string,
+    contractAddress?: string
+  ): Promise<{ to: string; amount: string; token: ReturnType<typeof FindTokenByChainIdsAndContractAddress> }> {
+    // Caller must pass the token contract (tx.to). Input arg0 is the recipient, not the contract.
+    const contract = String(contractAddress || '').trim()
+    if (!contract) {
+      throw new Error('token contract address required')
+    }
+    const token = FindTokenByChainIdsAndContractAddress(this.getChainIds(isMainnet), contract)
+    if (!token || !Number.isFinite(Number(token.decimals))) {
+      throw new Error('unknown token contract')
+    }
+    const decoded = decodeErc20Transfer(input, Number(token.decimals))
     return {
-      to,
-      amount,
+      to: decoded.to,
+      amount: decoded.amount,
       token,
     }
   }
@@ -418,39 +424,39 @@ export class ETH {
     try {
       if (isPending) {
       } else {
-        const params = [hash]
+        const normalizedHash = normalizeEvmTxHash(hash)
+        const params = [normalizedHash]
         const tx_response = await RPC.callRPC(
           this.getChainIds(isMainnet),
           TRANSACTIONFUNCS.GETTXBYHASH,
           params
         )
-        if (!tx_response || tx_response === null) {
+        // eth_getTransactionByHash returns { result: null } when unknown on this RPC/network.
+        const tx = tx_response?.result
+        if (!tx || typeof tx !== 'object') {
           throw new Error('can not get tx by hash')
         }
 
         let amount: any
         let to: string
         let asset: COINS
+        const contractAddress = String(tx.to || '')
         const token = FindTokenByChainIdsAndContractAddress(
           this.getChainIds(isMainnet),
-          tx_response.result.to
+          contractAddress
         )
         if (token) {
-          const {
-            tokenTo,
-            tokenAmount,
-            token: COINS,
-          } = await this.getTokenTransferToAmountAndTokenByInput(
+          const decoded = await this.getTokenTransferToAmountAndTokenByInput(
             isMainnet,
-            tx_response.result.input
+            tx.input,
+            contractAddress
           )
-
-          amount = tokenAmount
-          to = tokenTo
+          amount = decoded.amount
+          to = decoded.to
           asset = token.symbol
         } else {
-          amount = ethers.formatUnits(tx_response.result.value, 18)
-          to = tx_response.to
+          amount = ethers.formatUnits(tx.value ?? '0x0', 18)
+          to = contractAddress
           asset = COINS.ETH
         }
 
@@ -459,31 +465,43 @@ export class ETH {
           TRANSACTIONFUNCS.GETTXRECEIPT,
           params
         )
-        if (!receipt_response || receipt_response === null) {
-          throw new Error('can not get tx by hash')
+        const receipt = receipt_response?.result
+        if (!receipt || typeof receipt !== 'object') {
+          // Tx seen but not mined yet — treat as pending detail rather than hard fail shape.
+          return {
+            hash: String(tx.hash || normalizedHash),
+            from: String(tx.from || ''),
+            to: to,
+            value: amount,
+            asset: asset,
+            fee: '0',
+            status: TRANSACTIONSTATUS.PENDING,
+            blockNumber: 0,
+            url: explorerUrl,
+          }
         }
 
         let tx_status: TRANSACTIONSTATUS = TRANSACTIONSTATUS.PENDING
-        const status = parseInt(receipt_response.result.status, 16)
+        const status = parseInt(receipt.status, 16)
         if (status === 1) {
           tx_status = TRANSACTIONSTATUS.SUCCESS
         } else if (status === 0) {
           tx_status = TRANSACTIONSTATUS.FAILED
         }
 
-        const gasUsed = parseInt(receipt_response.result.gasUsed, 16).toString()
-        const gasPrice = parseInt(receipt_response.result.effectiveGasPrice, 16).toString()
+        const gasUsed = parseInt(receipt.gasUsed, 16).toString()
+        const gasPrice = parseInt(receipt.effectiveGasPrice ?? tx.gasPrice ?? '0x0', 16).toString()
         const fee = ethers.formatEther(BigMul(gasUsed, gasPrice).toString())
 
         return {
-          hash: receipt_response.result.transactionHash,
-          from: receipt_response.result.from,
+          hash: String(receipt.transactionHash || tx.hash || normalizedHash),
+          from: String(receipt.from || tx.from || ''),
           to: to,
           value: amount,
           asset: asset,
           fee: fee,
           status: tx_status,
-          blockNumber: parseInt(receipt_response.result.blockNumber, 16),
+          blockNumber: parseInt(receipt.blockNumber || '0x0', 16),
           url: explorerUrl,
         }
       }

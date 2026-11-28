@@ -17,7 +17,6 @@ import { Http } from '@/utils/http/http'
 import {
   BigAdd,
   BigCmp,
-  BigDiv,
   BigMul,
   BigSub,
   FormatCryptoAmount,
@@ -25,8 +24,9 @@ import {
   SanitizeAmountInput,
   WeiToGweiStr,
 } from '@/utils/number'
+import { resolvePayoutSendAmount } from '@/utils/payout-send'
 import { OmitMiddleString } from '@/utils/strings'
-import { COINGECKO_IDS, PAYOUT_STATUS } from '@/packages/constants'
+import { PAYOUT_STATUS } from '@/packages/constants'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
 import {
   FindChainNamesByChains,
@@ -48,6 +48,7 @@ import {
   EvmChainFeeType,
   EvmMaxPriortyFeeType,
 } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 function DetailRow({ label, value, suffix }: { label: string; value: string; suffix?: string }) {
   return (
@@ -94,6 +95,10 @@ const WalletsSend = () => {
 
   const [isDisableDestinationAddress, setIsDisableDestinationAddress] = useState<boolean>(false)
   const [isDisableAmount, setIsDisableAmount] = useState<boolean>(false)
+  const [isDisableCoin, setIsDisableCoin] = useState<boolean>(false)
+  const [loading, setLoading] = useState(true)
+
+  const hasPayout = Boolean(payoutId)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -192,6 +197,13 @@ const WalletsSend = () => {
 
   const getBalance = async (id: number, storeIdValue: number, networkValue: string) => {
     try {
+      setLoading(true)
+      if (!id || !storeIdValue) {
+        setFromAddress('')
+        setBalance({})
+        return
+      }
+
       const response: any = await axios.get(Http.find_asset_balance, {
         params: {
           chain_id: id,
@@ -203,14 +215,19 @@ const WalletsSend = () => {
         setFromAddress(response.data.address)
         setBalance(response.data.balance)
         setMainCoin(response.data.mainCoin.name)
-        if (!coin && response.data.mainCoin?.name) {
-          setCoin(response.data.mainCoin.name)
-        }
+        // Never overwrite a payout-locked coin; avoid stale-closure race with getPayoutInfo.
+        setCoin((prev) => {
+          if (prev) return prev
+          if (hasPayout) return prev
+          return response.data.mainCoin?.name
+        })
         await getNonce(id, response.data.address)
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -328,28 +345,26 @@ const WalletsSend = () => {
         params: { id },
       })
 
-      if (response.result) {
-        setDestinationAddress(response.data.address)
+      if (!response.result) return
 
-        const ids = COINGECKO_IDS[response.data.crypto as COINS]
-        const rate_response: any = await axios.get(Http.find_crypto_price, {
-          params: {
-            ids: ids,
-            currency: response.data.currency,
-          },
-        })
-        if (rate_response.result) {
-          const rate = rate_response.data[ids][response.data.currency.toLowerCase()]
-          const totalPrice = FormatCryptoAmount(
-            BigDiv(String(response.data.amount), String(rate)),
-            8
-          )
-          setAmount(totalPrice)
-          setCoin(response.data.crypto)
-          setIsDisableDestinationAddress(true)
-          setIsDisableAmount(true)
-        }
+      setDestinationAddress(response.data.address)
+      // Lock asset to payout crypto — do not allow switching tokens.
+      if (response.data.crypto) {
+        setCoin(response.data.crypto as COINS)
+        setIsDisableCoin(true)
       }
+      setIsDisableDestinationAddress(true)
+      setIsDisableAmount(true)
+
+      const resolved = await resolvePayoutSendAmount(response.data, {
+        chainId: Number(response.data.chainId ?? chainId),
+        network: Number(response.data.network ?? (network === 'mainnet' ? 1 : 2)),
+      })
+      if (!resolved.ok) {
+        showSnack('error', resolved.message)
+        return
+      }
+      setAmount(resolved.amount)
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
@@ -546,7 +561,7 @@ const WalletsSend = () => {
           setAmount(next)
           updateAmountValidity(next)
         }
-        if (response.data.token) setCoin(response.data.token)
+        if (response.data.token && !isDisableCoin) setCoin(response.data.token)
         showSnack('success', 'Parsed from clipboard')
       } else {
         // Fallback: treat clipboard as raw address
@@ -627,7 +642,9 @@ const WalletsSend = () => {
         </p>
       </div>
 
-      {page === 1 && (
+      {loading && page === 1 ? <LoadingBlock label="Loading send…" /> : null}
+
+      {!loading && page === 1 && (
         <div className="space-y-4">
           <Card>
             <CardHeader className="border-b">
@@ -674,34 +691,40 @@ const WalletsSend = () => {
               )}
 
               <div className="space-y-2">
-                <Label>Asset</Label>
+                <Label>Asset{isDisableCoin ? ' (locked by payout)' : ''}</Label>
                 <div className="flex flex-wrap gap-2">
-                  {Object.entries(balance).map(([token, tokenAmount]) => (
-                    <button
-                      key={token}
-                      type="button"
-                      onClick={() => {
-                        setCoin(token as COINS)
-                        updateAmountValidity(amount, token as COINS)
-                        setDisplaySign(false)
-                      }}
-                      className={cn(
-                        'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
-                        token === coin
-                          ? 'border-transparent bg-primary text-primary-foreground'
-                          : 'hover:bg-muted'
-                      )}
-                    >
-                      <Image
-                        src={GetImgSrcByCrypto(token as COINS)}
-                        alt=""
-                        width={18}
-                        height={18}
-                        className="h-4.5 w-4.5"
-                      />
-                      {FormatCryptoAmount(String(tokenAmount), 8)} {token}
-                    </button>
-                  ))}
+                  {(isDisableCoin && coin
+                    ? [[String(coin), balance[String(coin)] ?? '0'] as const]
+                    : Object.entries(balance)
+                  ).map(([token, tokenAmount]) => (
+                      <button
+                        key={token}
+                        type="button"
+                        disabled={isDisableCoin}
+                        onClick={() => {
+                          if (isDisableCoin) return
+                          setCoin(token as COINS)
+                          updateAmountValidity(amount, token as COINS)
+                          setDisplaySign(false)
+                        }}
+                        className={cn(
+                          'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
+                          token === coin
+                            ? 'border-transparent bg-primary text-primary-foreground'
+                            : 'hover:bg-muted',
+                          isDisableCoin && 'cursor-not-allowed opacity-90'
+                        )}
+                      >
+                        <Image
+                          src={GetImgSrcByCrypto(token as COINS)}
+                          alt=""
+                          width={18}
+                          height={18}
+                          className="h-4.5 w-4.5"
+                        />
+                        {FormatCryptoAmount(String(tokenAmount), 8)} {token}
+                      </button>
+                    ))}
                 </div>
               </div>
 
@@ -866,7 +889,7 @@ const WalletsSend = () => {
             <DetailRow label="Send to" value={OmitMiddleString(destinationAddress, 10)} />
             <DetailRow
               label="Amount"
-              value={FormatCryptoAmount(amount, 12)}
+              value={amount}
               suffix={String(coin)}
             />
             <DetailRow

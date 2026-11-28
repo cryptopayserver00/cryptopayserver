@@ -14,14 +14,16 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import PaymentAnalyticsChart from './PaymentAnalyticsChart'
-import { useStorePresistStore, useUserPresistStore, useWalletPresistStore } from '@/lib/store'
+import StoreOverviewCards, { type StoreDashboardData } from './StoreOverviewCards'
+import WalletBalancesCard from './WalletBalancesCard'
+import { useSnackPresistStore, useStorePresistStore, useUserPresistStore, useWalletPresistStore } from '@/lib/store'
 import axios from '@/utils/http/axios'
+import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { syncWalletForStore } from '@/utils/sync-wallet-for-store'
-import { PAYOUT_STATUS } from '@/packages/constants'
+import { ORDER_STATUS, PAYOUT_STATUS } from '@/packages/constants'
 import InvoiceDataGrid from '@/components/DataList/InvoiceDataGrid'
 import PayoutDataGrid from '@/components/DataList/PayoutDataGrid'
-import TokenDataGrid from '@/components/DataList/TokenDataGrid'
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
@@ -38,6 +40,8 @@ type SetupItem = {
 const Dashboard = () => {
   const [enablePasswordWarn, setEnablePasswordWarn] = useState(false)
   const [enableBackupWarn, setEnableBackupWarn] = useState(false)
+  const [overview, setOverview] = useState<StoreDashboardData | null>(null)
+  const [overviewLoading, setOverviewLoading] = useState(false)
 
   const { network } = useUserPresistStore(
     useShallow((state) => ({
@@ -60,7 +64,15 @@ const Dashboard = () => {
     }))
   )
 
-  const init = async (currentWalletId: number) => {
+  const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
+    useShallow((state) => ({
+      setSnackSeverity: state.setSnackSeverity,
+      setSnackMessage: state.setSnackMessage,
+      setSnackOpen: state.setSnackOpen,
+    }))
+  )
+
+  const initWalletWarnings = async (currentWalletId: number) => {
     try {
       if (!currentWalletId) {
         setEnablePasswordWarn(false)
@@ -90,6 +102,37 @@ const Dashboard = () => {
     }
   }
 
+  const loadOverview = async (currentStoreId: number, currentNetwork: string) => {
+    try {
+      setOverviewLoading(true)
+      if (!currentStoreId) {
+        setOverview(null)
+        return
+      }
+
+      const response: any = await axios.get(Http.find_store_dashboard, {
+        params: {
+          id: currentStoreId,
+          network: currentNetwork === 'mainnet' ? 1 : 2,
+        },
+      })
+
+      if (response.result) {
+        setOverview(response.data)
+      } else {
+        setOverview(null)
+      }
+    } catch (e) {
+      setOverview(null)
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+      console.error(e)
+    } finally {
+      setOverviewLoading(false)
+    }
+  }
+
   useEffect(() => {
     // Recover wallet after logout/login when local isWallet was cleared but DB still has it.
     if (!isStore || !storeId) return
@@ -98,8 +141,16 @@ const Dashboard = () => {
   }, [isStore, storeId, isWallet, walletId])
 
   useEffect(() => {
-    init(walletId)
+    void initWalletWarnings(walletId)
   }, [walletId])
+
+  useEffect(() => {
+    if (!isStore || !storeId) {
+      setOverview(null)
+      return
+    }
+    void loadOverview(storeId, network)
+  }, [isStore, storeId, network])
 
   const setupItems = useMemo(() => {
     const items: SetupItem[] = []
@@ -152,13 +203,17 @@ const Dashboard = () => {
     return items
   }, [enableBackupWarn, enablePasswordWarn, isStore, isWallet, network])
 
+  const showActionQueues = isStore && isWallet
+  const showInProgressPayouts = (overview?.payouts.inProgress ?? 0) > 0
+  const showAwaitingApproval = (overview?.payouts.awaitingApproval ?? 0) > 0
+
   return (
     <PageShell>
       <PageHeader
         title={storeName || 'Dashboard'}
         description={
           storeName
-            ? 'Overview of balances, recent invoices, and payouts for this store.'
+            ? 'Store activity, wallet balances, and items that need attention.'
             : 'Get started by creating a store and wallet.'
         }
         actions={
@@ -218,11 +273,17 @@ const Dashboard = () => {
         </div>
       ) : null}
 
+      {isStore ? (
+        <StoreOverviewCards data={overview} loading={overviewLoading} />
+      ) : null}
+
       {isStore && isWallet ? (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Payment analytics</CardTitle>
-            <CardDescription>Volume and deal activity for the selected period.</CardDescription>
+            <CardDescription>
+              Settled volume and invoice activity for the selected period.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <PaymentAnalyticsChart />
@@ -230,23 +291,18 @@ const Dashboard = () => {
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Balances</CardTitle>
-          <CardDescription>Assets available across your configured chains.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TokenDataGrid source="dashboard" />
-        </CardContent>
-      </Card>
+      {isStore && isWallet ? <WalletBalancesCard /> : null}
 
-      {isStore && isWallet ? (
+      {showActionQueues ? (
         <>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div>
-                <CardTitle className="text-base">Recent invoices</CardTitle>
-                <CardDescription className="mt-1">Latest payment requests you issued.</CardDescription>
+                <CardTitle className="text-base">Processing invoices</CardTitle>
+                <CardDescription className="mt-1">
+                  Open invoices waiting for payment
+                  {overview ? ` · ${overview.invoices.processing}` : ''}
+                </CardDescription>
               </div>
               <Button asChild variant="outline" size="sm" className="gap-1.5">
                 <Link href="/payments/invoices">
@@ -256,15 +312,41 @@ const Dashboard = () => {
               </Button>
             </CardHeader>
             <CardContent>
-              <InvoiceDataGrid source="dashboard" />
+              <InvoiceDataGrid source="dashboard" orderStatus={ORDER_STATUS.Processing} />
             </CardContent>
           </Card>
+
+          {showAwaitingApproval ? (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <div>
+                  <CardTitle className="text-base">Awaiting approval</CardTitle>
+                  <CardDescription className="mt-1">
+                    Payouts that need review before sending
+                    {overview ? ` · ${overview.payouts.awaitingApproval}` : ''}
+                  </CardDescription>
+                </div>
+                <Button asChild variant="outline" size="sm" className="gap-1.5">
+                  <Link href="/payments/payouts">
+                    View all
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <PayoutDataGrid status={PAYOUT_STATUS.AwaitingApproval} />
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div>
                 <CardTitle className="text-base">Awaiting payouts</CardTitle>
-                <CardDescription className="mt-1">Payouts ready for payment.</CardDescription>
+                <CardDescription className="mt-1">
+                  Approved payouts ready to send
+                  {overview ? ` · ${overview.payouts.awaitingPayment}` : ''}
+                </CardDescription>
               </div>
               <Button asChild variant="outline" size="sm" className="gap-1.5">
                 <Link href="/payments/payouts">
@@ -277,6 +359,29 @@ const Dashboard = () => {
               <PayoutDataGrid status={PAYOUT_STATUS.AwaitingPayment} />
             </CardContent>
           </Card>
+
+          {showInProgressPayouts ? (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                <div>
+                  <CardTitle className="text-base">Payouts in progress</CardTitle>
+                  <CardDescription className="mt-1">
+                    Broadcast or pending confirmation — mark paid when confirmed
+                    {overview ? ` · ${overview.payouts.inProgress}` : ''}
+                  </CardDescription>
+                </div>
+                <Button asChild variant="outline" size="sm" className="gap-1.5">
+                  <Link href="/payments/payouts">
+                    View all
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <PayoutDataGrid status={PAYOUT_STATUS.InProgress} />
+              </CardContent>
+            </Card>
+          ) : null}
         </>
       ) : null}
     </PageShell>

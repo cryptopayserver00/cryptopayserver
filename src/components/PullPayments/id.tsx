@@ -518,7 +518,11 @@ const PullPaymentsDetails = () => {
                               {OmitMiddleString(row.address, 10)}
                             </p>
                             <p className="mt-0.5 text-sm font-medium">
-                              {row.chainName} · {FormatCryptoAmount(row.cryptoAmount, 8)} {row.crypto}
+                              {row.chainName} ·{' '}
+                              {row.cryptoAmount != null && row.cryptoAmount !== ''
+                                ? String(row.cryptoAmount)
+                                : '—'}{' '}
+                              {row.crypto}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">

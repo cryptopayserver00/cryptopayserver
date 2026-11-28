@@ -29,10 +29,12 @@ import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPane
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { ChainWalletType } from '@/utils/types'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const BitcoinCash = () => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
+  const [loading, setLoading] = useState(true)
   const [settingId, setSettingId] = useState<number>(0)
   const [paymentExpire, setPaymentExpire] = useState<number>(0)
   const [confirmBlock, setConfirmBlock] = useState<number>(0)
@@ -163,19 +165,26 @@ const BitcoinCash = () => {
   }
 
   const init = async (userId: number, storeId: number, walletId: number, network: string) => {
-    await Promise.all([
-      getBchWalletAddress(walletId, network),
-      getBchPaymentSetting(userId, storeId, network),
-    ])
+    if (!walletId || !storeId) {
+      setWallet([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      await Promise.all([
+        getBchWalletAddress(walletId, network),
+        getBchPaymentSetting(userId, storeId, network),
+      ])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
-    getBchWalletAddress(walletId, network)
-  }, [walletId, network])
-
-  useEffect(() => {
-    getBchPaymentSetting(userId, storeId, network)
-  }, [userId, storeId, network])
+    void init(userId, storeId, walletId, network)
+  }, [userId, storeId, walletId, network])
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -191,24 +200,45 @@ const BitcoinCash = () => {
           <h1 className="pl-2 text-xl font-semibold">Bitcoin Cash Wallet</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => (window.location.href = '/wallets/bitcoincash/send')}>Send</Button>
           <Button
+            disabled={loading}
+            onClick={() => (window.location.href = '/wallets/bitcoincash/send')}
+          >
+            Send
+          </Button>
+          <Button
+            disabled={loading}
             onClick={() =>
               (window.location.href = `/wallets/receive?chainId=${CHAINS.BITCOINCASH}&storeId=${storeId}&network=${network}`)
             }
           >
             Receive
           </Button>
-          <Button onClick={() => (window.location.href = '/wallets/manage/privatekey')}>
+          <Button
+            disabled={loading}
+            onClick={() => (window.location.href = '/wallets/manage/privatekey')}
+          >
             Private Key
           </Button>
-          <Button onClick={onClickRescanAddress}>Rescan address</Button>
-          <Button variant="ghost" size="icon" aria-label="Wallet settings" aria-pressed={isSettings} onClick={() => setIsSettings(!isSettings)}>
+          <Button onClick={onClickRescanAddress} disabled={loading}>
+            Rescan address
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Wallet settings"
+            aria-pressed={isSettings}
+            disabled={loading}
+            onClick={() => setIsSettings(!isSettings)}
+          >
             <Settings className="h-5 w-5" />
           </Button>
         </div>
       </div>
 
+      {loading ? (
+        <LoadingBlock label="Loading Bitcoin Cash Wallet…" />
+      ) : (
       <div className="mt-12">
         {isSettings ? (
           <div className="max-w-xl">
@@ -339,6 +369,7 @@ const BitcoinCash = () => {
           </div>
         )}
       </div>
+      )}
     </div>
   )
 }

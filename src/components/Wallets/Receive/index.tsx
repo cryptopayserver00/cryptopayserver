@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { OmitMiddleString } from '@/utils/strings'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const WalletsReceive = () => {
   const router = useRouter()
@@ -147,7 +148,7 @@ const WalletsReceive = () => {
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-6 py-8">
           {address && !loading ? (
-            <div className="rounded-2xl border bg-background p-4 shadow-sm">
+            <div className="rounded-2xl border bg-background p-4 shadow-sm animate-in fade-in-0 zoom-in-95 duration-300">
               <QRCodeSVG
                 value={address}
                 width={220}
@@ -160,9 +161,11 @@ const WalletsReceive = () => {
                 }}
               />
             </div>
+          ) : loading ? (
+            <LoadingBlock label="Loading address…" compact className="h-[220px] w-[220px] rounded-2xl border" />
           ) : (
             <div className="flex h-[220px] w-[220px] items-center justify-center rounded-2xl border bg-muted/40 text-sm text-muted-foreground">
-              {loading ? 'Loading address…' : 'No address yet'}
+              No address yet
             </div>
           )}
 
