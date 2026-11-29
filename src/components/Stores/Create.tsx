@@ -1,19 +1,33 @@
 import { useState } from 'react'
+import Link from 'next/link'
+import { Loader2, Store } from 'lucide-react'
 import { useWalletPresistStore } from '@/lib/store'
 import { useSnackPresistStore } from '@/lib/store/snack'
 import { useStorePresistStore } from '@/lib/store/store'
 import { useUserPresistStore } from '@/lib/store/user'
-import { CURRENCY, PRICE_RESOURCE } from '@/packages/constants'
+import { CURRENCY, PRICE_RESOURCE, isValidPriceResource } from '@/packages/constants'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { SiteLogo } from '../Logo/SiteLogo'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useShallow } from 'zustand/react/shallow'
 
 const CreateStore = () => {
-  const [name, setName] = useState<string>('')
+  const [name, setName] = useState('')
   const [currency, setCurrency] = useState<string>(CURRENCY[0])
   const [priceSource, setPriceSource] = useState<string>(PRICE_RESOURCE[0])
+  const [creating, setCreating] = useState(false)
 
   const { userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -46,33 +60,34 @@ const CreateStore = () => {
     }))
   )
 
+  const showSnack = (severity: 'success' | 'error', message: string) => {
+    setSnackSeverity(severity)
+    setSnackMessage(message)
+    setSnackOpen(true)
+  }
+
   const onCreateStore = async () => {
     try {
-      if (!name || name === '') {
-        setSnackSeverity('error')
-        setSnackMessage('Please enter a valid name')
-        setSnackOpen(true)
+      if (!name.trim()) {
+        showSnack('error', 'Please enter a valid name')
         return
       }
 
       if (!CURRENCY.includes(currency)) {
-        setSnackSeverity('error')
-        setSnackMessage('Please select a valid currency')
-        setSnackOpen(true)
+        showSnack('error', 'Please select a valid currency')
         return
       }
 
-      if (!PRICE_RESOURCE.includes(priceSource)) {
-        setSnackSeverity('error')
-        setSnackMessage('Please select a valid price source')
-        setSnackOpen(true)
+      if (!isValidPriceResource(priceSource)) {
+        showSnack('error', 'Please select a valid price source')
         return
       }
 
+      setCreating(true)
       const response: any = await axios.post(Http.create_store, {
         user_id: userId,
-        name: name,
-        currency: currency,
+        name: name.trim(),
+        currency,
         price_source: priceSource,
         website: window.location.origin,
       })
@@ -83,106 +98,109 @@ const CreateStore = () => {
         setStoreCurrency(response.data.currency)
         setStorePriceSource(response.data.priceSource)
         setIsStore(true)
-
         resetWallet()
-
-        setSnackSeverity('success')
-        setSnackMessage('Created successfully!')
-        setSnackOpen(true)
-
+        showSnack('success', 'Created successfully!')
         setTimeout(() => {
           window.location.href = '/dashboard'
-        }, 2000)
+        }, 1200)
+      } else {
+        showSnack('error', response.message || 'Could not create store')
       }
     } catch (e) {
-      setSnackSeverity('error')
-      setSnackMessage(getApiErrorMessage(e))
-      setSnackOpen(true)
+      showSnack('error', getApiErrorMessage(e))
       console.error(e)
+    } finally {
+      setCreating(false)
     }
   }
 
   return (
-    <div className="min-h-screen py-16 px-4">
-      <div className="max-w-lg mx-auto flex flex-col items-center">
-        <SiteLogo />
-
-        <h1 className="text-2xl font-bold text-gray-900 mt-4">Create a new store</h1>
-        <p className="text-base text-gray-600 mt-2 text-center">
-          Create a store to begin accepting payments.
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-12">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <SiteLogo wordmark="CryptoPayServer" size="lg" />
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight">Create a store</h1>
+        <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+          Set up a store to accept crypto payments, issue invoices, and manage payouts.
         </p>
-
-        <div className="w-full mt-6 bg-white rounded-xl shadow-md border border-gray-200 p-6">
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Name</label>
-              <div className="mt-1">
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Default currency</label>
-              <div className="mt-1">
-                <select
-                  aria-label="Default currency"
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
-                >
-                  {CURRENCY &&
-                    CURRENCY.length > 0 &&
-                    CURRENCY.map((item, index) => (
-                      <option value={item} key={index}>
-                        {item}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Preferred Price Source
-              </label>
-              <div className="mt-1">
-                <select
-                  aria-label="Preferred Price Source"
-                  value={priceSource}
-                  onChange={(e) => setPriceSource(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
-                >
-                  {PRICE_RESOURCE &&
-                    PRICE_RESOURCE.length > 0 &&
-                    PRICE_RESOURCE.map((item, index) => (
-                      <option value={item} key={index}>
-                        {item}
-                      </option>
-                    ))}
-                </select>
-              </div>
-              <p className="text-xs text-gray-500 mt-1">
-                The recommended price source gets chosen based on the default currency.
-              </p>
-            </div>
-
-            <div>
-              <button
-                type="button"
-                onClick={onCreateStore}
-                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-md shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-              >
-                Create Store
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
+
+      <Card className="w-full max-w-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Store className="h-4 w-4 text-muted-foreground" />
+            Store details
+          </CardTitle>
+          <CardDescription>
+            You can change currency and price source later in Store settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="store-name">Name</Label>
+            <Input
+              id="store-name"
+              value={name}
+              placeholder="My store"
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void onCreateStore()
+              }}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Default currency</Label>
+            <Select value={currency} onValueChange={setCurrency}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select currency" />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCY.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Preferred price source</Label>
+            <Select value={priceSource} onValueChange={setPriceSource}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select price source" />
+              </SelectTrigger>
+              <SelectContent>
+                {PRICE_RESOURCE.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Preferred source is tried first; unavailable sources fall back automatically.
+              Binance/CoinCap support USD quotes only.
+            </p>
+          </div>
+
+          <Button
+            className="h-11 w-full bg-teal-800 text-white hover:bg-teal-700"
+            disabled={creating || !name.trim()}
+            onClick={() => void onCreateStore()}
+          >
+            {creating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            Create store
+          </Button>
+
+          <p className="text-center text-sm text-muted-foreground">
+            Already have a store?{' '}
+            <Link href="/dashboard" className="font-medium text-teal-800 hover:text-teal-700">
+              Go to dashboard
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
     </div>
   )
 }

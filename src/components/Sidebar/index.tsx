@@ -23,6 +23,7 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
+  Network,
   X,
 } from 'lucide-react'
 
@@ -61,6 +62,109 @@ type NavItemProps = {
   onNavigate?: () => void
 }
 
+type ChainNavItem = {
+  href: string
+  label: string
+  icon: React.ReactNode
+  /** Only show on mainnet when true. */
+  mainnetOnly?: boolean
+  match?: (pathname: string) => boolean
+}
+
+const CHAIN_NAV: ChainNavItem[] = [
+  {
+    href: '/wallets/bitcoin',
+    label: 'Bitcoin',
+    icon: <Image src={BitcoinSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+    match: (p) => p === '/wallets/bitcoin',
+  },
+  {
+    href: '/wallets/bitcoin/lightning',
+    label: 'Lightning',
+    icon: <Image src={BitcoinSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/litecoin',
+    label: 'Litecoin',
+    icon: <Image src={LitecoinSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/xrp',
+    label: 'Xrp',
+    icon: <Image src={XrpSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/bitcoincash',
+    label: 'Bitcoin Cash',
+    icon: <Image src={BitcoinCashSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/ethereum',
+    label: 'Ethereum',
+    icon: <Image src={EthereumSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/tron',
+    label: 'Tron',
+    icon: <Image src={TronSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/solana',
+    label: 'Solana',
+    icon: <Image src={SolanaSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/bsc',
+    label: 'Binance Smart Chain',
+    icon: <Image src={BscSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/arbitrum',
+    label: 'Arbitrum',
+    icon: <Image src={ArbitrumSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/arbitrumnova',
+    label: 'Arbitrum Nova',
+    icon: <Image src={ArbitrumNovaSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+    mainnetOnly: true,
+  },
+  {
+    href: '/wallets/avalanche',
+    label: 'Avalanche',
+    icon: <Image src={AvalancheSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/polygon',
+    label: 'Polygon',
+    icon: <Image src={PolygonSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/base',
+    label: 'Base',
+    icon: <Image src={BaseSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/optimism',
+    label: 'Optimism',
+    icon: <Image src={OptimismSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+  {
+    href: '/wallets/ton',
+    label: 'Ton',
+    icon: <Image src={TonSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+  },
+]
+
+function isChainWalletPath(pathname: string): boolean {
+  if (!pathname.startsWith('/wallets/')) return false
+  if (pathname.startsWith('/wallets/assets')) return false
+  if (pathname.startsWith('/wallets/manage')) return false
+  if (pathname === '/wallets/send' || pathname.startsWith('/wallets/send/')) return false
+  if (pathname === '/wallets/receive' || pathname.startsWith('/wallets/receive/')) return false
+  return true
+}
+
 const NavItem: React.FC<NavItemProps> = ({ href, icon, label, active, collapsed, onNavigate }) => (
   <Link
     href={href}
@@ -89,6 +193,13 @@ const HomeSidebar = ({
 
   const [paymentsOpen, setPaymentsOpen] = useState(router.pathname.includes('/payments'))
   const [pluginsOpen, setPluginsOpen] = useState(router.pathname.includes('/plugins'))
+  const [chainsOpen, setChainsOpen] = useState(isChainWalletPath(router.pathname))
+
+  useEffect(() => {
+    if (isChainWalletPath(router.pathname)) setChainsOpen(true)
+    if (router.pathname.includes('/payments')) setPaymentsOpen(true)
+    if (router.pathname.includes('/plugins')) setPluginsOpen(true)
+  }, [router.pathname])
 
   const { network } = useUserPresistStore(
     useShallow((state) => ({
@@ -176,7 +287,10 @@ const HomeSidebar = ({
                 href="/wallets/assets"
                 icon={<DollarSign size={18} />}
                 label="My Assets"
-                active={router.pathname === '/wallets/assets'}
+                active={
+                  router.pathname === '/wallets/assets' ||
+                  router.pathname.startsWith('/wallets/assets/')
+                }
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
               />
@@ -184,174 +298,64 @@ const HomeSidebar = ({
                 href="/wallets/manage"
                 icon={<Shield size={18} />}
                 label="Wallet Management"
-                active={router.pathname === '/wallets/manage'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/bitcoin"
-                icon={
-                  <Image src={BitcoinSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
+                active={
+                  router.pathname === '/wallets/manage' ||
+                  router.pathname.startsWith('/wallets/manage/')
                 }
-                label="Bitcoin"
-                active={router.pathname === '/wallets/bitcoin'}
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
               />
-              <NavItem
-                href="/wallets/bitcoin/lightning"
-                icon={
-                  <Image src={BitcoinSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Lightning"
-                active={router.pathname === '/wallets/bitcoin/lightning'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/litecoin"
-                icon={
-                  <Image src={LitecoinSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Litecoin"
-                active={router.pathname === '/wallets/litecoin'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/xrp"
-                icon={<Image src={XrpSVG} alt="icon" width={18} height={18} className="w-5 h-5" />}
-                label="Xrp"
-                active={router.pathname === '/wallets/xrp'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/bitcoincash"
-                icon={
-                  <Image
-                    src={BitcoinCashSVG}
-                    alt="icon"
-                    width={18}
-                    height={18}
-                    className="h-5 w-5"
-                  />
-                }
-                label="Bitcoin Cash"
-                active={router.pathname === '/wallets/bitcoincash'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/ethereum"
-                icon={
-                  <Image src={EthereumSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Ethereum"
-                active={router.pathname === '/wallets/ethereum'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/tron"
-                icon={<Image src={TronSVG} alt="icon" width={18} height={18} className="h-5 w-5" />}
-                label="Tron"
-                active={router.pathname === '/wallets/tron'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/solana"
-                icon={
-                  <Image src={SolanaSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Solana"
-                active={router.pathname === '/wallets/solana'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/bsc"
-                icon={<Image src={BscSVG} alt="icon" width={18} height={18} className="h-5 w-5" />}
-                label="Binance Smart Chain"
-                active={router.pathname === '/wallets/bsc'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/arbitrum"
-                icon={
-                  <Image src={ArbitrumSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Arbitrum"
-                active={router.pathname === '/wallets/arbitrum'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              {network === 'mainnet' && (
-                <NavItem
-                  href="/wallets/arbitrumnova"
-                  icon={
-                    <Image
-                      src={ArbitrumNovaSVG}
-                      alt="icon"
-                      width={18}
-                      height={18}
-                      className="h-5 w-5"
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setChainsOpen(!chainsOpen)}
+                  className={cn(
+                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-gray-700 hover:bg-gray-100',
+                    isChainWalletPath(router.pathname) && 'text-[#0098e5] font-semibold',
+                    iconOnly && 'justify-center'
+                  )}
+                  title={iconOnly ? 'Networks' : undefined}
+                >
+                  <div className="flex items-center gap-3">
+                    <Network size={18} />
+                    {!iconOnly && <span>Networks</span>}
+                  </div>
+                  {!iconOnly && (
+                    <ChevronDown
+                      size={14}
+                      className={cn(
+                        'transition-transform duration-200',
+                        chainsOpen && 'rotate-180'
+                      )}
                     />
-                  }
-                  label="Arbitrum Nova"
-                  active={router.pathname === '/wallets/arbitrumnova'}
-                  collapsed={iconOnly}
-                  onNavigate={closeMobile}
-                />
-              )}
-              <NavItem
-                href="/wallets/avalanche"
-                icon={
-                  <Image src={AvalancheSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Avalanche"
-                active={router.pathname === '/wallets/avalanche'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/polygon"
-                icon={
-                  <Image src={PolygonSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Polygon"
-                active={router.pathname === '/wallets/polygon'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/base"
-                icon={<Image src={BaseSVG} alt="icon" width={18} height={18} className="h-5 w-5" />}
-                label="Base"
-                active={router.pathname === '/wallets/base'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/optimism"
-                icon={
-                  <Image src={OptimismSVG} alt="icon" width={18} height={18} className="h-5 w-5" />
-                }
-                label="Optimism"
-                active={router.pathname === '/wallets/optimism'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
-              <NavItem
-                href="/wallets/ton"
-                icon={<Image src={TonSVG} alt="icon" width={18} height={18} className="h-5 w-5" />}
-                label="Ton"
-                active={router.pathname === '/wallets/ton'}
-                collapsed={iconOnly}
-                onNavigate={closeMobile}
-              />
+                  )}
+                </button>
+
+                {(chainsOpen || iconOnly) && (
+                  <div className={cn('mt-1 space-y-1', !iconOnly && 'pl-4')}>
+                    {CHAIN_NAV.filter(
+                      (item) => !item.mainnetOnly || network === 'mainnet'
+                    ).map((item) => {
+                      const active = item.match
+                        ? item.match(router.pathname)
+                        : router.pathname === item.href ||
+                          router.pathname.startsWith(`${item.href}/`)
+                      return (
+                        <NavItem
+                          key={item.href}
+                          href={item.href}
+                          icon={item.icon}
+                          label={item.label}
+                          active={active}
+                          collapsed={iconOnly}
+                          onNavigate={closeMobile}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
 
               <div className="pt-6 pb-2 px-3">
                 <p

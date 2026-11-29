@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Upload, AlertCircle } from 'lucide-react'
+import { Check, Copy, ExternalLink, Upload, AlertCircle } from 'lucide-react'
 import { SketchPicker } from 'react-color'
 import {
   AlertDialog,
@@ -35,6 +35,8 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { CURRENCY, FILE_TYPE } from '@/packages/constants'
+import { Textarea } from '@/components/ui/textarea'
+import { getSiteOrigin } from '@/utils/seo'
 import { useShallow } from 'zustand/react/shallow'
 
 const General = () => {
@@ -43,6 +45,10 @@ const General = () => {
   const [brandColor, setBrandColor] = useState<any>('')
   const [logoUrl, setLogoUrl] = useState<string>('')
   const [customCssUrl, setCustomCssUrl] = useState<string>('')
+  const [intro, setIntro] = useState<string>('')
+  const [storeSlug, setStoreSlug] = useState<string>('')
+  const [publicPage, setPublicPage] = useState<boolean>(true)
+  const [copiedShare, setCopiedShare] = useState(false)
   const [currency, setCurrency] = useState<string>(CURRENCY[0])
   const [addAdditionalFeeToInvoice, setAddAdditionalFeeToInvoice] = useState<number>(1)
   const [invoiceExpiresIfNotPaidFullAmount, setInvoiceExpiresIfNotPaidFullAmount] =
@@ -63,10 +69,11 @@ const General = () => {
     }))
   )
 
-  const { storeId, resetStore } = useStorePresistStore(
+  const { storeId, resetStore, setStoreCurrency } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
       resetStore: state.resetStore,
+      setStoreCurrency: state.setStoreCurrency,
     }))
   )
 
@@ -78,21 +85,30 @@ const General = () => {
     }))
   )
 
-  const init = async (storeId: number) => {
+  const shareUrl = useMemo(() => {
+    const path = storeSlug || (storeId ? `store-${storeId}` : '')
+    if (!path) return ''
+    return `${getSiteOrigin()}/s/${path}`
+  }, [storeId, storeSlug])
+
+  const init = async (id: number) => {
     try {
       const response: any = await axios.get(Http.find_store_by_id, {
         params: {
-          id: storeId,
+          id,
         },
       })
 
       if (response.result) {
         setStoreName(response.data.name)
-        setStoreWebsite(response.data.website)
+        setStoreWebsite(response.data.website || '')
         setCurrency(response.data.currency)
         setBrandColor(response.data.brandColor)
         setLogoUrl(response.data.logoUrl)
         setCustomCssUrl(response.data.customCssUrl)
+        setIntro(response.data.intro || '')
+        setStoreSlug(response.data.slug || `store-${id}`)
+        setPublicPage(response.data.publicPage !== false)
         setAddAdditionalFeeToInvoice(response.data.add_additionalFeeToInvoice)
         setInvoiceExpiresIfNotPaidFullAmount(response.data.invoice_expiresIfNotPaidFullAmount)
         setInvoicePaidLessThanPrecent(response.data.invoicePaidLessThanPrecent)
@@ -109,6 +125,16 @@ const General = () => {
     init(storeId)
   }, [storeId])
 
+  const onClickCopyShare = async () => {
+    if (!shareUrl) return
+    await navigator.clipboard.writeText(shareUrl)
+    setCopiedShare(true)
+    setSnackSeverity('success')
+    setSnackMessage('Store page link copied')
+    setSnackOpen(true)
+    window.setTimeout(() => setCopiedShare(false), 1800)
+  }
+
   const onClickSaveStore = async () => {
     try {
       if (!CURRENCY.includes(currency)) {
@@ -124,6 +150,10 @@ const General = () => {
         logo_url: logoUrl ? logoUrl : '',
         custom_css_url: customCssUrl ? customCssUrl : '',
         currency: currency ? currency : '',
+        website: storeWebsite ? storeWebsite : '',
+        intro,
+        slug: storeSlug,
+        public_page: publicPage ? 1 : 2,
         allow_anyone_create_invoice: 2,
         add_additional_fee_to_invoice: addAdditionalFeeToInvoice,
         invoice_expires_if_not_paid_full_amount: invoiceExpiresIfNotPaidFullAmount,
@@ -131,6 +161,7 @@ const General = () => {
       })
 
       if (response.result) {
+        setStoreCurrency(currency)
         setSnackSeverity('success')
         setSnackMessage('Saved successfully!')
         setSnackOpen(true)
@@ -256,7 +287,99 @@ const General = () => {
 
         <div className="space-y-2">
           <Label htmlFor="store-website">Store Website</Label>
-          <Input id="store-website" value={storeWebsite} disabled />
+          <Input
+            id="store-website"
+            value={storeWebsite}
+            onChange={(e) => setStoreWebsite(e.target.value)}
+            placeholder="https://example.com"
+          />
+          <p className="text-xs text-muted-foreground">
+            Shown on your public store page and checkout. Must be an http(s) URL.
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-6 pt-6 border-t">
+        <div>
+          <h3 className="text-xl font-semibold tracking-tight text-foreground">Public store page</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            A shareable landing page for promoting this store, with SEO meta tags and sitemap
+            listing when published.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
+          <div className="min-w-0">
+            <Label htmlFor="public-page" className="text-sm font-medium">
+              Publish store page
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              When off, your <span className="font-mono">/s/…</span> page returns unavailable and is
+              removed from the sitemap.
+            </p>
+          </div>
+          <Switch
+            id="public-page"
+            checked={publicPage}
+            onCheckedChange={setPublicPage}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="store-slug">Custom URL</Label>
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 text-sm text-muted-foreground">/s/</span>
+            <Input
+              id="store-slug"
+              value={storeSlug}
+              onChange={(e) =>
+                setStoreSlug(
+                  e.target.value
+                    .toLowerCase()
+                    .replace(/[_\s]+/g, '-')
+                    .replace(/[^a-z0-9-]/g, '')
+                    .slice(0, 48)
+                )
+              }
+              placeholder="my-store"
+              className="font-mono"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            3–48 characters: lowercase letters, numbers, and hyphens. Cannot be only digits.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="store-intro">Promo intro</Label>
+          <Textarea
+            id="store-intro"
+            value={intro}
+            onChange={(e) => setIntro(e.target.value.slice(0, 500))}
+            placeholder="Tell customers who you are and why they can pay you in crypto…"
+            rows={4}
+            maxLength={500}
+          />
+          <p className="text-xs text-muted-foreground">{intro.length}/500</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Share link</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input value={shareUrl} readOnly className="font-mono text-xs" />
+            <div className="flex shrink-0 gap-2">
+              <Button type="button" variant="outline" onClick={() => void onClickCopyShare()} className="gap-1.5">
+                {copiedShare ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                Copy
+              </Button>
+              <Button type="button" variant="secondary" asChild className="gap-1.5">
+                <a href={shareUrl || '#'} target="_blank" rel="noreferrer">
+                  Open
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 

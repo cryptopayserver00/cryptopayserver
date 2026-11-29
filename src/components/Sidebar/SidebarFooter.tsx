@@ -47,6 +47,7 @@ import { useShallow } from 'zustand/react/shallow'
 import axios from '@/utils/http/axios'
 import { Http } from '@/utils/http/http'
 import { rememberLastStore } from '@/utils/last-store'
+import { maskSensitiveEmail } from '@/utils/sensitive'
 
 type NetworkValue = 'mainnet' | 'testnet'
 
@@ -279,7 +280,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{username || 'Account'}</p>
               {userEmail ? (
-                <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {maskSensitiveEmail(userEmail, userHideSensitiveInfo)}
+                </p>
               ) : null}
             </div>
           </div>
@@ -322,15 +325,22 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
 
             <Separator />
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="hide-sensitive" className="text-sm">
-                Hide Sensitive Info
-              </Label>
-              <Switch
-                id="hide-sensitive"
-                checked={userHideSensitiveInfo}
-                onCheckedChange={handleChangeUserHideSensitiveInfo}
-              />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <Label htmlFor="hide-sensitive" className="text-sm">
+                    Hide Sensitive Info
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Mask balances, addresses, and emails on screen.
+                  </p>
+                </div>
+                <Switch
+                  id="hide-sensitive"
+                  checked={userHideSensitiveInfo}
+                  onCheckedChange={handleChangeUserHideSensitiveInfo}
+                />
+              </div>
             </div>
 
             <Separator />

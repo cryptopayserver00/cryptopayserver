@@ -80,6 +80,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         storeLogoUrl: sanitizeStoreLogoUrl(store.logo_url),
         storeWebsite: sanitizePublicWebsiteUrl(store.website),
         storeCustomCssUrl: sanitizeStoreCustomCssUrl(store.custom_css_url),
+        priceSource: store.price_source,
       },
     })
   } catch (e) {

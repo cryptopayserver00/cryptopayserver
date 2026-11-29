@@ -28,10 +28,13 @@ export default class MyDocument extends Document<Props> {
         <Head nonce={nonce}>
           <meta charSet="utf-8" />
           <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-          <link rel="icon" href={'/favicon.ico'} type="image/x-icon" />
-          <link rel="shortcut icon" href={'/favicon.ico'} />
-          <meta name="theme-color" content="#ffffff" />
-          <link rel="manifest" href={'/manifest.json'} />
+          <link rel="icon" href="/logo.svg?v=2" type="image/svg+xml" />
+          <link rel="icon" href="/favicon-32x32.png?v=2" type="image/png" sizes="32x32" />
+          <link rel="icon" href="/favicon-16x16.png?v=2" type="image/png" sizes="16x16" />
+          <link rel="shortcut icon" href="/favicon.ico?v=2" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" sizes="180x180" />
+          <meta name="theme-color" content="#0F766E" />
+          <link rel="manifest" href="/manifest.json" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
           <meta name="mobile-web-app-capable" content="yes" />
           <meta name="apple-mobile-web-app-status-bar-style" content="default" />

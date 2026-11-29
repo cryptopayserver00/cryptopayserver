@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { isValidPassword } from '@/utils/verify'
 
+import { ManagePageHeader } from '@/components/Wallets/Manage/ManagePageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -113,40 +114,46 @@ const ManagePassword = () => {
   }, [walletId])
 
   return (
-    <div>
-      <div className="mx-auto max-w-screen-lg px-4">
-        <h2 className="text-lg font-semibold">Payment Password</h2>
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <ManagePageHeader
+        title="Payment password"
+        description="Require a wallet password before sending funds from this wallet."
+      />
 
-        <Card className="mt-4">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">Detect Password Binding Status</span>
-              {isPassword ? (
-                <Check className="h-5 w-5 text-green-600" />
-              ) : (
-                <X className="h-5 w-5 text-destructive" />
-              )}
+      <Card>
+        <CardContent className="pt-6 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-medium">Password status</p>
+              <p className="text-sm text-muted-foreground">
+                {isPassword ? 'A payment password is set for this wallet.' : 'No payment password yet.'}
+              </p>
             </div>
+            {isPassword ? (
+              <Check className="h-5 w-5 shrink-0 text-green-600" />
+            ) : (
+              <X className="h-5 w-5 shrink-0 text-destructive" />
+            )}
+          </div>
 
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-semibold">Operate</span>
-              <Button
-                className="bg-green-600 hover:bg-green-700"
-                onClick={() => setOpenSetPassword(true)}
-              >
-                {isPassword ? 'Change Password' : 'Set Password'}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <div className="flex items-center justify-between gap-3 border-t pt-4">
+            <p className="font-medium">Actions</p>
+            <Button
+              className="bg-teal-800 hover:bg-teal-700"
+              onClick={() => setOpenSetPassword(true)}
+            >
+              {isPassword ? 'Change password' : 'Set password'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <Dialog open={openSetPassword} onOpenChange={setOpenSetPassword}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Set Password</DialogTitle>
+            <DialogTitle>{isPassword ? 'Change password' : 'Set password'}</DialogTitle>
             <DialogDescription>
-              Setting up complex passwords can protect your assets.
+              Use a strong password to protect outgoing payments from this wallet.
             </DialogDescription>
           </DialogHeader>
 
@@ -157,7 +164,7 @@ const ManagePassword = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') onClickSetPassword()
+                if (e.key === 'Enter') void onClickSetPassword()
               }}
               className="pr-10"
             />
@@ -176,7 +183,9 @@ const ManagePassword = () => {
             <Button variant="outline" onClick={() => setOpenSetPassword(false)}>
               Cancel
             </Button>
-            <Button onClick={onClickSetPassword}>Confirm</Button>
+            <Button className="bg-teal-800 hover:bg-teal-700" onClick={() => void onClickSetPassword()}>
+              Confirm
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

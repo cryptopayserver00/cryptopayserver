@@ -1,27 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import {
-  Copy,
-  User,
-  Globe,
+  AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
   Compass,
+  Copy,
   ExternalLink,
   Eye,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowUpDown,
-  Sprout,
-  Plus,
-  Minus,
-  TrendingUp,
+  Globe,
+  Layers,
+  Loader2,
   TrendingDown,
-  Check,
+  TrendingUp,
+  Wallet,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Select,
@@ -30,6 +28,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
+import TransactionDataGrid from '@/components/DataList/TransactionDataGrid'
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { SensitiveValue } from '@/components/Common/SensitiveValue'
 
 import {
   useSnackPresistStore,
@@ -48,14 +50,61 @@ import {
   COINS,
 } from '@/packages/constants/blockchain'
 import { FindChainIdsByChainNames, GetBlockchainAddressUrlByChainIds } from '@/utils/web3'
-import { CURRENCY_SYMBOLS, WALLET_ITEM_TYPE } from '@/packages/constants'
+import { WALLET_ITEM_LIVE, WALLET_ITEM_TYPE } from '@/packages/constants'
 import { FormatCryptoDisplay } from '@/utils/number'
-import { OmitMiddleString } from '@/utils/strings'
 import { GetImgSrcByChain } from '@/utils/qrcode'
-import BitcoinSVG from '@/assets/chain/bitcoin.svg'
+import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AssetWalletType } from '@/utils/types'
-import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
+
+function ComingSoonPanel({
+  title,
+  description,
+}: {
+  title: string
+  description: string
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-muted">
+        <Layers className="h-5 w-5 text-muted-foreground" />
+      </div>
+      <p className="font-medium">{title}</p>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+    </div>
+  )
+}
+
+function getSendPath(chainId: number): string | null {
+  switch (chainId) {
+    case CHAINS.BITCOIN:
+      return '/wallets/bitcoin/send'
+    case CHAINS.LITECOIN:
+      return '/wallets/litecoin/send'
+    case CHAINS.XRP:
+      return '/wallets/xrp/send'
+    case CHAINS.BITCOINCASH:
+      return '/wallets/bitcoincash/send'
+    case CHAINS.ETHEREUM:
+    case CHAINS.BSC:
+    case CHAINS.ARBITRUM:
+    case CHAINS.ARBITRUMNOVA:
+    case CHAINS.AVALANCHE:
+    case CHAINS.POLYGON:
+    case CHAINS.BASE:
+    case CHAINS.OPTIMISM:
+      return `/wallets/send?chainId=${chainId}`
+    case CHAINS.TRON:
+      return '/wallets/tron/send'
+    case CHAINS.SOLANA:
+      return '/wallets/solana/send'
+    case CHAINS.TON:
+      return '/wallets/ton/send'
+    default:
+      return null
+  }
+}
 
 export default function MyAssets() {
   const [assetWallet, setAssetWallet] = useState<AssetWalletType>()
@@ -91,31 +140,49 @@ export default function MyAssets() {
     }))
   )
 
+  const { amount, address } = useHideSensitiveInfo()
+
+  const chainOptions = useMemo(
+    () =>
+      BLOCKCHAINNAMES.filter((item) =>
+        network === 'mainnet' ? item.isMainnet : !item.isMainnet
+      ),
+    [network]
+  )
+
   const getAssetWallet = async (
     net: CHAINNAMES,
-    walletId: number,
-    storeId: number,
-    network: string
+    wid: number,
+    sid: number,
+    netMode: string
   ) => {
     try {
       setLoading(true)
-      if (!walletId || !storeId) {
+      if (!wid || !sid) {
         setAssetWallet(undefined)
         return
       }
 
       const response: any = await axios.get(Http.find_wallet_balance_by_network, {
         params: {
-          wallet_id: walletId,
-          store_id: storeId,
+          wallet_id: wid,
+          store_id: sid,
           chain_id: FindChainIdsByChainNames(net),
-          network: network === 'mainnet' ? 1 : 2,
+          network: netMode === 'mainnet' ? 1 : 2,
         },
       })
       if (response.result) {
         setAssetWallet(response.data)
+      } else {
+        setAssetWallet(undefined)
+        if (response.message) {
+          setSnackSeverity('error')
+          setSnackMessage(response.message)
+          setSnackOpen(true)
+        }
       }
     } catch (e) {
+      setAssetWallet(undefined)
       setSnackSeverity('error')
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
@@ -126,46 +193,15 @@ export default function MyAssets() {
   }
 
   useEffect(() => {
-    getAssetWallet(chainName, walletId, storeId, network)
-
-    const targetBlockchain = BLOCKCHAINNAMES.find(
-      (item: BLOCKCHAIN) =>
-        (network === 'mainnet' ? item.isMainnet : !item.isMainnet) && item.name === chainName
-    )
-
+    const targetBlockchain = chainOptions.find((item) => item.name === chainName)
     setBlockchain(targetBlockchain)
-    setSelectCoin(targetBlockchain?.coins[0]?.name)
-  }, [chainName, walletId, storeId, network])
-
-  const getSendPath = (chainId: number): string | null => {
-    switch (chainId) {
-      case CHAINS.BITCOIN:
-        return '/wallets/bitcoin/send'
-      case CHAINS.LITECOIN:
-        return '/wallets/litecoin/send'
-      case CHAINS.XRP:
-        return '/wallets/xrp/send'
-      case CHAINS.BITCOINCASH:
-        return '/wallets/bitcoincash/send'
-      case CHAINS.ETHEREUM:
-      case CHAINS.BSC:
-      case CHAINS.ARBITRUM:
-      case CHAINS.ARBITRUMNOVA:
-      case CHAINS.AVALANCHE:
-      case CHAINS.POLYGON:
-      case CHAINS.BASE:
-      case CHAINS.OPTIMISM:
-        return `/wallets/send?chainId=${chainId}`
-      case CHAINS.TRON:
-        return '/wallets/tron/send'
-      case CHAINS.SOLANA:
-        return '/wallets/solana/send'
-      case CHAINS.TON:
-        return '/wallets/ton/send'
-      default:
-        return null
-    }
-  }
+    setSelectCoin((prev) => {
+      if (prev && targetBlockchain?.coins.some((c) => c.name === prev)) return prev
+      return targetBlockchain?.coins[0]?.name
+    })
+    void getAssetWallet(chainName, walletId, storeId, network)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainName, walletId, storeId, network, chainOptions])
 
   const onClickSend = () => {
     const chainId = FindChainIdsByChainNames(chainName)
@@ -187,125 +223,201 @@ export default function MyAssets() {
   const handleCopyAddress = async () => {
     if (!assetWallet?.address) return
     await navigator.clipboard.writeText(String(assetWallet.address))
-    setSnackMessage('Copied successfully')
+    setSnackMessage('Address copied')
     setSnackSeverity('success')
     setSnackOpen(true)
   }
 
   const selectedCoinData = assetWallet?.coins.find((c) => c.coin === selectCoin)
   const selectedCoinMeta = blockchain?.coins.find((c) => c.name === selectCoin)
+  const changeNum = Number(selectedCoinData?.twentyFourHChange || 0)
 
-  if (loading && !assetWallet) {
+  if (!walletId || !storeId) {
     return (
-      <div className="container mx-auto max-w-7xl px-4 py-6">
-        <h2 className="text-sm font-medium text-muted-foreground">My Assets</h2>
-        <LoadingBlock label="Loading assets…" />
-      </div>
+      <PageShell>
+        <PageHeader
+          title="My assets"
+          description="Balances and on-chain activity for the active store wallet."
+        />
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-start gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" />
+              <div>
+                <p className="font-medium">No active wallet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Create or import a wallet for this store to view balances.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild>
+                <Link href="/wallet/create">Create wallet</Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/wallets/manage">Wallet management</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </PageShell>
     )
   }
 
   return (
-    <div className={loading ? 'container mx-auto max-w-7xl px-4 py-6 opacity-60 pointer-events-none' : 'container mx-auto max-w-7xl px-4 py-6'}>
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 className="text-sm font-medium text-muted-foreground">My Assets</h2>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            {assetWallet?.currencySymbol}
-            {FormatCryptoDisplay(assetWallet?.totalBalance ?? 0, { decimals: 2 })}
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleCopyAddress}
-            className="flex items-center gap-2 rounded-full border-border/60 bg-background hover:bg-accent"
-          >
-            <span>{OmitMiddleString(String(assetWallet?.address || ''))}</span>
-            <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-          </Button>
-
-          <Select value={chainName} onValueChange={(val) => setChainName(val as CHAINNAMES)}>
-            <SelectTrigger className="w-[160px] rounded-full border-border/60">
-              <SelectValue placeholder="Select Network" />
-            </SelectTrigger>
-            <SelectContent>
-              {CHAINNAMES &&
-                Object.entries(CHAINNAMES).map(([key, val]) => (
-                  <SelectItem value={val} key={key}>
+    <PageShell className="max-w-7xl">
+      <PageHeader
+        title="My assets"
+        description="Balances and recent activity for the selected network."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={chainName} onValueChange={(val) => setChainName(val as CHAINNAMES)}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Select network" />
+              </SelectTrigger>
+              <SelectContent>
+                {chainOptions.map((item) => (
+                  <SelectItem value={item.name} key={item.name}>
                     <div className="flex items-center gap-2">
                       <Image
-                        src={GetImgSrcByChain(FindChainIdsByChainNames(val))}
-                        alt={val}
-                        width={20}
-                        height={20}
-                        className="rounded-full h-5 w-5"
+                        src={GetImgSrcByChain(FindChainIdsByChainNames(item.name))}
+                        alt=""
+                        width={18}
+                        height={18}
+                        className="h-[18px] w-[18px] rounded-full"
                       />
-                      <span className="font-medium">{val}</span>
+                      <span>{item.name}</span>
                     </div>
                   </SelectItem>
                 ))}
-            </SelectContent>
-          </Select>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/wallets/manage/wallet" className="gap-1.5">
+                <Wallet className="h-4 w-4" />
+                {assetWallet?.walletName || 'Wallet'}
+              </Link>
+            </Button>
+          </div>
+        }
+      />
 
-          <Button variant="secondary" size="sm" className="flex items-center gap-2 rounded-full">
-            <User className="h-4 w-4" />
-            <span>{assetWallet?.walletName || 'Wallet'}</span>
-          </Button>
-        </div>
-      </div>
+      <Card>
+        <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Total on {chainName}
+            </p>
+            {loading && !assetWallet ? (
+              <div className="mt-2 flex items-center gap-2 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm">Loading balances…</span>
+              </div>
+            ) : (
+              <p className="mt-1 text-3xl font-semibold tracking-tight">
+                <SensitiveValue
+                  kind="amount"
+                  value={FormatCryptoDisplay(assetWallet?.totalBalance ?? 0, { decimals: 2 })}
+                  prefix={assetWallet?.currencySymbol || ''}
+                  className="text-inherit"
+                />
+              </p>
+            )}
+          </div>
 
-      <Separator className="my-6" />
+          <div className="flex flex-wrap items-center gap-2">
+            {assetWallet?.address ? (
+              <Button variant="outline" size="sm" onClick={() => void handleCopyAddress()} className="gap-2">
+                <span className="font-mono text-xs">{address(String(assetWallet.address))}</span>
+                <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
+            ) : null}
+            <Button size="sm" onClick={onClickSend} className="gap-1.5">
+              <ArrowUpRight className="h-4 w-4" />
+              Send
+            </Button>
+            <Button size="sm" variant="secondary" onClick={onClickReceive} className="gap-1.5">
+              <ArrowDownLeft className="h-4 w-4" />
+              Receive
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
-          <Tabs value={alignment} onValueChange={setAlignment} className="w-full">
-            <TabsList className="grid w-full grid-cols-5 rounded-xl bg-muted p-1">
-              {Object.entries(WALLET_ITEM_TYPE).map(([key, val]) => (
-                <TabsTrigger key={key} value={val} className="capitalize text-xs sm:text-sm">
-                  {val}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+      <Tabs value={alignment} onValueChange={setAlignment} className="w-full">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl bg-muted p-1">
+          {Object.values(WALLET_ITEM_TYPE).map((val) => {
+            const isLive = (WALLET_ITEM_LIVE as readonly string[]).includes(val)
+            return (
+              <TabsTrigger key={val} value={val} className="gap-1.5 capitalize">
+                {val}
+                {!isLive ? (
+                  <span className="rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    Soon
+                  </span>
+                ) : null}
+              </TabsTrigger>
+            )
+          })}
+        </TabsList>
+      </Tabs>
 
-          {alignment === WALLET_ITEM_TYPE.TOKENS && (
-            <div className="space-y-2">
-              {blockchain?.coins.map((coin, idx) => {
+      {loading && !assetWallet ? (
+        <LoadingBlock label="Loading assets…" />
+      ) : null}
+
+      {alignment === WALLET_ITEM_TYPE.TOKENS ? (
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-8 lg:grid-cols-12',
+            loading ? 'opacity-60 pointer-events-none' : ''
+          )}
+        >
+          <div className="space-y-2 lg:col-span-5">
+            {(blockchain?.coins ?? []).length === 0 ? (
+              <ComingSoonPanel
+                title="No coins for this network"
+                description="Switch network or enable coins in Wallet management."
+              />
+            ) : (
+              blockchain?.coins.map((coin) => {
                 const coinWallet = assetWallet?.coins.find((f) => f.coin === coin.name)
-                const changeNum = Number(coinWallet?.twentyFourHChange || 0)
+                const coinChange = Number(coinWallet?.twentyFourHChange || 0)
                 const isSelected = selectCoin === coin.name
 
                 return (
-                  <div
-                    key={idx}
+                  <button
+                    key={coin.name}
+                    type="button"
                     onClick={() => setSelectCoin(coin.name)}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl p-3.5 transition-all duration-200 border ${
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-colors',
                       isSelected
-                        ? 'border-primary/50 bg-primary/5 shadow-sm'
-                        : 'border-transparent hover:border-border hover:bg-accent/40'
-                    }`}
+                        ? 'border-primary/40 bg-primary/5'
+                        : 'border-transparent hover:border-border hover:bg-muted/40'
+                    )}
                   >
                     <div className="flex items-center gap-3">
-                      {coin.icon && (
+                      {coin.icon ? (
                         <Image
                           src={coin.icon}
                           width={36}
                           height={36}
-                          alt={coin.name}
-                          className="rounded-full h-9 w-9"
+                          alt=""
+                          className="h-9 w-9 rounded-full"
                         />
-                      )}
+                      ) : null}
                       <div>
                         <p className="font-semibold leading-none">{coin.name}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {coinWallet
-                            ? FormatCryptoDisplay(coinWallet.number, {
-                                decimals: coin.displayDecimals,
-                                coin: coin.name,
-                              })
-                            : '0'}{' '}
+                          {amount(
+                            coinWallet
+                              ? FormatCryptoDisplay(coinWallet.number, {
+                                  decimals: coin.displayDecimals,
+                                  coin: coin.name,
+                                })
+                              : '0'
+                          )}{' '}
                           {coin.name}
                         </p>
                       </div>
@@ -313,430 +425,225 @@ export default function MyAssets() {
 
                     <div className="text-right">
                       <p className="font-semibold">
-                        {assetWallet?.currencySymbol}
-                        {FormatCryptoDisplay(coinWallet?.balance || 0, { decimals: 2 })}
+                        <SensitiveValue
+                          kind="amount"
+                          value={FormatCryptoDisplay(coinWallet?.balance || 0, { decimals: 2 })}
+                          prefix={assetWallet?.currencySymbol || ''}
+                        />
                       </p>
                       <div
-                        className={`flex items-center justify-end text-xs font-medium ${
-                          changeNum >= 0 ? 'text-emerald-500' : 'text-rose-500'
-                        }`}
+                        className={cn(
+                          'mt-0.5 flex items-center justify-end text-xs font-medium',
+                          coinChange >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                        )}
                       >
-                        {changeNum >= 0 ? (
+                        {coinChange >= 0 ? (
                           <TrendingUp className="mr-0.5 h-3 w-3" />
                         ) : (
                           <TrendingDown className="mr-0.5 h-3 w-3" />
                         )}
-                        {FormatCryptoDisplay(changeNum, { decimals: 2 })}%
+                        {FormatCryptoDisplay(coinChange, { decimals: 2 })}%
+                      </div>
+                    </div>
+                  </button>
+                )
+              })
+            )}
+          </div>
+
+          <div className="space-y-5 lg:col-span-7 lg:border-l lg:pl-8">
+            {selectedCoinMeta ? (
+              <>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    {selectedCoinMeta.icon ? (
+                      <Image
+                        src={selectedCoinMeta.icon}
+                        alt=""
+                        width={56}
+                        height={56}
+                        className="h-14 w-14 rounded-full"
+                      />
+                    ) : null}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-xl font-semibold">{selectedCoinMeta.name}</h2>
+                        {selectedCoinMeta.isMainCoin ? <Badge>Main coin</Badge> : null}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="text-lg font-medium">
+                          {assetWallet?.currencySymbol}
+                          {selectedCoinData?.price || '0.00'}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            'gap-1',
+                            changeNum >= 0
+                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600'
+                              : 'border-rose-500/30 bg-rose-500/10 text-rose-600'
+                          )}
+                        >
+                          {changeNum >= 0 ? (
+                            <TrendingUp className="h-3 w-3" />
+                          ) : (
+                            <TrendingDown className="h-3 w-3" />
+                          )}
+                          {FormatCryptoDisplay(changeNum, { decimals: 2 })}%
+                        </Badge>
                       </div>
                     </div>
                   </div>
-                )
-              })}
-            </div>
-          )}
 
-          {alignment === WALLET_ITEM_TYPE.NFTS && (
-            <div className="grid grid-cols-2 gap-3">
-              {[1, 2, 3, 4].map((item) => (
-                <Card key={item} className="overflow-hidden transition-all hover:shadow-md">
-                  <div className="relative aspect-square w-full bg-muted">
-                    <Image src="/chain/base.svg" alt="NFT" fill className="object-cover" />
+                  <div className="flex items-center gap-1">
+                    {blockchain?.websiteUrl ? (
+                      <Button variant="ghost" size="icon" asChild>
+                        <a href={blockchain.websiteUrl} target="_blank" rel="noreferrer" aria-label="Website">
+                          <Globe className="h-4 w-4" />
+                        </a>
+                      </Button>
+                    ) : null}
+                    {blockchain?.explorerUrl ? (
+                      <Button variant="ghost" size="icon" asChild>
+                        <a href={blockchain.explorerUrl} target="_blank" rel="noreferrer" aria-label="Explorer">
+                          <Compass className="h-4 w-4" />
+                        </a>
+                      </Button>
+                    ) : null}
+                    {selectedCoinMeta.contractAddress ? (
+                      <Button variant="ghost" size="icon" asChild>
+                        <a
+                          href={GetBlockchainAddressUrlByChainIds(
+                            Boolean(blockchain?.isMainnet),
+                            assetWallet?.chainId as CHAINS,
+                            String(selectedCoinMeta.contractAddress)
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="Contract"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      </Button>
+                    ) : null}
+                    <Button variant="ghost" size="icon" asChild>
+                      <Link
+                        href={`/wallets/assets/token?chain=${assetWallet?.chainId}&coin=${selectCoin}`}
+                        aria-label="Token details"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Link>
+                    </Button>
                   </div>
-                  <CardContent className="p-3">
-                    <p className="text-xs text-muted-foreground">The shooting</p>
-                    <p className="font-bold text-sm truncate">The shooting/Rabbit #{item}</p>
+                </div>
+
+                <Card>
+                  <CardContent className="pt-6">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Your balance
+                    </p>
+                    <p className="mt-2 text-3xl font-semibold">
+                      <SensitiveValue
+                        kind="amount"
+                        value={FormatCryptoDisplay(selectedCoinData?.balance || 0, { decimals: 2 })}
+                        prefix={assetWallet?.currencySymbol || ''}
+                        className="text-inherit"
+                      />
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {amount(
+                        FormatCryptoDisplay(selectedCoinData?.number ?? 0, {
+                          decimals: selectedCoinMeta.displayDecimals || 4,
+                          coin: selectedCoinMeta.name,
+                        })
+                      )}{' '}
+                      {selectCoin}
+                    </p>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          )}
 
-          {alignment === WALLET_ITEM_TYPE.DEFI && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between rounded-xl border p-4 bg-card">
-                <div className="flex items-center gap-3">
-                  <User className="h-8 w-8 text-muted-foreground" />
-                  <div>
-                    <p className="font-bold">Ethereum Position</p>
-                    <p className="text-xs text-muted-foreground">0.00 ETH</p>
-                  </div>
-                </div>
-                <p className="font-semibold">{CURRENCY_SYMBOLS['USD']}0.00</p>
-              </div>
-            </div>
-          )}
-
-          {alignment === WALLET_ITEM_TYPE.TRANSACTIONS && (
-            <div className="space-y-4">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                April 23, 2025
-              </p>
-              {[1, 2].map((tx) => (
-                <Card key={tx} className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Image
-                        src={BitcoinSVG}
-                        alt="icon"
-                        width={32}
-                        height={32}
-                        className="h-8 w-8"
-                      />
-                      <div>
-                        <p className="text-sm font-medium">Native Transfer</p>
-                        <p className="text-xs text-muted-foreground">
-                          {OmitMiddleString(String(assetWallet?.address || ''))}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold text-rose-500">-0.001 ETH</p>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-center my-1">
-                    <div className="rounded-full bg-muted p-1">
-                      <ArrowDownLeft className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Image
-                        src={BitcoinSVG}
-                        alt="icon"
-                        width={32}
-                        height={32}
-                        className="h-8 w-8"
-                      />
-                      <div>
-                        <p className="text-sm font-medium">To Address</p>
-                        <p className="text-xs text-muted-foreground">
-                          {OmitMiddleString(String(assetWallet?.address || ''))}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-sm font-semibold">0.001 ETH</p>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
-
-          {alignment === WALLET_ITEM_TYPE.SPENDINGCAPS && (
-            <Card className="p-5">
-              <h3 className="font-semibold text-base mb-2">Spending Caps</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                A spending cap is a set permission granted to a specific smart contract, allowing it
-                to spend or utilize a defined amount of tokens from your wallet. You can revoke
-                these permissions at any time.
-              </p>
-            </Card>
-          )}
-        </div>
-
-        <div className="lg:col-span-7 lg:border-l lg:pl-8">
-          {alignment === WALLET_ITEM_TYPE.TOKENS && (
-            <div className="space-y-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-center gap-4">
-                  {selectedCoinMeta?.icon && (
-                    <Image
-                      src={selectedCoinMeta.icon}
-                      alt="Coin Icon"
-                      width={64}
-                      height={64}
-                      className="rounded-full shadow-sm h-16 w-16"
-                    />
-                  )}
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-2xl font-bold">{selectedCoinMeta?.name}</h3>
-                      {selectedCoinMeta?.isMainCoin && <Badge>Main Coin</Badge>}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">Current Price</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xl font-semibold">
-                        {assetWallet?.currencySymbol}
-                        {selectedCoinData?.price || '0.00'}
-                      </span>
-                      <Badge
-                        variant="outline"
-                        className={`flex items-center gap-1 ${
-                          Number(selectedCoinData?.twentyFourHChange || 0) >= 0
-                            ? 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10'
-                            : 'border-rose-500/30 text-rose-500 bg-rose-500/10'
-                        }`}
-                      >
-                        {Number(selectedCoinData?.twentyFourHChange || 0) >= 0 ? (
-                          <TrendingUp className="h-3 w-3" />
-                        ) : (
-                          <TrendingDown className="h-3 w-3" />
-                        )}
-                        {FormatCryptoDisplay(selectedCoinData?.twentyFourHChange || 0, {
-                          decimals: 2,
-                        })}
-                        %
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {blockchain?.websiteUrl && (
-                    <Button variant="ghost" size="icon" asChild>
-                      <a
-                        href={blockchain.websiteUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Open network website"
-                      >
-                        <Globe className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  )}
-                  {blockchain?.explorerUrl && (
-                    <Button variant="ghost" size="icon" asChild>
-                      <a
-                        href={blockchain.explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Open block explorer"
-                      >
-                        <Compass className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  )}
-                  {selectedCoinMeta?.contractAddress && (
-                    <Button variant="ghost" size="icon" asChild>
-                      <a
-                        href={GetBlockchainAddressUrlByChainIds(
-                          Boolean(blockchain?.isMainnet),
-                          assetWallet?.chainId as CHAINS,
-                          String(selectedCoinMeta.contractAddress)
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="View contract on explorer"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  )}
-                  <Button variant="ghost" size="icon" asChild>
-                    <a
-                      href={`/wallets/assets/token?chain=${assetWallet?.chainId}&coin=${selectCoin}`}
-                      aria-label="View token details"
-                    >
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Button className="h-16 flex-col gap-1" onClick={onClickSend}>
+                    <ArrowUpRight className="h-4 w-4" />
+                    <span className="text-xs">Send</span>
+                  </Button>
+                  <Button className="h-16 flex-col gap-1" variant="secondary" onClick={onClickReceive}>
+                    <ArrowDownLeft className="h-4 w-4" />
+                    <span className="text-xs">Receive</span>
+                  </Button>
+                  <Button className="h-16 flex-col gap-1" variant="outline" asChild>
+                    <Link href={`/wallets/assets/token?chain=${assetWallet?.chainId}&coin=${selectCoin}`}>
                       <Eye className="h-4 w-4" />
-                    </a>
+                      <span className="text-xs">Details</span>
+                    </Link>
+                  </Button>
+                  <Button className="h-16 flex-col gap-1" variant="outline" asChild>
+                    <Link href="/payments/transactions">
+                      <Layers className="h-4 w-4" />
+                      <span className="text-xs">All txs</span>
+                    </Link>
                   </Button>
                 </div>
-              </div>
 
-              <Card className="p-5 bg-gradient-to-br from-card to-accent/20">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Your Balance
+                <p className="text-xs text-muted-foreground">
+                  Swap, stake, buy, and sell are not part of this self-hosted payment stack yet.
                 </p>
-                <p className="mt-2 text-3xl font-extrabold">
-                  {assetWallet?.currencySymbol}
-                  {FormatCryptoDisplay(selectedCoinData?.balance || 0, { decimals: 2 })}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {FormatCryptoDisplay(selectedCoinData?.number ?? 0, {
-                    decimals: selectedCoinMeta?.displayDecimals || 4,
-                    coin: selectedCoinMeta?.name,
-                  })}{' '}
-                  {selectCoin}
-                </p>
-              </Card>
+              </>
+            ) : (
+              <ComingSoonPanel
+                title="Select a token"
+                description="Choose a coin on the left to see balance and actions."
+              />
+            )}
+          </div>
+        </div>
+      ) : null}
 
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-                <Button
-                  className="flex flex-col items-center justify-center h-20 gap-1 rounded-xl"
-                  onClick={onClickSend}
-                >
-                  <ArrowUpRight className="h-5 w-5" />
-                  <span className="text-xs">Send</span>
-                </Button>
-                <Button
-                  className="flex flex-col items-center justify-center h-20 gap-1 rounded-xl"
-                  onClick={onClickReceive}
-                >
-                  <ArrowDownLeft className="h-5 w-5" />
-                  <span className="text-xs">Receive</span>
-                </Button>
-                <Button
-                  className="flex flex-col items-center justify-center h-20 gap-1 rounded-xl"
-                  variant="secondary"
-                  disabled
-                  title="Swap is not available in this beta"
-                  aria-label="Swap (not available)"
-                >
-                  <ArrowUpDown className="h-5 w-5" />
-                  <span className="text-xs">Swap</span>
-                </Button>
-                <Button
-                  className="flex flex-col items-center justify-center h-20 gap-1 rounded-xl"
-                  variant="secondary"
-                  disabled
-                  title="Stake is not available in this beta"
-                  aria-label="Stake (not available)"
-                >
-                  <Sprout className="h-5 w-5" />
-                  <span className="text-xs">Stake</span>
-                </Button>
-                <Button
-                  className="flex flex-col items-center justify-center h-20 gap-1 rounded-xl"
-                  variant="secondary"
-                  disabled
-                  title="Buy is not available in this beta"
-                  aria-label="Buy (not available)"
-                >
-                  <Plus className="h-5 w-5" />
-                  <span className="text-xs">Buy</span>
-                </Button>
-                <Button
-                  className="flex flex-col items-center justify-center h-20 gap-1 rounded-xl"
-                  variant="secondary"
-                  disabled
-                  title="Sell is not available in this beta"
-                  aria-label="Sell (not available)"
-                >
-                  <Minus className="h-5 w-5" />
-                  <span className="text-xs">Sell</span>
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {alignment === WALLET_ITEM_TYPE.NFTS && (
-            <div className="flex flex-col gap-6 md:flex-row">
-              <div className="relative aspect-square w-full max-w-[260px] overflow-hidden rounded-2xl bg-muted border">
-                <Image src="/chain/base.svg" alt="NFT preview" fill className="object-cover" />
-              </div>
-              <div className="flex-1 space-y-4">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">Monster Suit</p>
-                  <h3 className="text-xl font-bold">Monster Suit #4951</h3>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 border-y py-3">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Owner (You)</p>
-                    <p className="text-sm font-semibold">
-                      {OmitMiddleString(String(assetWallet?.address || ''))}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Floor Price</p>
-                    <p className="text-sm font-semibold">-</p>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="font-semibold text-sm">About</h4>
-                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                    Rue NFTs is a community driven and collaborative project from Crystal Roots LLC
-                    and USGMEN.
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="font-semibold text-sm mb-2">Token Details</h4>
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-muted-foreground">Token ID</span>
-                      <span className="font-medium">884</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-muted-foreground">Blockchain</span>
-                      <span className="font-medium">Base</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-muted-foreground">Standard</span>
-                      <span className="font-medium">ERC-721</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {alignment === WALLET_ITEM_TYPE.DEFI && (
-            <div className="flex items-center justify-center h-48 border border-dashed rounded-xl">
-              <p className="text-sm text-muted-foreground">No active DeFi positions found</p>
-            </div>
-          )}
-
-          {alignment === WALLET_ITEM_TYPE.TRANSACTIONS && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-bold">Send Transaction</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Apr 23, 2025 at 05:12 pm</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border p-4 bg-card">
-                <div>
-                  <p className="text-xs text-muted-foreground">From (You)</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Image src={BitcoinSVG} alt="btc" width={20} height={20} className="h-5 w-5" />
-                    <span className="text-sm font-medium">
-                      {OmitMiddleString(String(assetWallet?.address || ''))}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={handleCopyAddress}
-                    >
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs text-muted-foreground">To</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Image src={BitcoinSVG} alt="btc" width={20} height={20} className="h-5 w-5" />
-                    <span className="text-sm font-medium">
-                      {OmitMiddleString(String(assetWallet?.address || ''))}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      onClick={handleCopyAddress}
-                    >
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="font-semibold text-sm">Transaction Details</h4>
-                <div className="rounded-xl border p-4 space-y-2 text-sm">
-                  <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground">Blockchain</span>
-                    <span className="font-medium">Base</span>
-                  </div>
-                  <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground">Status</span>
-                    <span className="flex items-center gap-1 text-emerald-500 font-medium">
-                      <Check className="h-4 w-4" /> Success
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground">Block Number</span>
-                    <span className="font-mono text-xs">29305093</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+      {alignment === WALLET_ITEM_TYPE.TRANSACTIONS ? (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold">Transactions</h2>
+            <p className="text-sm text-muted-foreground">
+              Recent on-chain activity for this wallet address on {chainName}.
+            </p>
+          </div>
+          {assetWallet?.address && assetWallet?.chainId ? (
+            <TransactionDataGrid
+              source="none"
+              chain={assetWallet.chainId as CHAINS}
+              storeId={storeId}
+              network={network}
+              address={String(assetWallet.address)}
+            />
+          ) : (
+            <ComingSoonPanel
+              title="No address for this network"
+              description="This wallet does not have an address on the selected chain yet."
+            />
           )}
         </div>
-      </div>
-    </div>
+      ) : null}
+
+      {alignment === WALLET_ITEM_TYPE.NFTS ? (
+        <ComingSoonPanel
+          title="NFTs coming later"
+          description="NFT inventory is not indexed in CryptoPayServer yet. Use your preferred wallet or explorer for NFT holdings."
+        />
+      ) : null}
+
+      {alignment === WALLET_ITEM_TYPE.DEFI ? (
+        <ComingSoonPanel
+          title="DeFi positions coming later"
+          description="Liquidity and staking positions are not tracked here. This page focuses on payment balances."
+        />
+      ) : null}
+
+      {alignment === WALLET_ITEM_TYPE.SPENDINGCAPS ? (
+        <ComingSoonPanel
+          title="Spending caps coming later"
+          description="Token allowance review and revoke will land in a later release. Until then, manage approvals in a dedicated wallet or explorer."
+        />
+      ) : null}
+    </PageShell>
   )
 }

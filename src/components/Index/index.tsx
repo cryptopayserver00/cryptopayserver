@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
 import { useSnackPresistStore, useUserPresistStore } from '@/lib/store'
 import { routes } from './Routes'
+import { shouldNoIndexRoute, SSR_META_ROUTE_PATHS } from '@/utils/seo'
 import { useTranslation } from 'react-i18next'
 import {
   CheckCircle2,
@@ -119,9 +120,16 @@ const Index = () => {
   const isStoreProgress = progressKind === 'store'
   const isTestnetNetworkProgress = progressKind === 'network' && network === 'testnet'
 
+  // Homepage / checkout pages emit SSR Head (+ JSON-LD); skip shell MetaTags so we don't overwrite them.
+  const skipShellMeta = Boolean(
+    currentRoute?.path && SSR_META_ROUTE_PATHS.has(currentRoute.path)
+  )
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <MetaTags title={currentRoute?.title} />
+      {!skipShellMeta && (
+        <MetaTags title={currentRoute?.title} noIndex={shouldNoIndexRoute(currentRoute)} />
+      )}
 
       {currentRoute?.enableSidebar ? (
         <div className="flex min-h-screen">

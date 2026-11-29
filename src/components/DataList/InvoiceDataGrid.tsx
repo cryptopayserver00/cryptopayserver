@@ -21,6 +21,7 @@ import { formatBlockchainTime } from '@/utils/invoice-format'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { SensitiveValue } from '@/components/Common/SensitiveValue'
 
 interface RowType {
   id: number

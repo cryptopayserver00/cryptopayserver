@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { ManagePageHeader } from '@/components/Wallets/Manage/ManagePageHeader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -217,18 +218,28 @@ const ManageAddressBook = () => {
   }, [storeId, network])
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="text-lg font-semibold">Address Book ({rows.length})</h1>
-
-      <Button className="mt-4 w-full" onClick={handleOpen} disabled={loading}>
-        Add an address
-      </Button>
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+      <ManagePageHeader
+        title="Address book"
+        description="Save frequent payout and send destinations for this store."
+        actions={
+          <Button onClick={handleOpen} disabled={loading}>
+            Add address
+          </Button>
+        }
+      />
 
       {loading && rows.length === 0 ? <LoadingBlock label="Loading address book…" /> : null}
 
-      <div className={loading ? 'mt-4 space-y-2 opacity-60 pointer-events-none' : 'mt-4 space-y-2'}>
-        {rows.map((item, index) => (
-          <Card key={index} className="flex w-full items-center justify-between p-4">
+      {!loading && rows.length === 0 ? (
+        <div className="rounded-xl border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">
+          No saved addresses yet. Add one to speed up sends and payouts.
+        </div>
+      ) : null}
+
+      <div className={loading ? 'space-y-2 opacity-60 pointer-events-none' : 'space-y-2'}>
+        {rows.map((item) => (
+          <Card key={item.id} className="flex w-full items-center justify-between p-4">
             <div
               className="flex flex-1 cursor-pointer items-center"
               onClick={() => {
@@ -295,7 +306,7 @@ const ManageAddressBook = () => {
       <Dialog open={open} onOpenChange={(o) => (o ? handleOpen() : handleClose())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add an address</DialogTitle>
+            <DialogTitle>{selectId ? 'Edit address' : 'Add address'}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">

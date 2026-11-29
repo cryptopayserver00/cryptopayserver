@@ -7,7 +7,7 @@ import { SiteLogo } from '@/components/Logo/SiteLogo'
 const Custom500 = () => {
   return (
     <>
-      <MetaTags title="Server error" />
+      <MetaTags title="Server error" noIndex />
       <div className="mx-auto max-w-screen-lg px-4">
         <div className="mt-32">
           <SiteLogo />

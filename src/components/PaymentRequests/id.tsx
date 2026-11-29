@@ -193,6 +193,7 @@ const PaymentRequestsDetails = () => {
             storeWebsite: response.data.storeWebsite,
             storeBrandColor: response.data.storeBrandColor || '',
             storeCustomCssUrl: response.data.storeCustomCssUrl || '',
+            priceSource: response.data.priceSource || '',
             paymentRequestId: response.data.paymentRequestId,
             network: response.data.network,
             title: response.data.title,
@@ -631,6 +632,7 @@ const PaymentRequestsDetails = () => {
                       network={Number(paymentRequestData.network)}
                       amount={Number(payAmount)}
                       currency={String(paymentRequestData.currency)}
+                      priceSource={paymentRequestData.priceSource}
                       onClickCoin={onClickCoin}
                     />
                   )}

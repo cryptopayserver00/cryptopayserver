@@ -107,12 +107,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         statusAfter === PAYOUT_STATUS.InProgress ||
         statusAfter === PAYOUT_STATUS.Completed)
     ) {
+      const storePrice = await prisma.stores.findFirst({
+        where: { id: owned.store_id, status: 1 },
+        select: { price_source: true },
+      })
       const priced = await resolvePayoutCryptoAmount({
         crypto: owned.crypto,
         currency: owned.currency,
         amount: owned.amount,
         chainId: owned.chain_id,
         network: owned.network,
+        priceSource: storePrice?.price_source,
       })
       if (priced.ok) {
         updateData.crypto_amount = Number(priced.cryptoAmount)

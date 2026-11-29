@@ -20,6 +20,7 @@ import { OmitMiddleString } from '@/utils/strings'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
 
 const WalletsReceive = () => {
   const router = useRouter()
@@ -29,6 +30,8 @@ const WalletsReceive = () => {
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showFullAddress, setShowFullAddress] = useState(false)
+
+  const { hideSensitiveInfo, address: maskAddress } = useHideSensitiveInfo()
 
   const { network: storeNetwork } = useUserPresistStore(
     useShallow((state) => ({
@@ -177,9 +180,11 @@ const WalletsReceive = () => {
               disabled={!address}
             >
               {address
-                ? showFullAddress
-                  ? address
-                  : OmitMiddleString(address, 12)
+                ? hideSensitiveInfo
+                  ? maskAddress(address, 12)
+                  : showFullAddress
+                    ? address
+                    : OmitMiddleString(address, 12)
                 : '—'}
             </button>
 
@@ -191,10 +196,14 @@ const WalletsReceive = () => {
               <Button
                 variant="outline"
                 className="flex-1"
-                disabled={!address}
+                disabled={!address || hideSensitiveInfo}
                 onClick={() => setShowFullAddress((v) => !v)}
               >
-                {showFullAddress ? 'Hide full address' : 'Show full address'}
+                {hideSensitiveInfo
+                  ? 'Hidden by privacy'
+                  : showFullAddress
+                    ? 'Hide full address'
+                    : 'Show full address'}
               </Button>
             </div>
           </div>

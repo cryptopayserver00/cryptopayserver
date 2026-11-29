@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
+import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -132,13 +133,11 @@ const Notification = () => {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Notification Settings</h1>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          To disable notification for a feature, kindly toggle off the specified feature.
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <SectionHeader
+        title="Notifications"
+        description="Toggle which account events should send you notifications."
+      />
 
       <Card>
         <CardHeader>

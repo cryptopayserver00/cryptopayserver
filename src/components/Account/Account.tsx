@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { Upload, Trash2, Save } from 'lucide-react'
+import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -212,19 +213,17 @@ const MainAccount = () => {
   const isConfirmMatched = confirmText === email
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Account Settings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your profile information and account preferences
-          </p>
-        </div>
-        <Button onClick={onClickSave} disabled={isSaving} className="gap-2">
-          <Save className="h-4 w-4" />
-          {isSaving ? 'Saving...' : 'Save changes'}
-        </Button>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <SectionHeader
+        title="Profile"
+        description="Update your personal information and profile picture."
+        actions={
+          <Button onClick={() => void onClickSave()} disabled={isSaving} className="gap-2">
+            <Save className="h-4 w-4" />
+            {isSaving ? 'Saving…' : 'Save changes'}
+          </Button>
+        }
+      />
 
       <Card>
         <CardHeader>

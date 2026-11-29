@@ -1,4 +1,5 @@
 import { Landmark, ShieldCheck, SquareCode } from 'lucide-react'
+import { ManagePageHeader } from '@/components/Wallets/Manage/ManagePageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { SiGithub } from '@icons-pack/react-simple-icons'
@@ -26,10 +27,13 @@ const FEATURES = [
 
 const ManageAudit = () => {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <h1 className="text-lg font-semibold">Security Audit</h1>
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <ManagePageHeader
+        title="Security & open source"
+        description="Transparency notes and the CryptoPayServer GitHub repository."
+      />
 
-      <div className="mt-6 rounded-2xl border bg-gradient-to-b from-muted/60 to-transparent px-6 py-16 text-center">
+      <div className="rounded-2xl border bg-gradient-to-b from-muted/60 to-transparent px-6 py-16 text-center">
         <p className="text-3xl font-bold tracking-tight sm:text-4xl">
           Trust comes from transparency
         </p>

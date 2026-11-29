@@ -26,7 +26,8 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
       return res.status(200).json({ message: 'Invalid currency', result: false, data: null })
     }
 
-    const result = await CRYPTOPRICE.getCryptoPriceByCoinGecko(String(ids), String(currency))
+    const source = req.query.source ? String(req.query.source) : undefined
+    const result = await CRYPTOPRICE.getCryptoPrice(String(ids), String(currency), source)
 
     return res.status(200).json({ message: '', result: true, data: result })
   } catch (e) {

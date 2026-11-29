@@ -82,7 +82,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const store = await prisma.stores.findFirst({
       where: { id: storeId, status: 1 },
-      select: { id: true },
+      select: { id: true, price_source: true },
     })
     if (!store) {
       return res.status(200).json({ message: 'Store unavailable', result: false, data: null })
@@ -136,6 +136,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       clientCryptoAmount: req.body.crypto_amount,
       chainId,
       network,
+      priceSource: store.price_source,
     })
     if (!priced.ok) {
       return res.status(200).json({ message: priced.message, result: false, data: null })
@@ -249,7 +250,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         {
           invoice_id: invoice.id,
           order_id: orderId,
-          message: `${crypto}_${currency}: The rating rule is coingecko(${crypto}_${currency})`,
+          message: `${crypto}_${currency}: The rating rule is ${store.price_source || 'CoinGecko'}(${crypto}_${currency})`,
           status: 1,
         },
         {

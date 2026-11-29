@@ -39,6 +39,7 @@ export const CRON_HEADER_NAME = 'x-cron-secret'
 export const PUBLIC_API_PATHS = new Set([
   '/api/user/login',
   '/api/user/verify_2fa',
+  '/api/user/consume_login_code',
   '/api/user/create_user',
   '/api/user/send_reset_email',
   '/api/user/reset_password',
@@ -54,6 +55,8 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/tool/checkout_chain_address',
   '/api/tool/checkout_chain_address_status',
   '/api/tool/find_crypto_price',
+  // Public merchant promotion page
+  '/api/store/find_public_store_by_id',
 ])
 
 export const SCHEDULE_API_PREFIX = '/api/schedule/'

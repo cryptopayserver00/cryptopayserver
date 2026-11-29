@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-import { PRICE_RESOURCE } from '@/packages/constants'
+import { PRICE_RESOURCE, isValidPriceResource } from '@/packages/constants'
 import { useSnackPresistStore, useStorePresistStore } from '@/lib/store'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
@@ -19,9 +19,10 @@ import { useShallow } from 'zustand/react/shallow'
 export const Rates = () => {
   const [priceSource, setPriceSource] = useState<string>(PRICE_RESOURCE[0])
 
-  const { storeId } = useStorePresistStore(
+  const { storeId, setStorePriceSource } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
+      setStorePriceSource: state.setStorePriceSource,
     }))
   )
 
@@ -42,7 +43,9 @@ export const Rates = () => {
       })
 
       if (response.result) {
-        setPriceSource(response.data.priceSource)
+        const src = String(response.data.priceSource || '')
+        // Legacy Kraken was never wired — normalize to CoinGecko in UI.
+        setPriceSource(src === 'Kraken' ? 'CoinGecko' : src || PRICE_RESOURCE[0])
       }
     } catch (e) {
       setSnackSeverity('error')
@@ -58,7 +61,7 @@ export const Rates = () => {
 
   const onClickSave = async () => {
     try {
-      if (!PRICE_RESOURCE.includes(priceSource)) {
+      if (!isValidPriceResource(priceSource)) {
         setSnackSeverity('error')
         setSnackMessage('Please select a valid price source')
         setSnackOpen(true)
@@ -71,6 +74,7 @@ export const Rates = () => {
       })
 
       if (response.result) {
+        setStorePriceSource(priceSource)
         setSnackSeverity('success')
         setSnackMessage('Saved successfully!')
         setSnackOpen(true)
@@ -111,7 +115,8 @@ export const Rates = () => {
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground pt-1">
-            Current Rates source is {priceSource}.
+            Current rates source is {priceSource}. Preferred source is tried first; if unavailable,
+            node falls back to CoinGecko → Binance → CoinCap. Binance/CoinCap are USD-only.
           </p>
         </div>
       </div>

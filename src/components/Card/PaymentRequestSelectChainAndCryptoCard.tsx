@@ -22,6 +22,7 @@ interface SelectType {
   network: number
   amount: number
   currency: string
+  priceSource?: string
   onClickCoin: (item: COIN, cryptoAmount: string, rate: number) => Promise<void>
 }
 
@@ -107,6 +108,7 @@ export default function PaymentRequestSelectChainAndCryptoCard(props: SelectType
         params: {
           ids: ids,
           currency: currency,
+          source: props.priceSource || undefined,
         },
       })
 

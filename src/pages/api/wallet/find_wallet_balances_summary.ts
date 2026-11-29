@@ -15,6 +15,9 @@ import { FindChainNamesByChains, FindTokenByChainIdsAndSymbol } from '@/utils/we
 import { prisma } from '@/lib/prisma'
 import { assertStoreOwnedByUser, forbidden, rateLimit, requireOwnedWallet } from '@/lib/auth'
 
+const BALANCE_FETCH_TIMEOUT_MS = 12000
+const BALANCE_FETCH_CONCURRENCY = 4
+
 function resolveDisplayDecimals(chainIds: number, coin: string): number {
   try {
     const meta = FindTokenByChainIdsAndSymbol(chainIds as any, coin as COINS)
@@ -25,6 +28,46 @@ function resolveDisplayDecimals(chainIds: number, coin: string): number {
     // fall through
   }
   return GetDisplayDecimalsForSymbol(coin)
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message
+  return String(error || 'unknown error')
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  mapper: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length)
+  let nextIndex = 0
+
+  const worker = async () => {
+    while (true) {
+      const current = nextIndex++
+      if (current >= items.length) return
+      results[current] = await mapper(items[current], current)
+    }
+  }
+
+  const workerCount = Math.max(1, Math.min(limit, items.length))
+  await Promise.all(Array.from({ length: workerCount }, () => worker()))
+  return results
 }
 
 type BalanceRow = {
@@ -41,6 +84,7 @@ type BalanceRow = {
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
     await CorsMiddleware(req, res, CorsMethod)
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
 
     if (req.method !== HttpMethod.GET) {
       return res.status(405).json({ message: 'Method not allowed', result: false, data: null })
@@ -74,8 +118,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const isMainnet = network === 1
-    const currency = CURRENCY[0]
+
+    const storeRow = await prisma.stores.findFirst({
+      where: { id: storeId, status: 1 },
+      select: { currency: true, price_source: true },
+    })
+    if (!storeRow) {
+      return res.status(200).json({ message: 'Store unavailable', result: false, data: null })
+    }
+
+    const currencyRaw = String(storeRow.currency || CURRENCY[0]).toUpperCase()
+    const currency = (CURRENCY as readonly string[]).includes(currencyRaw) ? currencyRaw : CURRENCY[0]
     const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '$'
+    const vs = CRYPTOPRICE.resolveVsCurrency(currency)
 
     const settings = await prisma.payment_settings.findMany({
       where: {
@@ -129,16 +184,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       new Map(chainJobs.map((j) => [`${j.chainId}:${j.address}`, j])).values()
     )
 
-    const balanceResults = await Promise.all(
-      uniqueJobs.map(async (job) => {
+    const balanceResults = await mapWithConcurrency(
+      uniqueJobs,
+      BALANCE_FETCH_CONCURRENCY,
+      async (job) => {
         try {
-          const balance = await WEB3.getAssetBalance(isMainnet, job.chainId, job.address)
+          const balance = await withTimeout(
+            WEB3.getAssetBalance(isMainnet, job.chainId, job.address),
+            BALANCE_FETCH_TIMEOUT_MS,
+            `getAssetBalance(chain=${job.chainId})`
+          )
           return { ...job, balance }
         } catch (e) {
-          console.error(`balance summary failed chain=${job.chainId}`, e)
+          console.warn(
+            `balance summary degraded chain=${job.chainId} address=${job.address}: ${getErrorMessage(e)}`
+          )
           return { ...job, balance: {} as Record<string, string> }
         }
-      })
+      }
     )
 
     const geckoIds = new Set<string>()
@@ -153,9 +216,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const ids = Array.from(geckoIds)
     const cryptoPrice =
       ids.length > 0
-        ? await CRYPTOPRICE.getCryptoPriceByCoinGecko(
+        ? await CRYPTOPRICE.getCryptoPrice(
             ids.length > 1 ? ids.join(',') : ids[0],
-            currency
+            vs,
+            storeRow.price_source
           )
         : {}
 
@@ -170,10 +234,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const amountStr = String(rawAmount ?? '0')
         if (!BigIsPositive(amountStr)) continue
 
-        const priceData = cryptoPrice[COINGECKO_IDS[coin as COINS]] || {}
-        const price = String(priceData.usd ?? 0)
+        const fiat = CRYPTOPRICE.pickVsFields(cryptoPrice[COINGECKO_IDS[coin as COINS]], vs)
         const displayDecimals = resolveDisplayDecimals(chainIds, coin)
-        const fiatBalance = FormatCryptoAmount(BigMul(amountStr, price), 2)
+        const fiatBalance = FormatCryptoAmount(BigMul(amountStr, fiat.price), 2)
         const quantity = FormatCryptoAmount(amountStr, displayDecimals)
 
         totalBalance = BigAdd(totalBalance, fiatBalance)
@@ -184,8 +247,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           coin,
           amount: quantity,
           fiatBalance,
-          price: FormatCryptoAmount(price, 8),
-          twentyFourHChange: FormatCryptoAmount(priceData.usd_24h_change ?? 0, 2),
+          price: FormatCryptoAmount(fiat.price, 8),
+          twentyFourHChange: FormatCryptoAmount(fiat.change24h, 2),
           address: result.address,
         })
       }

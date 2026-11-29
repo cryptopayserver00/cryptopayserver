@@ -19,7 +19,6 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { FormatCryptoDisplay } from '@/utils/number'
-import { OmitMiddleString } from '@/utils/strings'
 import { cn } from '@/lib/utils'
 import {
   FindChainNamesByChains,
@@ -28,6 +27,8 @@ import {
 } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { SensitiveValue } from '@/components/Common/SensitiveValue'
+import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
 
 interface RowType {
   id: number
@@ -86,6 +87,8 @@ export default function TransactionDataGrid(props: GridType) {
       setSnackOpen: state.setSnackOpen,
     }))
   )
+
+  const { amount, text } = useHideSensitiveInfo()
 
   const onClickRow = (row: RowType) => {
     setSelectedValue(row)
@@ -273,7 +276,8 @@ export default function TransactionDataGrid(props: GridType) {
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold" title={`${row.amount} ${row.token}`}>
-                            {FormatCryptoDisplay(row.amount, { coin: row.token })} {row.token}
+                            {amount(FormatCryptoDisplay(row.amount, { coin: row.token }))}{' '}
+                            {row.token}
                           </p>
                           {row.transactionType && (
                             <Badge variant="outline" className="font-normal capitalize">
@@ -293,12 +297,12 @@ export default function TransactionDataGrid(props: GridType) {
                             className="inline-flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            {OmitMiddleString(row.hash, 10)}
+                            {text(row.hash, 10)}
                             <ExternalLink className="h-3 w-3 shrink-0" />
                           </Link>
                         ) : (
                           <span className="font-mono text-xs text-muted-foreground">
-                            {OmitMiddleString(row.hash, 10)}
+                            {text(row.hash, 10)}
                           </span>
                         )}
                       </div>
@@ -396,6 +400,7 @@ function ExplorerLink({ href, children }: { href: string; children: React.ReactN
 
 function TxDialog(props: TxDialogProps) {
   const { onClose, row, open, network } = props
+  const { amount, address, text } = useHideSensitiveInfo()
 
   if (!row) return null
 
@@ -412,28 +417,28 @@ function TxDialog(props: TxDialogProps) {
           <DetailRow label="Chain">{row.chainName}</DetailRow>
           <DetailRow label="Hash">
             <ExplorerLink href={GetBlockchainTxUrlByChainIds(isMainnet, row.chainId, row.hash)}>
-              {OmitMiddleString(row.hash, 10)}
+              {text(row.hash, 10)}
             </ExplorerLink>
           </DetailRow>
           <DetailRow label="Address">
             <ExplorerLink
               href={GetBlockchainAddressUrlByChainIds(isMainnet, row.chainId, row.address)}
             >
-              {OmitMiddleString(row.address, 10)}
+              {address(row.address, 10)}
             </ExplorerLink>
           </DetailRow>
           <DetailRow label="From Address">
             <ExplorerLink
               href={GetBlockchainAddressUrlByChainIds(isMainnet, row.chainId, row.fromAddress)}
             >
-              {OmitMiddleString(row.fromAddress, 10)}
+              {address(row.fromAddress, 10)}
             </ExplorerLink>
           </DetailRow>
           <DetailRow label="To Address">
             <ExplorerLink
               href={GetBlockchainAddressUrlByChainIds(isMainnet, row.chainId, row.toAddress)}
             >
-              {OmitMiddleString(row.toAddress, 10)}
+              {address(row.toAddress, 10)}
             </ExplorerLink>
           </DetailRow>
           <Separator className="my-2" />
@@ -443,7 +448,7 @@ function TxDialog(props: TxDialogProps) {
           <DetailRow label="Transaction Type">{row.transactionType}</DetailRow>
           <DetailRow label="Amount" bold>
             <span title={`${row.amount} ${row.token}`}>
-              {FormatCryptoDisplay(row.amount, { coin: row.token })} {row.token}
+              {amount(FormatCryptoDisplay(row.amount, { coin: row.token }))} {row.token}
             </span>
           </DetailRow>
           <Separator className="my-2" />

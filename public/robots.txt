@@ -1,7 +1,32 @@
 User-agent: *
 Allow: /
+Allow: /sitemap.xml
+Allow: /s/
 
+# Auth
 Disallow: /login
 Disallow: /register
+Disallow: /forgot-password
 
-Sitemap: https://cryptopayserver.online/sitemap.xml
+# Merchant dashboard & wallets
+Disallow: /dashboard
+Disallow: /account
+Disallow: /settings
+Disallow: /notifications
+Disallow: /stores/
+Disallow: /wallet/
+Disallow: /wallets/
+Disallow: /payments/
+Disallow: /plugins/
+Disallow: /freecoin
+
+# Private checkout links (shareable but should not be crawled)
+Disallow: /invoices/
+Disallow: /payment-requests/
+Disallow: /pull-payments/
+
+# API
+Disallow: /api/
+
+# Sitemap is served dynamically; crawlers resolve against the request host.
+Sitemap: /sitemap.xml

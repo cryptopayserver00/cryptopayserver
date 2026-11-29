@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import { SiteLogo } from '../Logo/SiteLogo'
+import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { StoreType } from '@/utils/types'
 import { syncWalletForStore } from '@/utils/sync-wallet-for-store'
@@ -221,19 +222,29 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
   }, [storeId, network])
 
   return (
-    <div className={`px-4 w-full ${className}`} {...rest}>
-      <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
-        <SiteLogo href="/dashboard" collapsed={collapsed} />
+    <div className={cn('w-full', collapsed ? 'px-2' : 'px-3', className)} {...rest}>
+      <div
+        className={cn(
+          'flex items-center gap-2',
+          collapsed ? 'justify-center' : 'justify-between'
+        )}
+      >
+        <SiteLogo
+          href="/dashboard"
+          collapsed={collapsed}
+          size="sm"
+          className={collapsed ? '' : 'min-w-0'}
+        />
 
         {!collapsed && stores.length > 0 && (
           <button
-            className="p-2 rounded-full hover:bg-gray-100 transition-colors relative flex items-center justify-center text-gray-600 focus:outline-none"
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 focus:outline-none"
             onClick={() => router.push('/notifications')}
             aria-label="Notifications"
           >
-            <Bell size={18} />
+            <Bell size={16} />
             {notificationCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+              <span className="absolute -right-0.5 -top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
                 {notificationCount}
               </span>
             )}

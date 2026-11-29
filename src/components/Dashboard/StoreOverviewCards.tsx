@@ -9,10 +9,12 @@ import {
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
 
 export type StoreDashboardData = {
   currency: string
   currencySymbol: string
+  priceSource?: string
   invoices: {
     processing: number
     settled: number
@@ -54,12 +56,24 @@ type Metric = {
 }
 
 export default function StoreOverviewCards({ data, loading }: Props) {
+  const { hideSensitiveInfo, amount } = useHideSensitiveInfo()
   const symbol = data?.currencySymbol ?? ''
+  const currencyCode = data?.currency ? `${data.currency} ` : ''
+  const settled7d = data
+    ? hideSensitiveInfo
+      ? amount(data.last7Days.settledAmount)
+      : `${currencyCode}${symbol}${data.last7Days.settledAmount}`
+    : '—'
+  const settled30d = data
+    ? hideSensitiveInfo
+      ? amount(data.last30Days.settledAmount)
+      : `${currencyCode}${symbol}${data.last30Days.settledAmount}`
+    : '—'
   const metrics: Metric[] = [
     {
       id: 'settled7d',
       label: 'Settled (7d)',
-      value: data ? `${symbol}${data.last7Days.settledAmount}` : '—',
+      value: settled7d,
       hint: data
         ? `${data.last7Days.settledCount} paid · ${data.last7Days.createdCount} created`
         : 'Loading…',
@@ -70,7 +84,7 @@ export default function StoreOverviewCards({ data, loading }: Props) {
     {
       id: 'settled30d',
       label: 'Settled (30d)',
-      value: data ? `${symbol}${data.last30Days.settledAmount}` : '—',
+      value: settled30d,
       hint: data
         ? `${data.last30Days.settledCount} paid · ${data.last30Days.createdCount} created`
         : 'Loading…',

@@ -9,6 +9,9 @@ export class Http {
   static create_user = this.baseApiPath + '/user/create_user'
   static login = this.baseApiPath + '/user/login'
   static verify_2fa = this.baseApiPath + '/user/verify_2fa'
+  static create_login_code = this.baseApiPath + '/user/create_login_code'
+  static login_code_status = this.baseApiPath + '/user/login_code_status'
+  static consume_login_code = this.baseApiPath + '/user/consume_login_code'
   static logout = this.baseApiPath + '/user/logout'
   static send_reset_email = this.baseApiPath + '/user/send_reset_email'
   static reset_password = this.baseApiPath + '/user/reset_password'
@@ -33,6 +36,7 @@ export class Http {
   // store
   static find_store = this.baseApiPath + '/store/find_store'
   static find_store_by_id = this.baseApiPath + '/store/find_store_by_id'
+  static find_public_store_by_id = this.baseApiPath + '/store/find_public_store_by_id'
   static create_store = this.baseApiPath + '/store/create_store'
   static update_store_by_id = this.baseApiPath + '/store/update_store_by_id'
   static archive_store_by_id = this.baseApiPath + '/store/archive_store_by_id'

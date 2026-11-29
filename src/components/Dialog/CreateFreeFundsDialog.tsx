@@ -51,9 +51,10 @@ export default function CreateFreeFundsDialog(props: DialogType) {
   const [isClaiming, setIsClaiming] = useState(false)
   const [loadingAddresses, setLoadingAddresses] = useState(false)
 
-  const { storeId } = useStorePresistStore(
+  const { storeId, storePriceSource } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
+      storePriceSource: state.storePriceSource,
     }))
   )
 
@@ -90,7 +91,11 @@ export default function CreateFreeFundsDialog(props: DialogType) {
 
     try {
       const rateResp: any = await axios.get(Http.find_crypto_price, {
-        params: { ids: geckoId, currency: 'usd' },
+        params: {
+          ids: geckoId,
+          currency: 'usd',
+          source: storePriceSource || undefined,
+        },
       })
       const usd = Number(rateResp?.data?.[geckoId]?.usd)
       if (rateResp?.result && usd > 0) {
@@ -101,7 +106,7 @@ export default function CreateFreeFundsDialog(props: DialogType) {
       console.warn('FreeCoin max price unavailable', e)
     }
     setMaxAmount(null)
-  }, [])
+  }, [storePriceSource])
 
   const loadAddresses = useCallback(
     async (chainId: number) => {

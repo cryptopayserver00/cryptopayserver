@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Plus, Search } from 'lucide-react'
 import dayjs from 'dayjs'
 import Link from 'next/link'
@@ -36,7 +36,7 @@ const Requests = () => {
 
   const [title, setTitle] = useState<string>('')
   const [amount, setAmount] = useState<number>(0)
-  const [currency, setCurrency] = useState<string>(CURRENCY[0])
+  const [currency, setCurrency] = useState<string>('')
   const [showAllowCustomAmount, setShowAllowCustomAmount] = useState<boolean>(false)
   const [expirationDateStr, setExpirationDateStr] = useState<string>(
     formatForDateTimeInput(dayjs().add(7, 'day'))
@@ -60,11 +60,17 @@ const Requests = () => {
     }))
   )
 
-  const { storeId } = useStorePresistStore(
+  const { storeId, storeCurrency } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
+      storeCurrency: state.storeCurrency,
     }))
   )
+
+  const defaultCurrency =
+    storeCurrency && (CURRENCY as readonly string[]).includes(storeCurrency)
+      ? storeCurrency
+      : CURRENCY[0]
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
     useShallow((state) => ({
@@ -74,10 +80,14 @@ const Requests = () => {
     }))
   )
 
+  useEffect(() => {
+    setCurrency((prev) => prev || defaultCurrency)
+  }, [defaultCurrency])
+
   const clearData = () => {
     setTitle('')
     setAmount(0)
-    setCurrency(CURRENCY[0])
+    setCurrency(defaultCurrency)
     setShowAllowCustomAmount(false)
     setExpirationDateStr(formatForDateTimeInput(dayjs().add(7, 'day')))
     setEmail('')

@@ -10,6 +10,10 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import path from 'path'
+import { isValidPriceResource } from '@/packages/constants/store'
+import { sanitizePublicWebsiteUrl } from '@/lib/security/safe-url'
+import { normalizeIntro } from '@/lib/store/public-store'
+import { normalizeStoreSlug } from '@/lib/store/store-slug'
 
 /**
  * Same-origin upload path only — no traversal, query, hash, or encoded dots.
@@ -70,7 +74,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     let updateData: { [key: string]: any } = {}
 
-    if (req.body.price_source) updateData.price_source = req.body.price_source
+    if (req.body.price_source) {
+      if (!isValidPriceResource(req.body.price_source)) {
+        return res.status(200).json({ message: 'Invalid priceSource', result: false, data: null })
+      }
+      updateData.price_source = req.body.price_source
+    }
     if (req.body.brand_color) updateData.brand_color = req.body.brand_color
     const allowedUploadOwners = [...new Set([session.userId, access.ownerUserId])]
 
@@ -97,6 +106,54 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       updateData.custom_css_url = cssUrl
     }
     if (req.body.currency) updateData.currency = req.body.currency
+
+    if (req.body.website !== undefined) {
+      const website = sanitizePublicWebsiteUrl(req.body.website)
+      if (req.body.website && !website) {
+        return res.status(200).json({
+          message: 'website must be an http(s) URL',
+          result: false,
+          data: null,
+        })
+      }
+      updateData.website = website
+    }
+
+    if (req.body.intro !== undefined) {
+      updateData.intro = normalizeIntro(req.body.intro)
+    }
+
+    if (req.body.slug !== undefined) {
+      const slug = normalizeStoreSlug(req.body.slug)
+      if (!slug) {
+        return res.status(200).json({
+          message:
+            'slug must be 3–48 chars: lowercase letters, numbers, hyphens (not only digits)',
+          result: false,
+          data: null,
+        })
+      }
+      const taken = await prisma.stores.findFirst({
+        where: {
+          slug,
+          NOT: { id: access.storeId },
+        },
+        select: { id: true },
+      })
+      if (taken) {
+        return res.status(200).json({
+          message: 'This store URL is already taken',
+          result: false,
+          data: null,
+        })
+      }
+      updateData.slug = slug
+    }
+
+    if (req.body.public_page !== undefined && req.body.public_page !== null && req.body.public_page !== '') {
+      updateData.public_page = Number(req.body.public_page) === 1 ? 1 : 2
+    }
+
     // Public unauthenticated invoice creation is not implemented — always keep disabled.
     if (req.body.allow_anyone_create_invoice !== undefined) {
       updateData.allow_anyone_create_invoice = 2

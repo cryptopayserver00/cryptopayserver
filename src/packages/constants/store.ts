@@ -100,7 +100,40 @@ export const CURRENCY_SYMBOLS: { [key: string]: string } = {
   XDR: 'XDR', // 特别提款权
 };
 
-export const PRICE_RESOURCE = ['CoinGecko', 'Kraken'];
+/** Store Preferred Price Source options (node: CoinGecko → Binance → CoinCap failover). */
+export const PRICE_RESOURCE = ['CoinGecko', 'Binance', 'CoinCap'] as const
+export type PriceResource = (typeof PRICE_RESOURCE)[number]
+
+/** Map UI / legacy labels to node `source` query values. */
+export function normalizePriceSource(source?: string | null): string {
+  const s = String(source || '')
+    .trim()
+    .toLowerCase()
+  switch (s) {
+    case 'coingecko':
+    case 'coin gecko':
+    case 'gecko':
+      return 'coingecko'
+    case 'binance':
+      return 'binance'
+    case 'coincap':
+    case 'coin cap':
+    case 'coin-cap':
+      return 'coincap'
+    case 'kraken':
+      // Legacy option; never wired — treat as CoinGecko.
+      return 'coingecko'
+    default:
+      return ''
+  }
+}
+
+export function isValidPriceResource(source?: string | null): boolean {
+  if (!source) return false
+  if ((PRICE_RESOURCE as readonly string[]).includes(source)) return true
+  // Accept legacy Kraken so existing stores can still load/save until user switches.
+  return source === 'Kraken'
+}
 
 export const PAID_STATUS = {
   PAID: 'PAID',

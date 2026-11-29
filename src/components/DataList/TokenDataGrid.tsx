@@ -11,9 +11,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { useSnackPresistStore } from '@/lib/store'
+import { useSnackPresistStore, useStorePresistStore } from '@/lib/store'
 import { COINGECKO_IDS, CURRENCY, CURRENCY_SYMBOLS } from '@/packages/constants'
 import { COINS } from '@/packages/constants/blockchain'
+import { CRYPTOPRICE } from '@/packages/web3/crypto_price'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
@@ -54,15 +55,25 @@ export default function TokenDataGrid(props: GridType) {
     }))
   )
 
+  const { storePriceSource, storeCurrency } = useStorePresistStore(
+    useShallow((state) => ({
+      storePriceSource: state.storePriceSource,
+      storeCurrency: state.storeCurrency,
+    }))
+  )
+
   const init = async () => {
     try {
       const ids = Object.values(COINS).map((item) => COINGECKO_IDS[item])
-      const unit = CURRENCY[0]
+      const unitRaw = String(storeCurrency || CURRENCY[0]).toUpperCase()
+      const unit = (CURRENCY as readonly string[]).includes(unitRaw) ? unitRaw : CURRENCY[0]
+      const vs = CRYPTOPRICE.resolveVsCurrency(unit)
 
       const response: any = await axios.get(Http.find_crypto_price, {
         params: {
           ids: ids.length > 1 ? ids.join(',') : ids[0],
-          currency: unit,
+          currency: vs,
+          source: storePriceSource || undefined,
         },
       })
 
@@ -70,24 +81,19 @@ export default function TokenDataGrid(props: GridType) {
         const rows: RowType[] = Object.values(COINS)
           .filter((item) => response.data[COINGECKO_IDS[item]])
           .map((item, index: number) => {
-            const data = response.data[COINGECKO_IDS[item]]
-
-            const price = data['usd']
-            const marketCap = data['usd_market_cap']
-            const twentyFourHVol = data['usd_24h_vol']
-            const twentyFourHChange = data['usd_24h_change']
-            const lastUpdatedAt = data['last_updated_at']
+            const fiat = CRYPTOPRICE.pickVsFields(response.data[COINGECKO_IDS[item]], vs)
+            const marketCapNum = Number(fiat.marketCap) || 0
 
             return {
               id: index + 1,
               coin: item,
-              price: `${CURRENCY_SYMBOLS[unit]}${price}`,
+              price: `${CURRENCY_SYMBOLS[unit] ?? ''}${fiat.price}`,
               unit: unit,
-              marketCap: marketCap,
-              marketCapStr: FormatNumberToEnglish(marketCap),
-              twentyFourHVol: FormatNumberToEnglish(twentyFourHVol),
-              twentyFourHChange: twentyFourHChange,
-              lastUpdatedAt: lastUpdatedAt,
+              marketCap: marketCapNum,
+              marketCapStr: FormatNumberToEnglish(marketCapNum),
+              twentyFourHVol: FormatNumberToEnglish(Number(fiat.vol24h) || 0),
+              twentyFourHChange: Number(fiat.change24h) || 0,
+              lastUpdatedAt: fiat.lastUpdatedAt,
             }
           })
 
@@ -104,7 +110,7 @@ export default function TokenDataGrid(props: GridType) {
 
   useEffect(() => {
     init()
-  }, [])
+  }, [storePriceSource, storeCurrency])
 
   const displayRows = source === 'dashboard' ? rows.slice(0, PAGE_SIZE) : rows
 

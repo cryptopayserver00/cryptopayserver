@@ -19,8 +19,9 @@ export async function resolvePayoutCryptoAmount(params: {
   amount: number | string
   chainId: number
   network: number
+  priceSource?: string | null
 }): Promise<PayoutPriceResult> {
-  const { crypto, currency, amount, chainId, network } = params
+  const { crypto, currency, amount, chainId, network, priceSource } = params
 
   if (!BigIsPositive(amount)) {
     return { ok: false, message: 'Invalid amount' }
@@ -34,7 +35,7 @@ export async function resolvePayoutCryptoAmount(params: {
   const vs = String(currency).toLowerCase()
   let market: any
   try {
-    market = await CRYPTOPRICE.getCryptoPriceByCoinGecko(geckoId, vs)
+    market = await CRYPTOPRICE.getCryptoPrice(geckoId, vs, priceSource)
   } catch {
     return { ok: false, message: 'Unable to fetch market rate' }
   }

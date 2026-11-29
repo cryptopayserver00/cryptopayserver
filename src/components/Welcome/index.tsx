@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { SiGithub } from '@icons-pack/react-simple-icons'
 import { Button } from '@/components/ui/button'
+import { SiteLogo } from '@/components/Logo/SiteLogo'
 import { cn } from '@/lib/utils'
 
 const display = Instrument_Serif({
@@ -192,13 +193,7 @@ export default function Welcome() {
     >
       <header className="relative z-20 border-b border-slate-900/5 bg-[#F7FAF9]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link
-            href="/"
-            className="text-lg font-semibold tracking-tight text-slate-900"
-            style={{ fontFamily: 'var(--font-cps-display), serif' }}
-          >
-            CryptoPayServer
-          </Link>
+          <SiteLogo href="/" wordmark="CryptoPayServer" size="md" displayWordmark />
           <nav className="hidden items-center gap-8 text-sm text-slate-600 md:flex">
             <a href="#capabilities" className="transition-colors hover:text-slate-900">
               Capabilities

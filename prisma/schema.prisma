@@ -323,12 +323,18 @@ model stores {
   id                                      Int      @id @default(autoincrement())
   user_id                                 Int
   name                                    String
+  /// Public vanity path for /s/{slug}. Unique across all stores.
+  slug                                    String   @unique @db.VarChar(64)
   currency                                String
   price_source                            String
   brand_color                             String
   logo_url                                String
   website                                 String
   custom_css_url                          String
+  /// Short public promo copy for /s/{slug} share pages (max ~500 chars enforced in API).
+  intro                                   String   @default("") @db.VarChar(500)
+  /// 1 = public share page indexed; 2 = unpublished (404 for visitors).
+  public_page                             Int      @default(1)
   allow_anyone_create_invoice             Int
   add_additional_fee_to_invoice           Int
   invoice_expires_if_not_paid_full_amount Int

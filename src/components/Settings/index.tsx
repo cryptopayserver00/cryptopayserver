@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/Common/PageHeader'
 import AccessToken from './AccessToken'
 import Checkout from './Checkout'
 import Emails from './Email'
@@ -11,18 +12,25 @@ import Rates from './Rates'
 import Roles from './Roles'
 import Users from './Users'
 import Webhooks from './Webhooks'
-
 import { SETTING_TAB_DATAS } from '@/packages/constants'
+import { useStorePresistStore } from '@/lib/store'
+import { useShallow } from 'zustand/react/shallow'
 
 const Settings = () => {
   const router = useRouter()
   const { tab } = router.query
+  const [value, setValue] = useState('0')
 
-  const [value, setValue] = useState<number>(0)
+  const { storeName } = useStorePresistStore(
+    useShallow((state) => ({
+      storeName: state.storeName,
+    }))
+  )
 
-  const handleTabChange = (valStr: string) => {
-    const newValue = Number(valStr)
-    const tabId = Object.values(SETTING_TAB_DATAS).find((item) => item.id === newValue)?.tabId
+  const handleTabChange = (newValue: string) => {
+    const tabId = Object.values(SETTING_TAB_DATAS).find(
+      (item) => item.id === Number(newValue)
+    )?.tabId
 
     router.replace({
       pathname: router.pathname,
@@ -32,39 +40,37 @@ const Settings = () => {
     setValue(newValue)
   }
 
-  const init = (currentTab: any) => {
-    const tabId = Object.values(SETTING_TAB_DATAS).find((item) => item.tabId === currentTab)?.id
-    setValue(tabId || 0)
-  }
-
   useEffect(() => {
-    if (tab) {
-      init(tab)
-    }
+    if (!tab) return
+    const tabId = Object.values(SETTING_TAB_DATAS).find((item) => item.tabId === tab)?.id
+    setValue(String(tabId ?? 0))
   }, [tab])
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <h2 className="text-2xl font-bold tracking-tight text-foreground mb-6">Store Settings</h2>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeader
+        title="Store settings"
+        description={
+          storeName
+            ? `Configure checkout, access, and integrations for ${storeName}.`
+            : 'Configure checkout, access, and integrations for the current store.'
+        }
+      />
 
-      <Tabs value={String(value)} onValueChange={handleTabChange} className="w-full space-y-6">
-        <div className="border-b border-border overflow-x-auto scrollbar-none">
-          <TabsList className="h-auto p-0 bg-transparent justify-start gap-2 border-b-0 rounded-none inline-flex min-w-full">
-            {SETTING_TAB_DATAS &&
-              SETTING_TAB_DATAS.length > 0 &&
-              SETTING_TAB_DATAS.map((item) => (
-                <TabsTrigger
-                  key={item.id}
-                  value={String(item.id)}
-                  className="px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none hover:text-foreground transition-colors whitespace-nowrap"
-                >
-                  {item.title}
-                </TabsTrigger>
-              ))}
-          </TabsList>
-        </div>
+      <Tabs value={value} onValueChange={handleTabChange} className="w-full">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-none border-b bg-transparent p-0">
+          {SETTING_TAB_DATAS.map((item) => (
+            <TabsTrigger
+              key={item.id}
+              value={String(item.id)}
+              className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-2.5 text-sm font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+            >
+              {item.title}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-        <div className="pt-2">
+        <div className="mt-6">
           <TabsContent value="0" className="mt-0 focus-visible:outline-none">
             <General />
           </TabsContent>

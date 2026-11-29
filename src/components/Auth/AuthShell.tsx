@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Instrument_Serif, DM_Sans } from 'next/font/google'
 import { SiGithub } from '@icons-pack/react-simple-icons'
+import { SiteLogo } from '@/components/Logo/SiteLogo'
 import { cn } from '@/lib/utils'
 
 const display = Instrument_Serif({
@@ -49,17 +50,7 @@ export function AuthShell({ title, subtitle, children, className }: AuthShellPro
       </div>
 
       <header className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between px-6 pt-8 sm:pt-12">
-        <Link href="/" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-800 text-sm font-bold text-white shadow-sm shadow-teal-900/20 transition-colors group-hover:bg-teal-700">
-            C
-          </span>
-          <span
-            className="text-xl tracking-tight text-slate-900"
-            style={{ fontFamily: 'var(--font-cps-display), serif' }}
-          >
-            CryptoPayServer
-          </span>
-        </Link>
+        <SiteLogo href="/" wordmark="CryptoPayServer" size="md" displayWordmark />
         <Link
           href="/"
           className="text-sm text-slate-500 transition-colors hover:text-slate-900"

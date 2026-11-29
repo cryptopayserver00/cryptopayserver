@@ -7,6 +7,7 @@ import { BLOCKCHAIN, BLOCKCHAINNAMES } from '@/packages/constants/blockchain'
 import axios from '@/utils/http/axios'
 import { Http } from '@/utils/http/http'
 import { FindChainIdsByChainNames, GetBlockchainAddressUrlByChainIds } from '@/utils/web3'
+import { ManagePageHeader } from '@/components/Wallets/Manage/ManagePageHeader'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -106,25 +107,25 @@ const ManagePrivateKey = () => {
   }
 
   return (
-    <div>
-      <div className="mx-auto max-w-screen-lg px-4">
-        <h2 className="text-lg font-semibold">Private Key</h2>
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <ManagePageHeader
+        title="Private keys"
+        description="Export chain private keys after verifying your account and wallet password."
+      />
 
-        <nav className="mt-4 rounded-lg border bg-card">
-          {blockchains &&
-            blockchains.length > 0 &&
-            blockchains.map((item, index) => (
-              <button
-                key={index}
-                onClick={() => onClickPrivateKeyItem(item)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
-              >
-                <Image src={item.icon} alt="image" width={40} height={40} className="h-10 w-10" />
-                <span className="flex-1 font-medium">{item.name}</span>
-                <ChevronRight className="h-5 w-5 text-muted-foreground" />
-              </button>
-            ))}
-        </nav>
+      <nav className="divide-y rounded-xl border bg-card">
+        {(blockchains ?? []).map((item) => (
+          <button
+            key={item.name}
+            onClick={() => void onClickPrivateKeyItem(item)}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50"
+          >
+            <Image src={item.icon} alt="" width={36} height={36} className="h-9 w-9" />
+            <span className="flex-1 font-medium">{item.name}</span>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </button>
+        ))}
+      </nav>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="max-w-lg max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden">
@@ -219,7 +220,6 @@ const ManagePrivateKey = () => {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
     </div>
   )
 }

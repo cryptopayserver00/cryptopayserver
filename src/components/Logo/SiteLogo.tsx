@@ -1,50 +1,88 @@
-import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+import { LogoMark } from '@/components/Logo/LogoMark'
 import { cn } from '@/lib/utils'
 
 type SiteLogoProps = {
   collapsed?: boolean
   className?: string
   href?: string
+  /** Compact sidebar label vs full product name. */
+  wordmark?: 'CryptoPay' | 'CryptoPayServer'
+  size?: 'sm' | 'md' | 'lg'
+  /** Use Instrument Serif / display weight when parent already loads it. */
+  displayWordmark?: boolean
 }
 
-export function SiteLogo({ collapsed = false, className, href }: SiteLogoProps) {
+const MARK_SIZE = {
+  sm: 28,
+  md: 32,
+  lg: 40,
+} as const
+
+export function SiteLogo({
+  collapsed = false,
+  className,
+  href = '/',
+  wordmark = 'CryptoPay',
+  size = 'md',
+  displayWordmark = false,
+}: SiteLogoProps) {
+  const markPx = MARK_SIZE[size]
+
   return (
-    <Button
-      variant="ghost"
+    <Link
+      href={href}
       className={cn(
-        'h-auto p-1.5 hover:bg-sky-50 rounded-xl transition-all duration-200',
+        'group inline-flex max-w-full items-center rounded-xl outline-none',
+        'focus-visible:ring-2 focus-visible:ring-teal-700/40 focus-visible:ring-offset-2',
+        collapsed ? 'justify-center gap-0' : 'gap-2.5',
         className
       )}
-      onClick={() => {
-        window.location.href = href || '/'
-      }}
+      aria-label="CryptoPayServer home"
     >
-      <div className={cn('flex items-center', collapsed ? 'gap-0' : 'gap-2')}>
-        <div
-          className="
-            w-9 h-9 rounded-lg flex items-center justify-center shrink-0
-            bg-gradient-to-br from-blue-600 to-sky-400
-            shadow-md shadow-sky-200
-            text-white text-xl font-bold
-            select-none
-          "
-        >
-          C
-        </div>
-
-        {!collapsed && (
-          <span
-            className="
-              font-extrabold text-lg tracking-wide
-              bg-gradient-to-r from-blue-600 to-sky-400
-              bg-clip-text text-transparent
-              select-none
-            "
-          >
-            CRYPTOPAY
-          </span>
+      <span
+        className={cn(
+          'relative inline-flex shrink-0 overflow-hidden rounded-[9px]',
+          'shadow-[0_1px_2px_rgb(15_23_42/0.08),0_4px_10px_-4px_rgb(15_118_110/0.35)]',
+          'transition-transform duration-200 group-hover:scale-[1.03]'
         )}
-      </div>
-    </Button>
+      >
+        <LogoMark size={markPx} />
+      </span>
+
+      {!collapsed ? (
+        <span className="min-w-0 leading-none">
+          {wordmark === 'CryptoPayServer' ? (
+            <span
+              className={cn(
+                'block truncate text-slate-900',
+                size === 'lg' ? 'text-xl' : size === 'sm' ? 'text-[15px]' : 'text-base',
+                displayWordmark ? 'tracking-tight' : 'font-semibold tracking-tight'
+              )}
+              style={
+                displayWordmark
+                  ? { fontFamily: 'var(--font-cps-display), ui-serif, Georgia, serif' }
+                  : undefined
+              }
+            >
+              CryptoPay
+              <span className={cn(displayWordmark ? 'text-slate-900' : 'font-semibold text-teal-800')}>
+                Server
+              </span>
+            </span>
+          ) : (
+            <span
+              className={cn(
+                'block truncate tracking-tight text-slate-900',
+                size === 'lg' ? 'text-xl font-semibold' : 'text-[15px] font-semibold'
+              )}
+            >
+              Crypto
+              <span className="text-teal-800">Pay</span>
+            </span>
+          )}
+        </span>
+      ) : null}
+    </Link>
   )
 }

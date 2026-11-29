@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowLeft, Copy, Check, Shield, ShieldOff, RefreshCw, Smartphone } from 'lucide-react'
+import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -208,25 +209,18 @@ const Authentication = () => {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="mx-auto max-w-2xl space-y-6">
       {page === 1 && (
         <>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Two-Factor Authentication</h1>
-            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              Two-Factor Authentication (2FA) is an additional measure to protect your account. In
-              addition to your password you will be asked for a second proof on login. This can be
-              provided by an app (such as Google or Microsoft Authenticator) or a security device
-              (like a Yubikey or your hardware wallet supporting FIDO2).
-            </p>
-          </div>
-
-          <Separator />
+          <SectionHeader
+            title="Two-factor authentication"
+            description="Add a second proof on login with an authenticator app or a FIDO2 security device."
+          />
 
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Smartphone className="h-5 w-5 text-muted-foreground" />
-              <h2 className="text-lg font-medium">App-based 2FA</h2>
+              <h3 className="text-base font-medium">App-based 2FA</h3>
             </div>
 
             {isSetup ? (
@@ -310,18 +304,16 @@ const Authentication = () => {
 
       {page === 2 && (
         <>
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Enable Authenticator App</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Follow the steps below to set up two-factor authentication
-              </p>
-            </div>
-            <Button variant="outline" onClick={() => setPage(1)} className="gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Button>
-          </div>
+          <SectionHeader
+            title="Enable authenticator app"
+            description="Follow the steps below to set up two-factor authentication."
+            actions={
+              <Button variant="outline" onClick={() => setPage(1)} className="gap-2">
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </Button>
+            }
+          />
 
           <Card>
             <CardContent className="pt-6 space-y-8">

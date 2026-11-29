@@ -15,6 +15,7 @@ export type PayoutApiData = {
   cryptoDecimals?: number
   chainId?: number
   network?: number
+  priceSource?: string | null
 }
 
 /**
@@ -62,7 +63,11 @@ export async function resolvePayoutSendAmount(
 
   try {
     const rate_response: any = await axios.get(Http.find_crypto_price, {
-      params: { ids, currency },
+      params: {
+        ids,
+        currency,
+        source: data.priceSource || undefined,
+      },
     })
     if (!rate_response.result) {
       return { ok: false, message: 'Could not resolve payout amount from market rate' }

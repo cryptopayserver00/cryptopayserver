@@ -77,6 +77,7 @@ export interface PaymentRequestType {
   storeWebsite: string
   storeBrandColor?: string
   storeCustomCssUrl?: string
+  priceSource?: string
   paymentRequestId: number
   network: number
   title: string
@@ -282,6 +283,8 @@ export interface PrivateKeyRowType {
   view: boolean
 }
 
+export type CoinScanStatus = 'scanned' | 'not_scanned' | 'unknown'
+
 export interface BlockchainCoinType {
   chainId: CHAINS
   icon: any
@@ -289,7 +292,8 @@ export interface BlockchainCoinType {
   isMainCoin: boolean
   address: string
   enabled: boolean
-  scan: boolean
+  /** Whether this address is registered with blockscan for invoice matching. */
+  scan: CoinScanStatus
 }
 
 export interface BlockchainType {

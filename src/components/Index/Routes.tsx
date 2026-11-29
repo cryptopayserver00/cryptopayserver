@@ -13,6 +13,7 @@ import Login from '@/components/Login'
 import Register from '@/components/Register'
 import ForgotPassword from '@/components/ForgotPassword'
 import CreateStore from '@/components/Stores/Create'
+import StorePublicPage from '@/components/Stores/PublicPage'
 import CreateWallet from '@/components/Wallet/Create'
 import WalletImport from '@/components/Wallet/Import'
 import GenerateWallet from '@/components/Wallet/Generate'
@@ -121,7 +122,7 @@ export const routes: RouteType[] = [
   {
     path: '/settings',
     name: 'Settings',
-    title: 'Settings',
+    title: 'Store Settings',
     component: <Settings />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -401,7 +402,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage',
     name: 'Manage',
-    title: 'Manage',
+    title: 'Wallet Management',
     component: <Manage />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -411,7 +412,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage/password',
     name: 'ManagePassword',
-    title: 'ManagePassword',
+    title: 'Payment Password',
     component: <ManagePassword />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -421,7 +422,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage/privatekey',
     name: 'ManagePrivateKey',
-    title: 'ManagePrivateKey',
+    title: 'Private Keys',
     component: <ManagePrivateKey />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -431,7 +432,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage/audit',
     name: 'ManageAudit',
-    title: 'ManageAudit',
+    title: 'Security Audit',
     component: <ManageAudit />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -441,7 +442,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage/wallet',
     name: 'ManageWallet',
-    title: 'ManageWallet',
+    title: 'Wallet & Coins',
     component: <ManageWallet />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -451,7 +452,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage/network',
     name: 'ManageNetwork',
-    title: 'ManageNetwork',
+    title: 'Networks',
     component: <ManageNetwork />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -461,7 +462,7 @@ export const routes: RouteType[] = [
   {
     path: '/wallets/manage/addressbook',
     name: 'ManageAddressBook',
-    title: 'ManageAddressBook',
+    title: 'Address Book',
     component: <ManageAddressBook />,
     enableSidebar: true,
     enableHomeHeader: true,
@@ -601,7 +602,7 @@ export const routes: RouteType[] = [
   {
     path: '/stores/create',
     name: 'CreateStore',
-    title: 'CreateStore',
+    title: 'Create Store',
     component: <CreateStore />,
     enableSidebar: false,
     enableHomeHeader: true,
@@ -689,9 +690,19 @@ export const routes: RouteType[] = [
     needLogin: true,
   },
   {
+    path: '/s/[slug]',
+    name: 'StorePublic',
+    title: 'Store',
+    component: <StorePublicPage />,
+    enableSidebar: false,
+    enableHomeHeader: false,
+    enableHomeFooter: false,
+    needLogin: false,
+  },
+  {
     path: '/invoices/[id]',
     name: 'InvoicesDetails',
-    title: 'InvoicesDetails',
+    title: 'Invoice',
     component: <InvoicesDetails />,
     enableSidebar: false,
     enableHomeHeader: true,
@@ -701,7 +712,7 @@ export const routes: RouteType[] = [
   {
     path: '/payment-requests/[id]',
     name: 'PaymentRequestsDetails',
-    title: 'PaymentRequestsDetails',
+    title: 'Payment request',
     component: <PaymentRequestsDetails />,
     enableSidebar: false,
     enableHomeHeader: true,
@@ -711,7 +722,7 @@ export const routes: RouteType[] = [
   {
     path: '/pull-payments/[id]',
     name: 'PullPaymentsDetails',
-    title: 'PullPaymentsDetails',
+    title: 'Pull payment',
     component: <PullPaymentsDetails />,
     enableSidebar: false,
     enableHomeHeader: true,

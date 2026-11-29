@@ -46,6 +46,7 @@ function resolveDisplayDecimals(chainIds: number, coin: string): number {
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
     await CorsMiddleware(req, res, CorsMethod)
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
 
     if (req.method !== HttpMethod.GET) {
       return res.status(405).json({ message: 'Method not allowed', result: false, data: null })
@@ -137,8 +138,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const isMainnet = network === 1
     const balance = await WEB3.getAssetBalance(isMainnet, chainId, address)
     const chainIds = WEB3.getChainIds(isMainnet, chainId)
-    const currency = CURRENCY['0']
-    const currencySymbol = CURRENCY_SYMBOLS[currency]
+
+    const storeRow = await prisma.stores.findFirst({
+      where: { id: storeId, status: 1 },
+      select: { currency: true, price_source: true },
+    })
+    const currencyRaw = String(storeRow?.currency || CURRENCY[0]).toUpperCase()
+    const currency = (CURRENCY as readonly string[]).includes(currencyRaw) ? currencyRaw : CURRENCY[0]
+    const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '$'
+    const vs = CRYPTOPRICE.resolveVsCurrency(currency)
 
     const coinMaps: Record<string, CoinMapItem> = {}
     const ids: string[] = []
@@ -164,32 +172,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const cryptoPrice =
       ids.length > 0
-        ? await CRYPTOPRICE.getCryptoPriceByCoinGecko(
+        ? await CRYPTOPRICE.getCryptoPrice(
             String(ids.length > 1 ? ids.join(',') : ids[0]),
-            String(currency)
+            vs,
+            storeRow?.price_source
           )
         : {}
 
     let totalBalance = '0'
 
     const coins: CoinType[] = Object.entries(coinMaps).map(([coin, info]) => {
-      const priceData = cryptoPrice[COINGECKO_IDS[coin as COINS]] || {}
-      const price = String(priceData.usd ?? 0)
+      const fiat = CRYPTOPRICE.pickVsFields(cryptoPrice[COINGECKO_IDS[coin as COINS]], vs)
       const displayDecimals = resolveDisplayDecimals(chainIds, coin)
-      const fiatBalance = FormatCryptoAmount(BigMul(info.number, price), 2)
+      const fiatBalance = FormatCryptoAmount(BigMul(info.number, fiat.price), 2)
       const quantity = FormatCryptoAmount(info.number, displayDecimals)
 
       totalBalance = BigAdd(totalBalance, fiatBalance)
 
       return {
         coin,
-        price: FormatCryptoAmount(price, 8),
+        price: FormatCryptoAmount(fiat.price, 8),
         unit: currency,
         number: quantity,
         balance: fiatBalance,
-        marketCap: String(priceData.usd_market_cap ?? 0),
-        twentyFourHVol: String(priceData.usd_24h_vol ?? 0),
-        twentyFourHChange: FormatCryptoAmount(priceData.usd_24h_change ?? 0, 2),
+        marketCap: fiat.marketCap,
+        twentyFourHVol: fiat.vol24h,
+        twentyFourHChange: FormatCryptoAmount(fiat.change24h, 2),
       }
     })
 

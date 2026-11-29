@@ -43,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const store = await prisma.stores.findFirst({
       where: { id: owned.storeId, user_id: owned.userId, status: 1 },
-      select: { currency: true, name: true },
+      select: { currency: true, name: true, price_source: true },
     })
     if (!store) {
       return res.status(200).json({ message: 'Cannot find store', result: false, data: null })
@@ -131,6 +131,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         storeName: store.name,
         currency,
         currencySymbol: CURRENCY_SYMBOLS[currency] ?? '',
+        priceSource: store.price_source,
         invoices: {
           processing: processingInvoices,
           settled: settledInvoices,

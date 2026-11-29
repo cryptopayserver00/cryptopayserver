@@ -49,11 +49,13 @@ const Dashboard = () => {
     }))
   )
 
-  const { storeId, storeName, isStore } = useStorePresistStore(
+  const { storeId, storeName, isStore, setStoreCurrency, setStorePriceSource } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
       storeName: state.storeName,
       isStore: state.isStore,
+      setStoreCurrency: state.setStoreCurrency,
+      setStorePriceSource: state.setStorePriceSource,
     }))
   )
 
@@ -119,6 +121,13 @@ const Dashboard = () => {
 
       if (response.result) {
         setOverview(response.data)
+        // Keep local store currency in sync with DB (avoids stale USD after Settings change).
+        if (response.data?.currency) {
+          setStoreCurrency(String(response.data.currency))
+        }
+        if (response.data?.priceSource) {
+          setStorePriceSource(String(response.data.priceSource))
+        }
       } else {
         setOverview(null)
       }

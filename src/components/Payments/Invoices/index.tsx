@@ -40,7 +40,7 @@ const PaymentInvoices = () => {
   const [openCreateInvoice, setOpenCreateInvoice] = useState<boolean>(false)
 
   const [amount, setAmount] = useState<number>(0)
-  const [currency, setCurrency] = useState<string>(CURRENCY[0])
+  const [currency, setCurrency] = useState<string>('')
   const [chainName, setChainName] = useState<CHAINNAMES>(CHAINNAMES.BITCOIN)
   const [cryptoList, setCryptoList] = useState<COIN[]>([])
   const [crypto, setCrypto] = useState<COINS>(COINS.BTC)
@@ -65,9 +65,11 @@ const PaymentInvoices = () => {
     }))
   )
 
-  const { storeId } = useStorePresistStore(
+  const { storeId, storePriceSource, storeCurrency } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
+      storePriceSource: state.storePriceSource,
+      storeCurrency: state.storeCurrency,
     }))
   )
 
@@ -90,6 +92,7 @@ const PaymentInvoices = () => {
         params: {
           ids: ids,
           currency: currency,
+          source: storePriceSource || undefined,
         },
       })
       if (response.result) {
@@ -125,6 +128,14 @@ const PaymentInvoices = () => {
   }
 
   useEffect(() => {
+    const next =
+      storeCurrency && (CURRENCY as readonly string[]).includes(storeCurrency)
+        ? storeCurrency
+        : CURRENCY[0]
+    setCurrency((prev) => prev || next)
+  }, [storeCurrency])
+
+  useEffect(() => {
     if (!chainName) return
 
     const coins = FindTokensByMainnetAndName(network === 'mainnet', chainName as CHAINNAMES)
@@ -135,7 +146,7 @@ const PaymentInvoices = () => {
     if (crypto && amount && currency && amount > 0) {
       updateRate()
     }
-  }, [crypto, amount, currency])
+  }, [crypto, amount, currency, storePriceSource])
 
   const checkAmount = (amount: number): boolean => {
     return amount > 0

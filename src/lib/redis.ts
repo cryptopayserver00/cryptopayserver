@@ -1,9 +1,17 @@
+type RedisPipeline = {
+  set(key: string, value: string, ...args: Array<string | number>): RedisPipeline
+  exec(): Promise<unknown>
+}
+
 type RedisClient = {
   incr(key: string): Promise<number>
   pexpire(key: string, ms: number): Promise<number>
   pttl(key: string): Promise<number>
   set(key: string, value: string, ...args: Array<string | number>): Promise<string | null>
   get(key: string): Promise<string | null>
+  getdel?(key: string): Promise<string | null>
+  del(...keys: string[]): Promise<number>
+  multi(): RedisPipeline
 }
 
 let redisClient: RedisClient | null | undefined

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/router'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 import { AuthShell } from '@/components/Auth/AuthShell'
@@ -21,13 +22,31 @@ import { syncWalletForStore } from '@/utils/sync-wallet-for-store'
 import { pickPreferredStore, rememberLastStore } from '@/utils/last-store'
 import { useShallow } from 'zustand/react/shallow'
 
+type LoginMode = 'password' | '2fa' | 'code'
+
+function normalizeLoginCodeInput(raw: string): string {
+  return String(raw || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 8)
+}
+
+function formatLoginCodeInput(raw: string): string {
+  const normalized = normalizeLoginCodeInput(raw)
+  if (normalized.length <= 4) return normalized
+  return `${normalized.slice(0, 4)}-${normalized.slice(4)}`
+}
+
 const Login = () => {
+  const router = useRouter()
   const [email, setEmail] = useState<string>('')
   const [password, setPassword] = useState<string>('')
   const [totpCode, setTotpCode] = useState<string>('')
-  const [requires2fa, setRequires2fa] = useState(false)
+  const [loginCode, setLoginCode] = useState<string>('')
+  const [mode, setMode] = useState<LoginMode>('password')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [autoCodeTried, setAutoCodeTried] = useState(false)
 
   useRedirectIfAuthenticated()
 
@@ -108,6 +127,51 @@ const Login = () => {
     }
   }
 
+  const consumeCode = async (codeRaw: string, opts?: { silentEmpty?: boolean }) => {
+    const normalized = normalizeLoginCodeInput(codeRaw)
+    if (normalized.length !== 8) {
+      if (!opts?.silentEmpty) showSnack('error', 'Enter a valid 8-character login code')
+      return false
+    }
+
+    try {
+      setLoading(true)
+      const response: any = await axios.post(Http.consume_login_code, {
+        code: normalized,
+      })
+
+      if (response.result) {
+        await finishLogin(response.data)
+        return true
+      }
+
+      showSnack('error', response.message || 'Invalid or expired login code')
+      return false
+    } catch (e) {
+      showSnack('error', getApiErrorMessage(e))
+      console.error(e)
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!router.isReady || autoCodeTried) return
+    const q = router.query.code
+    const fromQuery = Array.isArray(q) ? q[0] : q
+    if (!fromQuery) {
+      setAutoCodeTried(true)
+      return
+    }
+
+    setAutoCodeTried(true)
+    setMode('code')
+    setLoginCode(formatLoginCodeInput(String(fromQuery)))
+    void consumeCode(String(fromQuery))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query.code, autoCodeTried])
+
   const onLogin = async () => {
     if (!email || email === '' || !IsValidEmail(email)) {
       showSnack('error', 'Please enter a valid email')
@@ -128,7 +192,7 @@ const Login = () => {
       })
 
       if (response.data?.requires2fa) {
-        setRequires2fa(true)
+        setMode('2fa')
         showSnack('success', 'Enter your authenticator code')
         return
       }
@@ -171,16 +235,19 @@ const Login = () => {
     }
   }
 
+  const title =
+    mode === '2fa' ? 'Two-factor check' : mode === 'code' ? 'Sign in with code' : 'Sign in'
+
+  const subtitle =
+    mode === '2fa'
+      ? 'Enter the 6-digit code from your authenticator app to finish signing in.'
+      : mode === 'code'
+        ? 'Enter the login code shown on your already signed-in device.'
+        : 'Open your merchant dashboard — invoices, wallets, and payouts stay on your infrastructure.'
+
   return (
-    <AuthShell
-      title={requires2fa ? 'Two-factor check' : 'Sign in'}
-      subtitle={
-        requires2fa
-          ? 'Enter the 6-digit code from your authenticator app to finish signing in.'
-          : 'Open your merchant dashboard — invoices, wallets, and payouts stay on your infrastructure.'
-      }
-    >
-      {!requires2fa ? (
+    <AuthShell title={title} subtitle={subtitle}>
+      {mode === 'password' ? (
         <div className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
@@ -238,6 +305,16 @@ const Login = () => {
             Sign in
           </Button>
 
+          <Button
+            className="h-11 w-full"
+            size="lg"
+            variant="ghost"
+            onClick={() => setMode('code')}
+            disabled={loading}
+          >
+            Use a login code instead
+          </Button>
+
           {process.env.NEXT_PUBLIC_DISABLE_PUBLIC_REGISTRATION !== 'true' && (
             <p className="text-center text-sm text-slate-500">
               New here?{' '}
@@ -247,7 +324,9 @@ const Login = () => {
             </p>
           )}
         </div>
-      ) : (
+      ) : null}
+
+      {mode === '2fa' ? (
         <div className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="totp">Authenticator code</Label>
@@ -280,14 +359,55 @@ const Login = () => {
             size="lg"
             variant="ghost"
             onClick={() => {
-              setRequires2fa(false)
+              setMode('password')
               setTotpCode('')
             }}
           >
             Back to sign in
           </Button>
         </div>
-      )}
+      ) : null}
+
+      {mode === 'code' ? (
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="login-code">Login code</Label>
+            <Input
+              id="login-code"
+              autoComplete="one-time-code"
+              value={loginCode}
+              onChange={(e) => setLoginCode(formatLoginCodeInput(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void consumeCode(loginCode)
+              }}
+              placeholder="ABCD-EFGH"
+              className="h-11 border-slate-200 bg-white text-center font-mono text-lg tracking-[0.25em]"
+            />
+          </div>
+
+          <Button
+            className="h-11 w-full bg-teal-800 text-white hover:bg-teal-700"
+            size="lg"
+            onClick={() => void consumeCode(loginCode)}
+            disabled={loading || normalizeLoginCodeInput(loginCode).length !== 8}
+          >
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Sign in with code
+          </Button>
+
+          <Button
+            className="h-11 w-full"
+            size="lg"
+            variant="ghost"
+            onClick={() => {
+              setMode('password')
+              setLoginCode('')
+            }}
+          >
+            Back to password sign in
+          </Button>
+        </div>
+      ) : null}
     </AuthShell>
   )
 }

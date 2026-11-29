@@ -82,6 +82,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid chain address', result: false, data: null })
     }
 
+    const pullPreview = await prisma.pull_payments.findFirst({
+      where: { pull_payment_id: externalPaymentId, status: 1 },
+      select: { store_id: true },
+    })
+    const storePrice = pullPreview
+      ? await prisma.stores.findFirst({
+          where: { id: pullPreview.store_id, status: 1 },
+          select: { price_source: true },
+        })
+      : null
+
     // Lock crypto_amount at create time (token decimals) — Send page must not re-derive from float/rate noise.
     const priced = await resolvePayoutCryptoAmount({
       crypto,
@@ -89,6 +100,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       amount: amountStr,
       chainId,
       network,
+      priceSource: storePrice?.price_source,
     })
     if (!priced.ok) {
       return res.status(200).json({ message: priced.message, result: false, data: null })

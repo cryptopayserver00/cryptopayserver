@@ -53,55 +53,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       },
     })
 
-    // balance
-    let coinBalances: any[] = []
+    // Address rows used by the manage UI (one entry per chain / EVM sibling).
+    const coinBalances: { address: string; chainId: number }[] = []
 
-    if (Array.isArray(addresses) && addresses.length > 0) {
-      addresses.map(async (item: any) => {
-        if (item.chain_id === CHAINS.ETHEREUM) {
-          coinBalances.push(
-            ...[
-              {
-                address: item.address,
-                chainId: CHAINS.ETHEREUM,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.BSC,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.ARBITRUM,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.AVALANCHE,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.ARBITRUMNOVA,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.POLYGON,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.BASE,
-              },
-              {
-                address: item.address,
-                chainId: CHAINS.OPTIMISM,
-              },
-            ]
-          )
-        } else {
+    for (const item of addresses) {
+      if (item.chain_id === CHAINS.ETHEREUM) {
+        for (const chainId of ETHEREUM_CATEGORY_CHAINS) {
           coinBalances.push({
             address: item.address,
-            chainId: item.chain_id,
+            chainId,
           })
         }
-      })
+      } else {
+        coinBalances.push({
+          address: item.address,
+          chainId: item.chain_id,
+        })
+      }
     }
 
     // scan

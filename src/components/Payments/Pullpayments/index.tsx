@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,7 +29,7 @@ const Pullpayments = () => {
 
   const [name, setName] = useState<string>('')
   const [amount, setAmount] = useState<number>(0)
-  const [currency, setCurrency] = useState<string>(CURRENCY[0])
+  const [currency, setCurrency] = useState<string>('')
   const [showAutoApproveClaim, setShowAutoApproveClaim] = useState<boolean>(true)
   const [description, setDescription] = useState<string>('')
   const [showNameAlert, setShowNameAlert] = useState<boolean>(false)
@@ -42,11 +42,17 @@ const Pullpayments = () => {
     }))
   )
 
-  const { storeId } = useStorePresistStore(
+  const { storeId, storeCurrency } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
+      storeCurrency: state.storeCurrency,
     }))
   )
+
+  const defaultCurrency =
+    storeCurrency && (CURRENCY as readonly string[]).includes(storeCurrency)
+      ? storeCurrency
+      : CURRENCY[0]
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
     useShallow((state) => ({
@@ -64,10 +70,14 @@ const Pullpayments = () => {
     { key: 'future', label: PULL_PAYMENT_STATUS.Future, status: PULL_PAYMENT_STATUS.Future },
   ]
 
+  useEffect(() => {
+    setCurrency((prev) => prev || defaultCurrency)
+  }, [defaultCurrency])
+
   const clearData = () => {
     setName('')
     setAmount(0)
-    setCurrency(CURRENCY[0])
+    setCurrency(defaultCurrency)
     setShowAutoApproveClaim(false)
     setDescription('')
     setShowNameAlert(false)

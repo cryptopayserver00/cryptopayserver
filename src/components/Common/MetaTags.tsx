@@ -2,14 +2,15 @@ import { FC } from 'react'
 import Head from 'next/head'
 import { APP_DESCRIPTION, APP_NAME } from '@/packages/constants'
 import { useRouter } from 'next/router'
+import { getSiteOrigin, toAbsoluteUrl } from '@/utils/seo'
 
-const DEFAULT_OG_IMAGE = `/og-default.jpg` // 1200x630
+const DEFAULT_OG_IMAGE = `/og-default.jpg`
 
 type Props = {
   title?: string
   description?: string
   image?: string
-  type?: 'website' | 'invoice' | 'order'
+  type?: 'website' | 'article' | 'product'
   noIndex?: boolean
   canonicalPath?: string
 }
@@ -23,21 +24,17 @@ const MetaTags: FC<Props> = ({
   canonicalPath,
 }) => {
   const router = useRouter()
+  const origin = getSiteOrigin()
 
-  const metaTitle = title ? `${title} | ${APP_NAME}` : APP_NAME
+  const metaTitle = title ? (title.includes(APP_NAME) ? title : `${title} | ${APP_NAME}`) : APP_NAME
   const metaDescription = description || APP_DESCRIPTION
-  const metaImage = image
-    ? image.startsWith('http')
-      ? image
-      : `${image.startsWith('/') ? '' : '/'}${image}`
-    : DEFAULT_OG_IMAGE
+  const metaImage = toAbsoluteUrl(image || DEFAULT_OG_IMAGE, origin)
 
   const path = canonicalPath ?? router.asPath.split('?')[0]
-  const canonicalUrl = `${path === '/' ? '' : path}`
+  const canonicalUrl = toAbsoluteUrl(path === '/' ? '/' : path, origin)
 
   return (
     <Head>
-      {/* Primary */}
       <title>{metaTitle}</title>
       <meta name="description" content={metaDescription} />
       <meta name="robots" content={noIndex ? 'noindex, nofollow' : 'index, follow'} />
@@ -47,7 +44,6 @@ const MetaTags: FC<Props> = ({
       />
       <link rel="canonical" href={canonicalUrl} />
 
-      {/* Open Graph */}
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content={APP_NAME} />
       <meta property="og:title" content={metaTitle} />
@@ -58,15 +54,12 @@ const MetaTags: FC<Props> = ({
       <meta property="og:image:height" content="630" />
       <meta property="og:locale" content="en_US" />
 
-      {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={metaTitle} />
       <meta name="twitter:description" content={metaDescription} />
       <meta name="twitter:image" content={metaImage} />
 
-      {/* Optional brand */}
       <meta name="application-name" content={APP_NAME} />
-      {/* <meta name="theme-color" content="#f8f9fa" /> */}
     </Head>
   )
 }

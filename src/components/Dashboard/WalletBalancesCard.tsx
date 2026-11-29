@@ -24,7 +24,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { COINS } from '@/packages/constants/blockchain'
-import { OmitMiddleString } from '@/utils/strings'
+import { SensitiveValue } from '@/components/Common/SensitiveValue'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -56,9 +56,11 @@ export default function WalletBalancesCard() {
     }))
   )
 
-  const { storeId } = useStorePresistStore(
+  const { storeId, storeCurrency, storePriceSource } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
+      storeCurrency: state.storeCurrency,
+      storePriceSource: state.storePriceSource,
     }))
   )
 
@@ -89,6 +91,8 @@ export default function WalletBalancesCard() {
           wallet_id: walletId,
           store_id: storeId,
           network: network === 'mainnet' ? 1 : 2,
+          // Bust browser/Next soft-cache after currency / price-source changes.
+          _ts: Date.now(),
         },
       })
 
@@ -113,10 +117,11 @@ export default function WalletBalancesCard() {
 
   useEffect(() => {
     void load()
-  }, [walletId, storeId, network])
+  }, [walletId, storeId, network, storeCurrency, storePriceSource])
 
   const rows = data?.rows ?? []
   const symbol = data?.currencySymbol ?? '$'
+  const currencyCode = data?.currency || ''
 
   return (
     <Card>
@@ -127,8 +132,8 @@ export default function WalletBalancesCard() {
             On-chain balances for this store&apos;s payment addresses
             {data ? (
               <span className="ml-1 font-medium text-foreground">
-                · {symbol}
-                {data.totalBalance} total
+                · {currencyCode ? `${currencyCode} ` : ''}
+                <SensitiveValue kind="amount" value={data.totalBalance} prefix={symbol} /> total
               </span>
             ) : null}
           </CardDescription>
@@ -207,11 +212,10 @@ export default function WalletBalancesCard() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{row.chainName}</TableCell>
                       <TableCell className="text-right font-mono text-xs tabular-nums">
-                        {row.amount}
+                        <SensitiveValue kind="amount" value={row.amount} />
                       </TableCell>
                       <TableCell className="text-right font-medium tabular-nums">
-                        {symbol}
-                        {row.fiatBalance}
+                        <SensitiveValue kind="amount" value={row.fiatBalance} prefix={symbol} />
                       </TableCell>
                       <TableCell className="text-right">
                         <span
@@ -226,7 +230,7 @@ export default function WalletBalancesCard() {
                         </span>
                       </TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">
-                        {OmitMiddleString(row.address, 6)}
+                        <SensitiveValue kind="address" value={row.address} visibleChars={6} />
                       </TableCell>
                     </TableRow>
                   )

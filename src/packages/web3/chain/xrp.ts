@@ -39,6 +39,16 @@ export class XRP {
     return new Client(url);
   }
 
+  static isAccountNotFoundError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message : String(error || '');
+    const data = (error as any)?.data;
+    return (
+      String(data?.error || '').toLowerCase() === 'actnotfound' ||
+      String(data?.error_message || '').toLowerCase() === 'account not found.' ||
+      message.toLowerCase().includes('account not found')
+    );
+  }
+
   static createAccountBySeed(isMainnet: boolean, seed: Buffer, mnemonic: string): ChainAccountType {
     try {
       const wallet = Wallet.fromMnemonic(mnemonic);
@@ -209,7 +219,9 @@ export class XRP {
       }
       return items;
     } catch (e) {
-      console.error(e);
+      if (!this.isAccountNotFoundError(e)) {
+        console.error(e);
+      }
       return {
         XRP: '0',
       } as AssetBalance;
@@ -234,7 +246,9 @@ export class XRP {
       const drops = String(info.result.account_data?.Balance ?? '0');
       return toXRP ? DropsToXrpStr(drops) : drops;
     } catch (e) {
-      console.error(e);
+      if (!this.isAccountNotFoundError(e)) {
+        console.error(e);
+      }
       return '0';
     } finally {
       await client.disconnect();
@@ -255,8 +269,10 @@ export class XRP {
 
       return balances.result.lines;
     } catch (e) {
-      console.error(e);
-      return null;
+      if (!this.isAccountNotFoundError(e)) {
+        console.error(e);
+      }
+      return [];
       // throw new Error('can not get the trust line of xrp');
     } finally {
       await client.disconnect();
@@ -490,6 +506,11 @@ export class XRP {
 
       throw new Error('can not send the transaction of xrp');
     } catch (e) {
+      if (this.isAccountNotFoundError(e)) {
+        throw new Error(
+          `Destination XRP account is not activated. Send some XRP to ${request.to} first, then add the ${token.symbol} TrustLine.`
+        );
+      }
       console.error(e);
       const detail = e instanceof Error ? e.message : String(e)
       throw new Error(detail.startsWith('can not') ? detail : `can not send the transactions of xrp: ${detail}`);

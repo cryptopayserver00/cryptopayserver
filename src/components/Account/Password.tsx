@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Lock, KeyRound } from 'lucide-react'
+import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -87,13 +88,11 @@ const Password = () => {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Change your password</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Ensure your account is using a strong and unique password
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <SectionHeader
+        title="Password"
+        description="Ensure your account is using a strong and unique password."
+      />
 
       <Card>
         <CardHeader>

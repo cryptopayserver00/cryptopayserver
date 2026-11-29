@@ -25,11 +25,11 @@ import { CHAINS } from '@/packages/constants/blockchain'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
-import { OmitMiddleString } from '@/utils/strings'
 import { BigIsPositive } from '@/utils/number'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { SensitiveValue } from '@/components/Common/SensitiveValue'
 
 interface RowType {
   id: number
@@ -375,14 +375,16 @@ export default function PayoutDataGrid(props: GridType) {
                   <TableCell className="font-medium">{row.id}</TableCell>
                   <TableCell>{row.chainName}</TableCell>
                   <TableCell>{row.crypto}</TableCell>
-                  <TableCell>{row.refunded}</TableCell>
+                  <TableCell>
+                    <SensitiveValue kind="amount" value={row.refunded} />
+                  </TableCell>
                   <TableCell className="font-mono text-xs">
-                    {OmitMiddleString(row.address, 10)}
+                    <SensitiveValue kind="address" value={row.address} visibleChars={10} />
                   </TableCell>
                   <TableCell>{row.sourceType}</TableCell>
                   <TableCell>{row.externalPaymentId}</TableCell>
                   <TableCell className="font-mono text-xs">
-                    {OmitMiddleString(row.transaction, 10)}
+                    <SensitiveValue kind="text" value={row.transaction} visibleChars={10} />
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                     {row.createdDate}

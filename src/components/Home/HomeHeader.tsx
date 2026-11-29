@@ -32,7 +32,7 @@ const HomeHeader = ({ showMenuButton = false, onMenuClick }: HomeHeaderProps) =>
         )}
 
         <div className="min-w-0">
-          <SiteLogo href="/dashboard" className="!p-1" />
+          <SiteLogo href="/dashboard" size="sm" />
         </div>
 
         {storeName ? (

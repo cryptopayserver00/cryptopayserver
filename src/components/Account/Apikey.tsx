@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -130,21 +131,19 @@ const ApiKey = () => {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="mx-auto max-w-4xl space-y-6">
       {page === 1 && (
         <>
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight">API Keys</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Manage programmatic access to your instance
-              </p>
-            </div>
-            <Button onClick={() => setPage(2)} className="gap-2">
-              <Plus className="h-4 w-4" />
-              Generate Key
-            </Button>
-          </div>
+          <SectionHeader
+            title="API keys"
+            description="Manage programmatic access to your instance."
+            actions={
+              <Button onClick={() => setPage(2)} className="gap-2">
+                <Plus className="h-4 w-4" />
+                Generate key
+              </Button>
+            }
+          />
 
           {createdApiKey ? (
             <Card className="border-amber-200 bg-amber-50">
@@ -228,7 +227,7 @@ const ApiKey = () => {
         <>
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Generate API Key</h1>
+              <h2 className="text-lg font-semibold tracking-tight">Generate API key</h2>
               <p className="text-sm text-muted-foreground mt-1">
                 Create a new key to access CryptoPay through its API
               </p>
