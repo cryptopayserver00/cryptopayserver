@@ -172,8 +172,8 @@ const NavItem: React.FC<NavItemProps> = ({ href, icon, label, active, collapsed,
     className={cn(
       'flex items-center gap-3 px-3 py-2 text-xs transition-colors rounded-md',
       active
-        ? 'bg-blue-50 text-[#0098e5] font-semibold'
-        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
+        ? 'bg-sky-50 text-[#0098e5] font-semibold dark:bg-sky-950/50 dark:text-sky-300'
+        : 'text-foreground/80 hover:bg-muted hover:text-foreground',
       collapsed && 'justify-center px-2'
     )}
     title={collapsed ? label : undefined}
@@ -275,7 +275,7 @@ const HomeSidebar = ({
               <div className="pt-6 pb-2 px-3">
                 <p
                   className={cn(
-                    'text-[10px] font-semibold text-gray-400 uppercase tracking-wider',
+                    'text-[10px] font-semibold text-muted-foreground uppercase tracking-wider',
                     iconOnly ? 'hidden' : 'block'
                   )}
                 >
@@ -311,8 +311,9 @@ const HomeSidebar = ({
                   type="button"
                   onClick={() => setChainsOpen(!chainsOpen)}
                   className={cn(
-                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-gray-700 hover:bg-gray-100',
-                    isChainWalletPath(router.pathname) && 'text-[#0098e5] font-semibold',
+                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-foreground/80 hover:bg-muted',
+                    isChainWalletPath(router.pathname) &&
+                      'text-[#0098e5] font-semibold dark:text-sky-300',
                     iconOnly && 'justify-center'
                   )}
                   title={iconOnly ? 'Networks' : undefined}
@@ -360,7 +361,7 @@ const HomeSidebar = ({
               <div className="pt-6 pb-2 px-3">
                 <p
                   className={cn(
-                    'text-[10px] font-semibold text-gray-400 uppercase tracking-wider',
+                    'text-[10px] font-semibold text-muted-foreground uppercase tracking-wider',
                     iconOnly ? 'hidden' : 'block'
                   )}
                 >
@@ -373,8 +374,9 @@ const HomeSidebar = ({
                   type="button"
                   onClick={() => setPaymentsOpen(!paymentsOpen)}
                   className={cn(
-                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-gray-700 hover:bg-gray-100',
-                    router.pathname.includes('/payments') && 'text-[#0098e5] font-semibold',
+                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-foreground/80 hover:bg-muted',
+                    router.pathname.includes('/payments') &&
+                      'text-[#0098e5] font-semibold dark:text-sky-300',
                     iconOnly && 'justify-center'
                   )}
                 >
@@ -450,7 +452,7 @@ const HomeSidebar = ({
               <div className="pt-6 pb-2 px-3">
                 <p
                   className={cn(
-                    'text-[10px] font-semibold text-gray-400 uppercase tracking-wider',
+                    'text-[10px] font-semibold text-muted-foreground uppercase tracking-wider',
                     iconOnly ? 'hidden' : 'block'
                   )}
                 >
@@ -463,8 +465,9 @@ const HomeSidebar = ({
                   type="button"
                   onClick={() => setPluginsOpen(!pluginsOpen)}
                   className={cn(
-                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-gray-700 hover:bg-gray-100',
-                    router.pathname.includes('/plugins') && 'text-[#0098e5] font-semibold',
+                    'w-full flex items-center justify-between px-3 py-2 text-xs transition-colors rounded-md text-foreground/80 hover:bg-muted',
+                    router.pathname.includes('/plugins') &&
+                      'text-[#0098e5] font-semibold dark:text-sky-300',
                     iconOnly && 'justify-center'
                   )}
                 >
@@ -529,7 +532,7 @@ const HomeSidebar = ({
             <button
               type="button"
               onClick={() => onCollapsedChange(!collapsed)}
-              className="flex items-center gap-2 w-full px-3 py-2 rounded-md text-xs text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-colors"
+              className="flex items-center gap-2 w-full px-3 py-2 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {iconOnly ? (
@@ -554,7 +557,7 @@ const HomeSidebar = ({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'hidden lg:block fixed top-0 left-0 h-full bg-white border-r border-gray-200 z-40 transition-all duration-300',
+          'hidden lg:block fixed top-0 left-0 h-full bg-sidebar text-sidebar-foreground border-r border-sidebar-border z-40 transition-all duration-300',
           collapsed ? 'w-[80px]' : 'w-[250px]'
         )}
       >
@@ -574,7 +577,7 @@ const HomeSidebar = ({
       {/* Mobile drawer */}
       <aside
         className={cn(
-          'fixed top-0 left-0 z-50 h-full w-[min(100%,16rem)] bg-white border-r border-gray-200 shadow-xl transition-transform duration-200 lg:hidden',
+          'fixed top-0 left-0 z-50 h-full w-[min(100%,16rem)] bg-sidebar text-sidebar-foreground border-r border-sidebar-border shadow-xl transition-transform duration-200 lg:hidden',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-hidden={!mobileOpen}
@@ -583,7 +586,7 @@ const HomeSidebar = ({
           <button
             type="button"
             aria-label="Close menu"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
             onClick={closeMobile}
           >
             <X className="h-5 w-5" />

@@ -147,12 +147,17 @@ const SolanaSend = () => {
     }
   }
 
-  const getAddressBook = async (network: string) => {
+  const getAddressBook = async (storeIdValue: number, networkValue: string) => {
+    if (!storeIdValue) {
+      setAddressBookrows([])
+      return
+    }
     try {
       const response: any = await axios.get(Http.find_address_book, {
         params: {
+          store_id: storeIdValue,
           chain_id: CHAINS.SOLANA,
-          network: network === 'mainnet' ? 1 : 2,
+          network: networkValue === 'mainnet' ? 1 : 2,
         },
       })
       if (response.result) {
@@ -165,9 +170,12 @@ const SolanaSend = () => {
         }))
 
         setAddressBookrows(rows)
+      } else {
+        setAddressBookrows([])
       }
     } catch (e) {
       console.error(e)
+      setAddressBookrows([])
     }
   }
 
@@ -337,8 +345,8 @@ const SolanaSend = () => {
   }, [network])
 
   useEffect(() => {
-    getAddressBook(network)
-  }, [network])
+    getAddressBook(storeId, network)
+  }, [storeId, network])
 
   return (
     <div className="mb-16 flex flex-col items-center">

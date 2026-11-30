@@ -103,16 +103,16 @@ export class BITCOINCASH {
   }
 
   static async checkAddress(isMainnet: boolean, address: string): Promise<boolean> {
+    const trimmed = String(address ?? '').trim()
+    if (!trimmed) return false
     try {
       if (isMainnet) {
-        await Wallet.watchOnly(address)
+        await Wallet.watchOnly(trimmed)
       } else {
-        await TestNetWallet.watchOnly(address)
+        await TestNetWallet.watchOnly(trimmed)
       }
-
       return true
-    } catch (e) {
-      console.error(e)
+    } catch {
       return false
     }
   }

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import HomeHeader from '../Home/HomeHeader'
 import HomeFooter from '../Home/HomeFooter'
+import { ThemeToggle } from '@/components/Common/ThemeToggle'
 import { RouteType } from '@/utils/types'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
@@ -126,7 +127,7 @@ const Index = () => {
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {!skipShellMeta && (
         <MetaTags title={currentRoute?.title} noIndex={shouldNoIndexRoute(currentRoute)} />
       )}
@@ -152,16 +153,16 @@ const Index = () => {
             )}
 
             {isLogin && network === 'testnet' ? (
-              <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 sm:px-4 lg:px-6">
+              <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100 sm:px-4 lg:px-6">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <FlaskConical className="h-4 w-4 shrink-0" />
                   <span className="font-medium">Testnet mode</span>
-                  <span className="text-amber-800/80">
+                  <span className="text-amber-800/80 dark:text-amber-200/80">
                     Coins here have no real value.
                   </span>
                   <Link
                     href="/freecoin"
-                    className="font-medium underline underline-offset-2 hover:text-amber-950"
+                    className="font-medium underline underline-offset-2 hover:text-amber-950 dark:hover:text-amber-50"
                   >
                     Get free coins
                   </Link>
@@ -190,9 +191,11 @@ const Index = () => {
         </div>
       )}
 
+      {!currentRoute?.enableSidebar ? <ThemeToggle variant="fab" /> : null}
+
       {showProgress ? (
         <div className="fixed inset-0 z-[998] flex items-center justify-center bg-background/70 backdrop-blur-[2px]">
-          <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl border bg-white px-6 py-7 text-center shadow-xl">
+          <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-7 text-center shadow-xl">
             <div
               className={cn(
                 'flex h-12 w-12 items-center justify-center rounded-full',
@@ -230,15 +233,15 @@ const Index = () => {
 
       <div
         className={cn(
-          'fixed top-4 right-3 sm:top-6 sm:right-6 z-[999] max-w-[calc(100vw-1.5rem)] flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg bg-white border transition-all duration-300',
+          'fixed top-4 right-3 sm:top-6 sm:right-6 z-[999] max-w-[calc(100vw-1.5rem)] flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg bg-card border transition-all duration-300',
           snackOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
         )}
       >
         {SnackIcon && <SnackIcon className={cn('h-5 w-5 shrink-0', snackIconClass)} />}
-        <p className="text-sm font-medium text-gray-700">{snackMessage}</p>
+        <p className="text-sm font-medium text-foreground">{snackMessage}</p>
         <button
           onClick={() => setSnackOpen(false)}
-          className="ml-2 text-gray-400 hover:text-gray-600 transition-colors"
+          className="ml-2 text-muted-foreground hover:text-foreground transition-colors"
         >
           <X className="h-4 w-4" />
         </button>

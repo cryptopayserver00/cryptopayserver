@@ -1,16 +1,20 @@
 import {
+  ArrowUpRight,
   Bell,
   BellOff,
   CheckCheck,
-  ChevronRight,
-  ExternalLink,
+  FileText,
+  HandCoins,
   Inbox,
   Settings,
   Store,
+  Wallet,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
+import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -29,17 +33,43 @@ interface RowType {
   label: string
   message: string
   isSeen: number
-  date: string
+  createdAt: string
   url: string
 }
 
 const PAGE_SIZE = 20
 
+function formatRelativeTime(isoOrLocale: string): string {
+  const date = new Date(isoOrLocale)
+  if (Number.isNaN(date.getTime())) return isoOrLocale
+
+  const diffMs = date.getTime() - Date.now()
+  const absSec = Math.round(Math.abs(diffMs) / 1000)
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+
+  if (absSec < 60) return rtf.format(Math.round(diffMs / 1000), 'second')
+  const absMin = Math.round(absSec / 60)
+  if (absMin < 60) return rtf.format(Math.round(diffMs / 60000), 'minute')
+  const absHr = Math.round(absMin / 60)
+  if (absHr < 24) return rtf.format(Math.round(diffMs / 3600000), 'hour')
+  const absDay = Math.round(absHr / 24)
+  if (absDay < 30) return rtf.format(Math.round(diffMs / 86400000), 'day')
+  return date.toLocaleString()
+}
+
+function notificationIcon(label: string) {
+  const key = label.toLowerCase()
+  if (key.includes('invoice') || key.includes('payment request')) return FileText
+  if (key.includes('payout') || key.includes('pull payment')) return HandCoins
+  if (key.includes('wallet') || key.includes('transaction')) return Wallet
+  return Bell
+}
+
 const Notifications = () => {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <PageShell className="max-w-3xl">
       <NotificationsPanel />
-    </div>
+    </PageShell>
   )
 }
 
@@ -58,10 +88,11 @@ function NotificationsPanel() {
     }))
   )
 
-  const { storeId, isStore } = useStorePresistStore(
+  const { storeId, isStore, storeName } = useStorePresistStore(
     useShallow((state) => ({
       storeId: state.storeId,
       isStore: state.isStore,
+      storeName: state.storeName,
     }))
   )
 
@@ -100,7 +131,7 @@ function NotificationsPanel() {
           label: item.label,
           message: item.message,
           isSeen: item.isSeen,
-          date: new Date(item.createdAt).toLocaleString(),
+          createdAt: item.createdAt,
           url: item.url,
         }))
         setRows(nextRows)
@@ -116,7 +147,7 @@ function NotificationsPanel() {
   }
 
   useEffect(() => {
-    init(storeId, network)
+    void init(storeId, network)
   }, [storeId, network])
 
   useEffect(() => {
@@ -144,9 +175,7 @@ function NotificationsPanel() {
 
       if (response.result) {
         setRows((prev) =>
-          prev.map((row) =>
-            row.id === id ? { ...row, isSeen: isSeen === 1 ? 2 : 1 } : row
-          )
+          prev.map((row) => (row.id === id ? { ...row, isSeen: isSeen === 1 ? 2 : 1 } : row))
         )
       } else {
         showSnack('error', response.message || 'Update failed')
@@ -188,13 +217,13 @@ function NotificationsPanel() {
 
   if (!isStore || !storeId) {
     return (
-      <Card className="border-dashed">
+      <Card className="border-dashed bg-card">
         <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
             <Store className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="space-y-1">
-            <p className="font-medium">No store selected</p>
+            <p className="font-medium text-foreground">No store selected</p>
             <p className="text-sm text-muted-foreground">
               Create or select a store to view notifications.
             </p>
@@ -209,75 +238,80 @@ function NotificationsPanel() {
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
-            {unreadCount > 0 && (
-              <Badge variant="default" className="rounded-full px-2">
-                {unreadCount} unread
-              </Badge>
-            )}
+      <PageHeader
+        title="Notifications"
+        description={
+          storeName
+            ? `Activity for ${storeName} — invoices, payouts, and system updates.`
+            : 'Store activity, invoices, payouts, and system updates.'
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="outline"
+              className={cn(
+                network === 'testnet'
+                  ? 'border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-200'
+                  : 'border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-200'
+              )}
+            >
+              {network === 'testnet' ? 'Testnet' : 'Mainnet'}
+            </Badge>
+            {unreadCount > 0 ? (
+              <Badge className="rounded-full px-2">{unreadCount} unread</Badge>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={markingAll || unreadCount === 0 || loading}
+              onClick={() => void onMarkAllRead()}
+            >
+              <CheckCheck className="h-4 w-4" />
+              {markingAll ? 'Updating…' : 'Mark all read'}
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Notification settings" asChild>
+              <Link href="/account?tab=notifications">
+                <Settings className="h-5 w-5" />
+              </Link>
+            </Button>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Store activity, invoices, payouts, and system updates.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            disabled={markingAll || unreadCount === 0}
-            onClick={onMarkAllRead}
-          >
-            <CheckCheck className="h-4 w-4" />
-            {markingAll ? 'Updating...' : 'Mark all read'}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Notification settings"
-            onClick={() => {
-              window.location.href = '/account?tab=notifications'
-            }}
-          >
-            <Settings className="h-5 w-5" />
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       <Tabs
         value={filter}
         onValueChange={(value) => setFilter(value as FilterTab)}
         className="gap-4"
       >
-        <TabsList>
-          <TabsTrigger value="all" className="gap-1.5">
+        <TabsList className="h-auto w-full justify-start gap-1 bg-muted/60 p-1 sm:w-auto">
+          <TabsTrigger value="all" className="gap-1.5 px-3">
             All
-            <span className="text-muted-foreground">{rows.length}</span>
+            <span className="rounded-md bg-background/70 px-1.5 text-[11px] text-muted-foreground tabular-nums dark:bg-background/40">
+              {rows.length}
+            </span>
           </TabsTrigger>
-          <TabsTrigger value="unread" className="gap-1.5">
+          <TabsTrigger value="unread" className="gap-1.5 px-3">
             Unread
-            <span className="text-muted-foreground">{unreadCount}</span>
+            <span className="rounded-md bg-background/70 px-1.5 text-[11px] text-muted-foreground tabular-nums dark:bg-background/40">
+              {unreadCount}
+            </span>
           </TabsTrigger>
-          <TabsTrigger value="read" className="gap-1.5">
+          <TabsTrigger value="read" className="gap-1.5 px-3">
             Read
-            <span className="text-muted-foreground">{readCount}</span>
+            <span className="rounded-md bg-background/70 px-1.5 text-[11px] text-muted-foreground tabular-nums dark:bg-background/40">
+              {readCount}
+            </span>
           </TabsTrigger>
         </TabsList>
       </Tabs>
 
-      <Card className="overflow-hidden shadow-none">
+      <Card className="overflow-hidden border-border bg-card shadow-none">
         <CardContent className="p-0">
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
-              <Bell className="h-4 w-4 animate-pulse" />
-              Loading notifications...
-            </div>
+          {loading && rows.length === 0 ? (
+            <LoadingBlock label="Loading notifications…" />
           ) : visibleRows.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-20 text-center">
+            <div className="flex flex-col items-center gap-3 px-4 py-20 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                 {filter === 'unread' ? (
                   <BellOff className="h-5 w-5 text-muted-foreground" />
@@ -286,7 +320,7 @@ function NotificationsPanel() {
                 )}
               </div>
               <div className="space-y-1">
-                <p className="font-medium">
+                <p className="font-medium text-foreground">
                   {filter === 'all'
                     ? 'No notifications yet'
                     : filter === 'unread'
@@ -301,49 +335,64 @@ function NotificationsPanel() {
                       : 'Switch to All to browse every notification.'}
                 </p>
               </div>
-              {filter !== 'all' && rows.length > 0 && (
+              {filter !== 'all' && rows.length > 0 ? (
                 <Button variant="outline" size="sm" onClick={() => setFilter('all')}>
                   View all
                 </Button>
-              )}
+              ) : null}
             </div>
           ) : (
-            <ul className="divide-y">
+            <ul
+              className={cn(
+                'divide-y divide-border',
+                loading && 'pointer-events-none opacity-60'
+              )}
+            >
               {visibleRows.map((row) => {
                 const unread = row.isSeen !== 1
+                const Icon = notificationIcon(row.label || row.message)
                 return (
                   <li
                     key={row.id}
                     className={cn(
                       'group relative px-4 py-4 transition-colors hover:bg-muted/40 sm:px-5',
-                      unread && 'bg-blue-50/50'
+                      unread && 'bg-sky-50/70 dark:bg-sky-950/25'
                     )}
                   >
                     <div className="flex gap-3">
-                      <div className="relative mt-1.5 shrink-0">
+                      <div className="relative mt-0.5 shrink-0">
                         <div
                           className={cn(
-                            'flex h-9 w-9 items-center justify-center rounded-full',
+                            'flex h-9 w-9 items-center justify-center rounded-full ring-1 ring-border',
                             unread
-                              ? 'bg-blue-100 text-blue-600'
+                              ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300'
                               : 'bg-muted text-muted-foreground'
                           )}
                         >
-                          <Bell className="h-4 w-4" />
+                          <Icon className="h-4 w-4" />
                         </div>
-                        {unread && (
-                          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-blue-500 ring-2 ring-white" />
-                        )}
+                        {unread ? (
+                          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-sky-500 ring-2 ring-background dark:bg-sky-400" />
+                        ) : null}
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 space-y-1">
-                            {row.label ? (
-                              <Badge variant="outline" className="font-normal">
-                                {row.label}
-                              </Badge>
-                            ) : null}
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {row.label ? (
+                                <Badge variant="outline" className="font-normal">
+                                  {row.label}
+                                </Badge>
+                              ) : null}
+                              <time
+                                className="text-xs text-muted-foreground"
+                                dateTime={row.createdAt}
+                                title={new Date(row.createdAt).toLocaleString()}
+                              >
+                                {formatRelativeTime(row.createdAt)}
+                              </time>
+                            </div>
                             <p
                               className={cn(
                                 'text-sm leading-relaxed text-foreground',
@@ -352,29 +401,23 @@ function NotificationsPanel() {
                             >
                               {row.message}
                             </p>
-                            <p className="text-xs text-muted-foreground">{row.date}</p>
                           </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
                           {row.url ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-8 gap-1.5"
-                              onClick={() => {
-                                window.location.href = row.url
-                              }}
-                            >
-                              Details
-                              <ExternalLink className="h-3.5 w-3.5" />
+                            <Button variant="outline" size="sm" className="h-8 gap-1.5" asChild>
+                              <a href={row.url}>
+                                Details
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                              </a>
                             </Button>
                           ) : null}
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8"
-                            onClick={() => onClickSeen(row.id, row.isSeen)}
+                            className="h-8 text-muted-foreground hover:text-foreground"
+                            onClick={() => void onClickSeen(row.id, row.isSeen)}
                           >
                             {unread ? 'Mark as read' : 'Mark as unread'}
                           </Button>
@@ -389,24 +432,22 @@ function NotificationsPanel() {
         </CardContent>
       </Card>
 
-      {hasMore && (
+      {hasMore ? (
         <div className="flex justify-center">
           <Button
             variant="outline"
-            className="gap-1.5"
             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
           >
             View more
-            <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-      )}
+      ) : null}
 
-      {!hasMore && filteredRows.length > PAGE_SIZE && (
+      {!hasMore && filteredRows.length > PAGE_SIZE ? (
         <p className="text-center text-xs text-muted-foreground">
           Showing all {filteredRows.length} notifications
         </p>
-      )}
+      ) : null}
     </>
   )
 }

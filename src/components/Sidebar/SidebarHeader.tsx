@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { Button } from '@/components/ui/button'
 import { SiteLogo } from '../Logo/SiteLogo'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
@@ -238,7 +239,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
 
         {!collapsed && stores.length > 0 && (
           <button
-            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 focus:outline-none"
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none"
             onClick={() => router.push('/notifications')}
             aria-label="Notifications"
           >
@@ -252,38 +253,52 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
         )}
       </div>
 
-      {stores.length > 0 && !collapsed && (
+      {!collapsed && (
         <div className="mt-5">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors focus:outline-none">
-              <div className="flex items-center gap-2 truncate">
-                <Store size={16} className="text-gray-500 shrink-0" />
-                <span className="truncate">{currentStore?.name || 'Select Store'}</span>
-              </div>
-              <ChevronDown size={14} className="text-gray-400 shrink-0 ml-1" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-[218px]" align="start">
-              {stores.map((item) => (
+          {stores.length > 0 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex w-full items-center justify-between rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus:outline-none">
+                <div className="flex items-center gap-2 truncate">
+                  <Store size={16} className="shrink-0 text-muted-foreground" />
+                  <span className="truncate">{currentStore?.name || 'Select Store'}</span>
+                </div>
+                <ChevronDown size={14} className="ml-1 shrink-0 text-muted-foreground" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-[218px]" align="start">
+                {stores.map((item) => (
+                  <DropdownMenuItem
+                    key={item.id}
+                    onClick={() => onClickStore(item.id)}
+                    className={cn(
+                      'cursor-pointer text-xs font-medium',
+                      item.id === storeId &&
+                        'bg-sky-50 font-semibold text-[#0098e5] dark:bg-sky-950/50 dark:text-sky-300'
+                    )}
+                  >
+                    {item.name}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  key={item.id}
-                  onClick={() => onClickStore(item.id)}
-                  className={`cursor-pointer text-xs font-medium ${
-                    item.id === storeId ? 'text-[#0098e5] bg-blue-50 font-semibold' : ''
-                  }`}
+                  onClick={() => router.push('/stores/create')}
+                  className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#0098e5] dark:text-sky-300"
                 >
-                  {item.name}
+                  <Plus size={14} />
+                  <span>Create Store</span>
                 </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => router.push('/stores/create')}
-                className="cursor-pointer text-xs text-[#0098e5] font-medium flex items-center gap-2"
-              >
-                <Plus size={14} />
-                <span>Create Store</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto w-full justify-start gap-2 px-3 py-2 text-xs font-medium"
+              onClick={() => router.push('/stores/create')}
+            >
+              <Plus size={14} className="text-teal-700 dark:text-teal-300" />
+              <span>Create Store</span>
+            </Button>
+          )}
         </div>
       )}
     </div>

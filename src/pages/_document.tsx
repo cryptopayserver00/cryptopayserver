@@ -7,6 +7,7 @@ import Document, {
   type DocumentInitialProps,
 } from 'next/document'
 import { APP_NAME } from '@/packages/constants'
+import { THEME_BOOT_SCRIPT } from '@/lib/theme'
 
 type Props = DocumentInitialProps & { nonce?: string }
 
@@ -24,7 +25,7 @@ export default class MyDocument extends Document<Props> {
   render() {
     const { nonce } = this.props
     return (
-      <Html lang="en">
+      <Html lang="en" suppressHydrationWarning>
         <Head nonce={nonce}>
           <meta charSet="utf-8" />
           <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -39,8 +40,12 @@ export default class MyDocument extends Document<Props> {
           <meta name="mobile-web-app-capable" content="yes" />
           <meta name="apple-mobile-web-app-status-bar-style" content="default" />
           <meta name="apple-mobile-web-app-title" content={APP_NAME} />
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }}
+          />
         </Head>
-        <body className="bg-[#f8f9fa]">
+        <body className="bg-background text-foreground">
           <Main />
           <NextScript nonce={nonce} />
         </body>

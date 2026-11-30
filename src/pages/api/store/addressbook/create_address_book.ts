@@ -47,18 +47,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid address', result: false, data: null })
     }
 
-    const result = await WEB3.checkAddress(network === 1, chainId, String(address))
+    const result = await WEB3.checkAddress(network === 1, chainId, String(address).trim())
 
     if (!result) {
-      return res.status(200).json({ message: 'Cannot check address', result: false, data: null })
+      return res
+        .status(200)
+        .json({ message: 'Invalid address for the selected network', result: false, data: null })
     }
+
+    const normalizedAddress = String(address).trim()
 
     const find_address_book = await prisma.address_books.findFirst({
       where: {
         user_id: userId,
         store_id: storeId,
         chain_id: chainId,
-        address: address,
+        address: normalizedAddress,
         network: network,
         status: 1,
       },
@@ -73,8 +77,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         user_id: userId,
         store_id: storeId,
         chain_id: chainId,
-        name: name,
-        address: address,
+        name: String(name).trim(),
+        address: normalizedAddress,
         network: network,
         status: 1,
       },

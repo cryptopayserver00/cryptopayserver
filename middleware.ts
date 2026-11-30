@@ -73,12 +73,15 @@ function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
     // Nonce + strict-dynamic: Next.js scripts carry the nonce; follow-on loads allowed.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
-    // Linked / same-origin stylesheets only; React style={} uses style-src-attr.
-    "style-src 'self'",
+    // wasm-unsafe-eval: wagmi/reown (and similar) compile WebAssembly; without this the
+    // whole client tree under Web3Provider crashes → blank "Application error" page.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`,
+    // AppKit injects inline <style>; React style={} uses style-src-attr.
+    "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
+    // Reown AppKit loads KHTeka from fonts.reown.com
+    "font-src 'self' data: https://fonts.reown.com",
     "connect-src 'self' https: wss:",
     "object-src 'none'",
     "frame-ancestors 'self'",

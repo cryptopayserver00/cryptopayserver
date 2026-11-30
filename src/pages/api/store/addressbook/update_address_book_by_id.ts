@@ -57,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (req.body.chain_id) updateData.chain_id = Number(req.body.chain_id)
     if (req.body.network) updateData.network = Number(req.body.network)
 
-    const nextAddress = String(updateData.address ?? owned.address)
+    const nextAddress = String(updateData.address ?? owned.address).trim()
     const nextChainId = Number(updateData.chain_id ?? owned.chain_id)
     const nextNetwork = Number(updateData.network ?? owned.network)
 

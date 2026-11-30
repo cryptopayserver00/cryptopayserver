@@ -150,11 +150,13 @@ export class TON {
     }
   }
 
-  static checkAddress(isMainnet: boolean, address: string): boolean {
+  static checkAddress(_isMainnet: boolean, address: string): boolean {
     try {
-      Address.parse(address)
+      const trimmed = String(address ?? '').trim()
+      if (!trimmed) return false
+      Address.parse(trimmed)
       return true
-    } catch (e) {
+    } catch {
       return false
     }
   }

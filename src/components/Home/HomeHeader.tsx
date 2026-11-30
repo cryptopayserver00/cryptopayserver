@@ -17,7 +17,7 @@ const HomeHeader = ({ showMenuButton = false, onMenuClick }: HomeHeaderProps) =>
   )
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b bg-white/90 backdrop-blur-md lg:hidden">
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-background/90 backdrop-blur-md lg:hidden">
       <div className="flex h-14 sm:h-16 items-center gap-2 px-3 sm:px-4">
         {showMenuButton && (
           <Button

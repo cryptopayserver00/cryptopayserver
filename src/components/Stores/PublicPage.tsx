@@ -128,7 +128,7 @@ export default function StorePublicPage() {
   const brand = store.brandColor || '#0F766E'
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#F7FAF9] text-slate-900">
+    <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#F7FAF9] text-slate-900 dark:bg-background dark:text-foreground">
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-56 opacity-90"
         style={{
@@ -140,21 +140,24 @@ export default function StorePublicPage() {
       <div className="relative mx-auto max-w-3xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
         <div className="mb-8 flex items-center justify-between gap-3">
           <SiteLogo href="/" size="sm" />
-          <Badge variant="outline" className="border-teal-800/20 bg-white/70 text-teal-900">
+          <Badge
+            variant="outline"
+            className="border-teal-800/20 bg-white/70 text-teal-900 dark:border-teal-400/30 dark:bg-card/70 dark:text-teal-200"
+          >
             Accepts crypto
           </Badge>
         </div>
 
         <article
           className={cn(
-            'overflow-hidden rounded-3xl border border-slate-900/8 bg-white/90 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.45)] backdrop-blur-sm'
+            'overflow-hidden rounded-3xl border border-slate-900/8 bg-white/90 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.45)] backdrop-blur-sm dark:border-border dark:bg-card/90 dark:shadow-none'
           )}
           style={{ borderTop: `4px solid ${brand}` }}
         >
           <div className="space-y-6 p-6 sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
               {store.logoUrl ? (
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border bg-white shadow-sm">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border bg-white shadow-sm dark:bg-card">
                   <Image
                     src={store.logoUrl}
                     alt={`${store.name} logo`}
@@ -175,19 +178,22 @@ export default function StorePublicPage() {
 
               <div className="min-w-0 flex-1">
                 <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{store.name}</h1>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-slate-600 dark:text-muted-foreground">
                   Cryptocurrency payments
                   {store.currency ? (
                     <>
                       {' '}
-                      · priced in <span className="font-medium text-slate-800">{store.currency}</span>
+                      · priced in{' '}
+                      <span className="font-medium text-slate-800 dark:text-foreground">
+                        {store.currency}
+                      </span>
                     </>
                   ) : null}
                 </p>
               </div>
             </div>
 
-            <p className="text-base leading-relaxed text-slate-700 sm:text-lg">
+            <p className="text-base leading-relaxed text-slate-700 sm:text-lg dark:text-muted-foreground">
               {store.intro ||
                 `${store.name} accepts crypto payments on self-hosted infrastructure — keys stay with the merchant.`}
             </p>
@@ -216,7 +222,7 @@ export default function StorePublicPage() {
             </div>
 
             {shareUrl ? (
-              <div className="rounded-xl border border-dashed bg-slate-50 px-3 py-2">
+              <div className="rounded-xl border border-dashed bg-slate-50 px-3 py-2 dark:bg-muted/40">
                 <p className="truncate font-mono text-xs text-slate-600">{shareUrl}</p>
               </div>
             ) : null}

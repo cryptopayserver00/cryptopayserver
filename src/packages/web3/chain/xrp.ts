@@ -103,8 +103,14 @@ export class XRP {
     }
   }
 
-  static checkAddress(isMainnet: boolean, address: string): boolean {
-    return isValidAddress(address);
+  static checkAddress(_isMainnet: boolean, address: string): boolean {
+    try {
+      const trimmed = String(address ?? '').trim();
+      if (!trimmed) return false;
+      return isValidAddress(trimmed);
+    } catch {
+      return false;
+    }
   }
 
   static checkQRCodeText(text: string): boolean {

@@ -96,7 +96,13 @@ export class TRON {
   }
 
   static checkAddress(address: string): boolean {
-    return TronWeb.isAddress(address)
+    try {
+      const trimmed = String(address ?? '').trim()
+      if (!trimmed) return false
+      return TronWeb.isAddress(trimmed)
+    } catch {
+      return false
+    }
   }
 
   static checkQRCodeText(text: string): boolean {

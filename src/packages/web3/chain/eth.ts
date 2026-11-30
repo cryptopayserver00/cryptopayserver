@@ -126,7 +126,13 @@ export class ETH {
   }
 
   static checkAddress(address: string): boolean {
-    return ethers.isAddress(address)
+    try {
+      const trimmed = String(address ?? '').trim()
+      if (!trimmed) return false
+      return ethers.isAddress(trimmed)
+    } catch {
+      return false
+    }
   }
 
   static checkQRCodeText(text: string): boolean {

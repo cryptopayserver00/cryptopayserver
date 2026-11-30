@@ -25,12 +25,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid network', result: false, data: null })
     }
 
-    const address = req.query.address
+    const address = String(req.query.address ?? '').trim()
     if (!address) {
       return res.status(200).json({ message: 'Invalid address', result: false, data: null })
     }
 
-    const result = await WEB3.checkAddress(network === 1, chainId, String(address))
+    const result = await WEB3.checkAddress(network === 1, chainId, address)
 
     return res.status(200).json({
       message: result ? '' : 'Invalid address',

@@ -297,10 +297,15 @@ const WalletsSend = () => {
     }
   }
 
-  const getAddressBook = async (id: number, networkValue: string) => {
+  const getAddressBook = async (id: number, storeIdValue: number, networkValue: string) => {
+    if (!storeIdValue) {
+      setAddressBookrows([])
+      return
+    }
     try {
       const response: any = await axios.get(Http.find_address_book, {
         params: {
+          store_id: storeIdValue,
           chain_id: id,
           network: networkValue === 'mainnet' ? 1 : 2,
         },
@@ -314,9 +319,12 @@ const WalletsSend = () => {
           address: item.address,
         }))
         setAddressBookrows(rows)
+      } else {
+        setAddressBookrows([])
       }
     } catch (e) {
       console.error(e)
+      setAddressBookrows([])
     }
   }
 
@@ -609,8 +617,8 @@ const WalletsSend = () => {
 
   useEffect(() => {
     if (!chainId) return
-    getAddressBook(numericChainId, network)
-  }, [chainId, network])
+    getAddressBook(numericChainId, storeId, network)
+  }, [chainId, storeId, network])
 
   return (
     <div className="mx-auto mb-16 max-w-screen-md px-4 py-6">

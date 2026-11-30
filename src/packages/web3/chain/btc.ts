@@ -239,11 +239,14 @@ export class BTC {
 
   // For the transaction
   static checkAddress(isMainnet: boolean, address: string): boolean {
+    const trimmed = String(address ?? '').trim();
+    if (!trimmed) return false;
     try {
-      bitcoin.address.toOutputScript(address, this.getNetwork(isMainnet));
+      // Taproot (bc1p / tb1p) needs an ECC lib; legacy/segwit still work after init.
+      bitcoin.initEccLib(ecc);
+      bitcoin.address.toOutputScript(trimmed, this.getNetwork(isMainnet));
       return true;
-    } catch (e) {
-      console.error(e);
+    } catch {
       return false;
     }
   }

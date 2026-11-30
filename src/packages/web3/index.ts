@@ -117,32 +117,40 @@ export class WEB3 {
   }
 
   static async checkAddress(isMainnet: boolean, chain: CHAINS, address: string): Promise<boolean> {
-    switch (chain) {
-      case CHAINS.BITCOIN:
-        return BTC.checkAddress(isMainnet, address)
-      case CHAINS.LITECOIN:
-        return LTC.checkAddress(isMainnet, address)
-      case CHAINS.XRP:
-        return XRP.checkAddress(isMainnet, address)
-      case CHAINS.BITCOINCASH:
-        return await BITCOINCASH.checkAddress(isMainnet, address)
-      case CHAINS.ETHEREUM:
-      case CHAINS.BSC:
-      case CHAINS.ARBITRUM:
-      case CHAINS.ARBITRUMNOVA:
-      case CHAINS.AVALANCHE:
-      case CHAINS.POLYGON:
-      case CHAINS.BASE:
-      case CHAINS.OPTIMISM:
-        return ETH.checkAddress(address)
-      case CHAINS.TRON:
-        return TRON.checkAddress(address)
-      case CHAINS.SOLANA:
-        return SOLANA.checkAddress(address)
-      case CHAINS.TON:
-        return TON.checkAddress(isMainnet, address)
-      default:
-        return false
+    const addr = String(address ?? '').trim()
+    if (!addr) return false
+
+    try {
+      switch (chain) {
+        case CHAINS.BITCOIN:
+          return BTC.checkAddress(isMainnet, addr)
+        case CHAINS.LITECOIN:
+          return LTC.checkAddress(isMainnet, addr)
+        case CHAINS.XRP:
+          return XRP.checkAddress(isMainnet, addr)
+        case CHAINS.BITCOINCASH:
+          return await BITCOINCASH.checkAddress(isMainnet, addr)
+        case CHAINS.ETHEREUM:
+        case CHAINS.BSC:
+        case CHAINS.ARBITRUM:
+        case CHAINS.ARBITRUMNOVA:
+        case CHAINS.AVALANCHE:
+        case CHAINS.POLYGON:
+        case CHAINS.BASE:
+        case CHAINS.OPTIMISM:
+          return ETH.checkAddress(addr)
+        case CHAINS.TRON:
+          return TRON.checkAddress(addr)
+        case CHAINS.SOLANA:
+          return SOLANA.checkAddress(addr)
+        case CHAINS.TON:
+          return TON.checkAddress(isMainnet, addr)
+        default:
+          return false
+      }
+    } catch (e) {
+      console.error(e)
+      return false
     }
   }
 

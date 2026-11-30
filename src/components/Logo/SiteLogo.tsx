@@ -55,7 +55,7 @@ export function SiteLogo({
           {wordmark === 'CryptoPayServer' ? (
             <span
               className={cn(
-                'block truncate text-slate-900',
+                'block truncate text-slate-900 dark:text-foreground',
                 size === 'lg' ? 'text-xl' : size === 'sm' ? 'text-[15px]' : 'text-base',
                 displayWordmark ? 'tracking-tight' : 'font-semibold tracking-tight'
               )}
@@ -66,19 +66,25 @@ export function SiteLogo({
               }
             >
               CryptoPay
-              <span className={cn(displayWordmark ? 'text-slate-900' : 'font-semibold text-teal-800')}>
+              <span
+                className={cn(
+                  displayWordmark
+                    ? 'text-slate-900 dark:text-foreground'
+                    : 'font-semibold text-teal-800 dark:text-teal-300'
+                )}
+              >
                 Server
               </span>
             </span>
           ) : (
             <span
               className={cn(
-                'block truncate tracking-tight text-slate-900',
+                'block truncate tracking-tight text-slate-900 dark:text-foreground',
                 size === 'lg' ? 'text-xl font-semibold' : 'text-[15px] font-semibold'
               )}
             >
               Crypto
-              <span className="text-teal-800">Pay</span>
+              <span className="text-teal-800 dark:text-teal-300">Pay</span>
             </span>
           )}
         </span>

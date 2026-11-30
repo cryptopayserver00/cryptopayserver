@@ -204,10 +204,18 @@ const UtxoSendPage = ({
     }
   }
 
-  const getAddressBook = async (network: string) => {
+  const getAddressBook = async (storeIdValue: number, networkValue: string) => {
+    if (!storeIdValue) {
+      setAddressBookrows([])
+      return
+    }
     try {
       const response: any = await axios.get(Http.find_address_book, {
-        params: { chain_id: chainId, network: network === 'mainnet' ? 1 : 2 },
+        params: {
+          store_id: storeIdValue,
+          chain_id: chainId,
+          network: networkValue === 'mainnet' ? 1 : 2,
+        },
       })
       if (response.result) {
         const rows: AddressBookRowType[] = (response.data ?? []).map((item: any) => ({
@@ -219,9 +227,12 @@ const UtxoSendPage = ({
         }))
 
         setAddressBookrows(rows)
+      } else {
+        setAddressBookrows([])
       }
     } catch (e) {
       console.error(e)
+      setAddressBookrows([])
     }
   }
 
@@ -423,8 +434,8 @@ const UtxoSendPage = ({
   }, [network])
 
   useEffect(() => {
-    getAddressBook(network)
-  }, [network])
+    getAddressBook(storeId, network)
+  }, [storeId, network, chainId])
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-4 pb-16">

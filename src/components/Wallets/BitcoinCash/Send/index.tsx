@@ -118,10 +118,18 @@ const BitcoinCashSend = () => {
     }
   }
 
-  const getAddressBook = async (network: string) => {
+  const getAddressBook = async (storeIdValue: number, networkValue: string) => {
+    if (!storeIdValue) {
+      setAddressBookrows([])
+      return
+    }
     try {
       const response: any = await axios.get(Http.find_address_book, {
-        params: { chain_id: CHAINS.BITCOINCASH, network: network === 'mainnet' ? 1 : 2 },
+        params: {
+          store_id: storeIdValue,
+          chain_id: CHAINS.BITCOINCASH,
+          network: networkValue === 'mainnet' ? 1 : 2,
+        },
       })
       if (response.result) {
         const rows: AddressBookRowType[] = (response.data ?? []).map((item: any) => ({
@@ -133,9 +141,12 @@ const BitcoinCashSend = () => {
         }))
 
         setAddressBookrows(rows)
+      } else {
+        setAddressBookrows([])
       }
     } catch (e) {
       console.error(e)
+      setAddressBookrows([])
     }
   }
 
@@ -332,8 +343,8 @@ const BitcoinCashSend = () => {
   }, [storeId, network])
 
   useEffect(() => {
-    getAddressBook(network)
-  }, [network])
+    getAddressBook(storeId, network)
+  }, [storeId, network])
 
   useEffect(() => {
     getFeeRate(network)

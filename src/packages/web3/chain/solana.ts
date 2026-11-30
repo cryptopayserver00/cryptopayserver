@@ -140,8 +140,15 @@ export class SOLANA {
   }
 
   static checkAddress(address: string): boolean {
-    const publicKey = new PublicKey(address)
-    return PublicKey.isOnCurve(publicKey)
+    try {
+      const trimmed = String(address ?? '').trim()
+      if (!trimmed) return false
+      // Any well-formed base58 32-byte key is a valid destination (wallets and PDAs).
+      new PublicKey(trimmed)
+      return true
+    } catch {
+      return false
+    }
   }
 
   static checkQRCodeText(text: string): boolean {

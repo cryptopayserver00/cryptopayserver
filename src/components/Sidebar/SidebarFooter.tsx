@@ -48,6 +48,8 @@ import axios from '@/utils/http/axios'
 import { Http } from '@/utils/http/http'
 import { rememberLastStore } from '@/utils/last-store'
 import { maskSensitiveEmail } from '@/utils/sensitive'
+import { ThemeToggle } from '@/components/Common/ThemeToggle'
+import { applyDocumentTheme } from '@/lib/theme'
 
 type NetworkValue = 'mainnet' | 'testnet'
 
@@ -251,6 +253,8 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
       )}
       {...rest}
     >
+      <ThemeToggle variant="sidebar" collapsed={collapsed} />
+
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           {collapsed ? (
@@ -298,7 +302,10 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                   size="icon"
                   className="h-9 w-9"
                   aria-label="Auto theme"
-                  onClick={() => setUserTheme('auto')}
+                  onClick={() => {
+                    setUserTheme('auto')
+                    applyDocumentTheme('auto')
+                  }}
                 >
                   <Monitor className="h-4 w-4" />
                 </Button>
@@ -307,7 +314,10 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                   size="icon"
                   className="h-9 w-9"
                   aria-label="Light theme"
-                  onClick={() => setUserTheme('light')}
+                  onClick={() => {
+                    setUserTheme('light')
+                    applyDocumentTheme('light')
+                  }}
                 >
                   <Sun className="h-4 w-4" />
                 </Button>
@@ -316,7 +326,10 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                   size="icon"
                   className="h-9 w-9"
                   aria-label="Dark theme"
-                  onClick={() => setUserTheme('dark')}
+                  onClick={() => {
+                    setUserTheme('dark')
+                    applyDocumentTheme('dark')
+                  }}
                 >
                   <Moon className="h-4 w-4" />
                 </Button>
@@ -353,8 +366,8 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                   className={cn(
                     'font-medium',
                     network === 'testnet'
-                      ? 'border-amber-200 bg-amber-50 text-amber-800'
-                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
                   )}
                 >
                   {networkLabel(network)}
@@ -440,7 +453,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
       >
         <AlertDialogContent size="default">
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-rose-100 text-rose-700">
+            <AlertDialogMedia className="bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
               <LogOut className="h-5 w-5" />
             </AlertDialogMedia>
             <AlertDialogTitle>Sign out of CryptoPayServer?</AlertDialogTitle>
@@ -477,8 +490,8 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             <AlertDialogMedia
               className={cn(
                 switchingToTestnet
-                  ? 'bg-amber-100 text-amber-700'
-                  : 'bg-emerald-100 text-emerald-700'
+                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                  : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
               )}
             >
               {switchingToTestnet ? (

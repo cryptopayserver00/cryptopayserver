@@ -60,7 +60,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         .json({ message: 'Invalid or missing access token', result: false, data: null })
     }
 
-    const address = String(req.body.address || '')
+    const address = String(req.body.address || '').trim()
     if (!address) {
       return res.status(200).json({ message: 'Invalid address', result: false, data: null })
     }

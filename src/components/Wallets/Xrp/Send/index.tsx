@@ -193,12 +193,17 @@ const XrpSend = () => {
     }
   }
 
-  const getAddressBook = async (network: string) => {
+  const getAddressBook = async (storeIdValue: number, networkValue: string) => {
+    if (!storeIdValue) {
+      setAddressBookrows([])
+      return
+    }
     try {
       const response: any = await axios.get(Http.find_address_book, {
         params: {
+          store_id: storeIdValue,
           chain_id: CHAINS.XRP,
-          network: network === 'mainnet' ? 1 : 2,
+          network: networkValue === 'mainnet' ? 1 : 2,
         },
       })
       if (response.result) {
@@ -211,9 +216,12 @@ const XrpSend = () => {
         }))
 
         setAddressBookrows(rows)
+      } else {
+        setAddressBookrows([])
       }
     } catch (e) {
       console.error(e)
+      setAddressBookrows([])
     }
   }
 
@@ -418,8 +426,8 @@ const XrpSend = () => {
   }, [network])
 
   useEffect(() => {
-    getAddressBook(network)
-  }, [network])
+    getAddressBook(storeId, network)
+  }, [storeId, network])
 
   const activeTrustLine = trustLines.find((item) => item.currency === coin)
 
