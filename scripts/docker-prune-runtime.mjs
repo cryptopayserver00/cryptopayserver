@@ -109,8 +109,7 @@ for (const modules of [
   pruneMuslSharp(modules)
   pruneIcons(path.join(modules, '@icons-pack', 'react-simple-icons'), keepIcons)
   prunePrismaClient(modules)
-  // @bitauth ships large VMB test fixtures unused at runtime
-  rm(path.join(modules, '@bitauth', 'libauth', 'build', 'lib', 'vmb-tests'))
+  // Do NOT delete @bitauth/libauth vmb-tests — mainnet-js imports it at module load.
   pruneNoise(modules)
 }
 
