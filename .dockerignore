@@ -13,5 +13,8 @@ README.md
 .vscode
 .idea
 coverage
+tests
+docs
 *.md
 docker-compose*.yml
+**/*.tsbuildinfo

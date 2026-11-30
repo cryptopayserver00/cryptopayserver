@@ -168,7 +168,7 @@ export default function WalletBalancesCard() {
               No non-zero balances on configured payment addresses.
             </p>
             <Button asChild variant="outline" size="sm" className="mt-1">
-              <Link href="/wallets">Open wallets</Link>
+              <Link href="/wallets/assets">Open wallets</Link>
             </Button>
           </div>
         ) : (

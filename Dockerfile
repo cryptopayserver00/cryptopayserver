@@ -54,18 +54,21 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 
-# Prisma
+# Prisma runtime client + CLI (migrate profile uses the same image)
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder /app/node_modules/.bin ./node_modules/.bin
 
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/yarn.lock ./yarn.lock
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/scripts/schedule-worker.mjs ./scripts/schedule-worker.mjs
+COPY --from=builder /app/scripts/docker-prune-runtime.mjs ./scripts/docker-prune-runtime.mjs
 
-RUN chown -R nextjs:nodejs /app
+# Drop unused native binaries / icon sets / docs (no business-logic change)
+RUN node ./scripts/docker-prune-runtime.mjs \
+  && rm -f ./scripts/docker-prune-runtime.mjs \
+  && chown -R nextjs:nodejs /app
+
 USER nextjs
 
 EXPOSE 3000

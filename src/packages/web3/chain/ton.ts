@@ -302,27 +302,23 @@ export class TON {
     contractAddress: string
   ): Promise<string> {
     try {
-      const tonweb = this.getTonWebClient(isMainnet)
-
-      // const jettonMinter = new TonWeb.token.jetton.JettonMinter(tonweb.provider, {
-      //   adminAddress: new TonWeb.utils.Address(contractAddress),
-      //   jettonContentUri: '',
-      //   jettonWalletCodeHex: '',
-      // });
-      // const jettonWalletAddress = await jettonMinter.getJettonWalletAddress(new TonWeb.utils.Address(address));
-      // const jettonWallet = new TonWeb.token.jetton.JettonWallet(tonweb.provider, { address: jettonWalletAddress });
-      // const data = await jettonWallet.getData();
-      // return data.balance;
-
-      const jettonWallet = new TonWeb.token.jetton.JettonWallet(tonweb.provider, {
-        address: address,
-      })
-      const result = await jettonWallet.provider.getBalance(contractAddress)
+      const client = this.getTonClient(isMainnet)
+      const owner = Address.parse(address)
+      const master = client.open(JettonMaster.create(Address.parse(contractAddress)))
+      // Resolve the owner's jetton wallet for this master — never use the master
+      // contract's native TON balance (that was returning fake USDT amounts).
+      const jettonWalletAddress = await master.getWalletAddress(owner)
+      const jettonWallet = client.open(JettonWallet.create(jettonWalletAddress))
+      const balance = await jettonWallet.getBalance()
       const tokenDecimals = await this.getTokenDecimals(isMainnet, contractAddress)
-      return ethers.formatUnits(result, tokenDecimals)
+      if (!tokenDecimals || tokenDecimals <= 0) {
+        return '0'
+      }
+      return ethers.formatUnits(balance, tokenDecimals)
     } catch (e) {
       console.error(e)
-      throw new Error('can not get the token balance of ton')
+      // Uninitialized jetton wallets / RPC blips should not break the whole asset list.
+      return '0'
     }
   }
 
