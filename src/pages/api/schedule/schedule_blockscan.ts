@@ -22,7 +22,7 @@ import {
   unwrapLightningCredentials,
 } from '@/lib/crypto/lightning'
 import { assertSafeHttpUrl } from '@/lib/security/safe-url'
-import { BigAlmostEqualDecimals, BigIsPositive } from '@/utils/number'
+import { BigInvoiceAmountMatches, BigIsPositive } from '@/utils/number'
 import { FindTokenByChainIdsAndSymbol } from '@/utils/web3'
 import { normalizeTimestampMs } from '@/utils/invoice-format'
 
@@ -59,10 +59,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const activeStores = storeIds.length
       ? await prisma.stores.findMany({
           where: { id: { in: storeIds }, status: 1 },
-          select: { id: true },
+          select: { id: true, invoice_paid_less_than_precent: true },
         })
       : []
     const activeStoreIds = new Set(activeStores.map((s) => s.id))
+    const underpayByStore = new Map<number, number>()
+    for (const s of activeStores) {
+      underpayByStore.set(
+        s.id,
+        Math.max(0, Math.min(100, Number(s.invoice_paid_less_than_precent || 0)))
+      )
+    }
 
     const paymentSettings = storeIds.length
       ? await prisma.payment_settings.findMany({
@@ -251,9 +258,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           if (
             String(txItem.address).toLowerCase() ===
               String(item.destination_address).toLowerCase() &&
-            String(txItem.transact_type) === 'receive' &&
-            String(txItem.token) === String(item.crypto) &&
-            // Match at token decimals (invoice fiat conversion may keep extra fractions).
+            String(txItem.transact_type).toLowerCase() === 'receive' &&
+            String(txItem.token).toLowerCase() === String(item.crypto).toLowerCase() &&
+            // Match at token decimals; honor store underpayment tolerance.
             (() => {
               if (item.crypto_amount == null || !BigIsPositive(item.crypto_amount)) return false
               const chainIds = WEB3.getChainIds(item.network === 1, item.chain_id)
@@ -263,11 +270,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               )
               const decimals = Number(tokenMeta?.decimals)
               const d = Number.isFinite(decimals) && decimals >= 0 ? decimals : 8
-              return BigAlmostEqualDecimals(txItem.amount, item.crypto_amount, d)
+              return BigInvoiceAmountMatches(
+                txItem.amount,
+                item.crypto_amount,
+                d,
+                underpayByStore.get(item.store_id) ?? 0
+              )
             })() &&
             (() => {
               const txMs = normalizeTimestampMs(txItem.block_timestamp)
-              return txMs != null && txMs > item.created_at.getTime()
+              // 2-minute skew for clock / indexing lag vs invoice creation.
+              return txMs != null && txMs > item.created_at.getTime() - 2 * 60 * 1000
             })() &&
             (() => {
               if (requiredConfirmations <= 0) return true
@@ -277,10 +290,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               return Number(confRaw) >= requiredConfirmations
             })()
           ) {
+            const claimHashRaw = String(txItem.hash || '').trim()
+            if (!claimHashRaw) continue
+            const claimHash =
+              claimHashRaw.startsWith('0x') || claimHashRaw.startsWith('0X')
+                ? claimHashRaw.toLowerCase()
+                : claimHashRaw
             // Does db have this hash of invoice
             const same_invoice = await prisma.invoices.findFirst({
               where: {
-                hash: txItem.hash,
+                hash: claimHash,
                 status: 1,
               },
             })
@@ -289,7 +308,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               continue
             }
 
-            hash = txItem.hash
+            hash = claimHash
             fromAddress = txItem.from_address
             toAddress = txItem.to_address
             // Normalize sec/ms so Prisma BigInt + UI Date() stay consistent.

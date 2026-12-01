@@ -178,6 +178,34 @@ export function BigAlmostEqualDecimals(
   }
 }
 
+/**
+ * Invoice settlement amount match:
+ * - exact / 1-unit decimals tolerance (BigAlmostEqualDecimals), or
+ * - underpayment within store tolerance percent, or
+ * - modest overpay (≤5%) so dust/rounding overpays still settle.
+ */
+export function BigInvoiceAmountMatches(
+  paid: string | number,
+  expected: string | number,
+  decimals: number,
+  underpayPercent = 0
+): boolean {
+  if (BigAlmostEqualDecimals(paid, expected, decimals)) return true
+  try {
+    const d = Math.max(0, Math.min(18, Math.floor(Number(decimals) || 0)))
+    const pay = new Big(String(paid ?? 0)).round(d, Big.roundHalfUp)
+    const exp = new Big(String(expected ?? 0)).round(d, Big.roundHalfUp)
+    if (exp.lte(0) || pay.lte(0)) return false
+
+    const pct = Math.max(0, Math.min(100, Number(underpayPercent) || 0))
+    const min = exp.times(new Big(100 - pct).div(100))
+    const max = exp.times('1.05')
+    return pay.gte(min) && pay.lte(max)
+  } catch {
+    return false
+  }
+}
+
 /** UI display decimals by symbol when coin metadata is not in hand. */
 const DISPLAY_DECIMALS_BY_SYMBOL: Record<string, number> = {
   BTC: 8,
