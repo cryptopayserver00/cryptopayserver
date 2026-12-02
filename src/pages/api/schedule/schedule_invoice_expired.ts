@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import { ORDER_STATUS } from '@/packages/constants'
+import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE, ORDER_STATUS } from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
 
@@ -59,6 +60,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             },
           ],
         })
+
+        const ownerId = Number(invoice.user_id)
+        if (ownerId) {
+          const partial = Number(invoice.paid) === 1
+          await createStoreNotification({
+            userId: ownerId,
+            storeId: invoice.store_id,
+            network: invoice.network,
+            settingId: NOTIFICATION_SETTING_ID.INVOICE_EXPIRED,
+            label: NOTIFICATION_TYPE.Invoice,
+            message: partial
+              ? `Invoice #${invoice.order_id} expired with a partial payment on record.`
+              : `Invoice #${invoice.order_id} expired without payment.`,
+            url: `/payments/invoices/${invoice.order_id}`,
+          })
+        }
       }
 
       return { expired: invoices.length }

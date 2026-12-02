@@ -1,6 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import { PAYOUT_SOURCE_TYPE, PAYOUT_STATUS, PULL_PAYMENT_STATUS } from '@/packages/constants'
+import {
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+  PAYOUT_SOURCE_TYPE,
+  PAYOUT_STATUS,
+  PULL_PAYMENT_STATUS,
+} from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
 import { prisma } from '@/lib/prisma'
 import {
   forbidden,
@@ -325,6 +332,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             },
           })
         }
+      }
+    }
+
+    if (updateData.payout_status && updateData.payout_status !== owned.payout_status) {
+      const ownerId = Number(payout.user_id)
+      if (ownerId) {
+        await createStoreNotification({
+          userId: ownerId,
+          storeId: payout.store_id,
+          network: payout.network,
+          settingId: NOTIFICATION_SETTING_ID.PAYOUT_UPDATES,
+          label: NOTIFICATION_TYPE.Payouts,
+          message: `Payout #${payout.payout_id} is now ${payout.payout_status}.`,
+          url: '/payments/payouts',
+        })
       }
     }
 

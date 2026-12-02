@@ -7,7 +7,13 @@ import {
   GenerateOrderIDByTime,
 } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
-import { INVOICE_SOURCE_TYPE, NOTIFICATION_TYPE, ORDER_STATUS } from '@/packages/constants'
+import {
+  INVOICE_SOURCE_TYPE,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+  ORDER_STATUS,
+} from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
 import { CHAINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
 import { LIGHTNING } from '@/packages/lightning'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
@@ -387,18 +393,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
     }
 
-    // create notification
-    await prisma.notifications.create({
-      data: {
-        user_id: userId,
-        store_id: storeId,
-        network: network,
-        label: NOTIFICATION_TYPE.Invoice,
-        message: `You have a new invoice in progress: ${orderId}`,
-        url: `/payments/invoices/${orderId}`,
-        is_seen: 2,
-        status: 1,
-      },
+    await createStoreNotification({
+      userId,
+      storeId,
+      network,
+      settingId: NOTIFICATION_SETTING_ID.INVOICE_CREATED,
+      label: NOTIFICATION_TYPE.Invoice,
+      message: `New invoice #${orderId} is awaiting payment.`,
+      url: `/payments/invoices/${orderId}`,
     })
 
     return res.status(200).json({

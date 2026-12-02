@@ -2,12 +2,14 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import {
   INVOICE_SOURCE_TYPE,
+  NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
   ORDER_STATUS,
   PAYMENT_REQUEST_STATUS,
   PAYOUT_STATUS,
   PULL_PAYMENT_STATUS,
 } from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
 import { BLOCKSCAN } from '@/packages/web3/block_scan'
 import { WEB3 } from '@/packages/web3'
 import { WEBHOOK } from '@/utils/webhook'
@@ -549,19 +551,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           continue
         }
 
-        // create settled notification
-        await prisma.notifications.create({
-          data: {
-            user_id: Number(item.user_id),
-            store_id: item.store_id,
+        const ownerId = Number(item.user_id)
+        if (ownerId) {
+          const paidLate =
+            item.expiration_at instanceof Date && item.expiration_at.getTime() < Date.now()
+          if (paidLate) {
+            await createStoreNotification({
+              userId: ownerId,
+              storeId: item.store_id,
+              network: item.network,
+              settingId: NOTIFICATION_SETTING_ID.INVOICE_LATE_PAYMENT,
+              label: NOTIFICATION_TYPE.Invoice,
+              message: `Invoice #${item.order_id} was paid after expiration and is now settled.`,
+              url: `/payments/invoices/${item.order_id}`,
+            })
+          }
+          await createStoreNotification({
+            userId: ownerId,
+            storeId: item.store_id,
             network: item.network,
+            settingId: NOTIFICATION_SETTING_ID.INVOICE_SETTLED,
             label: NOTIFICATION_TYPE.Invoice,
-            message: `You have a transaction completed: ${item.order_id}`,
+            message: `Invoice #${item.order_id} is settled.`,
             url: `/payments/invoices/${item.order_id}`,
-            is_seen: 2,
-            status: 1,
-          },
-        })
+          })
+        }
       } else {
         continue
       }

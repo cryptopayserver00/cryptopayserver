@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireAuthUserId, assertStoreOwnedByUser, forbidden } from '@/lib/auth'
-import { USER_ROLE } from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
+import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE, USER_ROLE } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -91,6 +92,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         email: String(invitee.email).trim().toLowerCase(),
         status: 1,
       },
+    })
+
+    const store = await prisma.stores.findFirst({
+      where: { id: storeId, status: 1 },
+      select: { name: true },
+    })
+    await createStoreNotification({
+      userId: invitee.id,
+      storeId,
+      network: 1,
+      settingId: NOTIFICATION_SETTING_ID.TEAM_INVITES,
+      label: NOTIFICATION_TYPE.Team,
+      message: `You were invited to ${store?.name || 'a store'} as ${role}.`,
+      url: '/stores',
     })
 
     return res.status(200).json({

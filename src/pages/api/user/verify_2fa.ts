@@ -1,6 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import { NOTIFICATION_TYPE } from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
 import {
   assertSameOrigin,
@@ -10,6 +9,8 @@ import {
   setSessionCookie,
 } from '@/lib/auth'
 import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { notifyAccountLogin } from '@/lib/notifications/notify'
+import { tgUserLogin } from '@/lib/telegram'
 import { VerifyAuthenticator } from '@/utils/totp'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
@@ -56,37 +57,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid code', result: false, data: null })
     }
 
-    const stores = await prisma.stores.findMany({
-      where: { user_id: user.id, status: 1 },
-    })
-
-    if (stores.length > 0) {
-      const message = `You have a new login: ${new Date().toLocaleString()}`
-      await prisma.notifications.createMany({
-        data: [
-          {
-            user_id: user.id,
-            store_id: stores[0].id,
-            network: 1,
-            label: NOTIFICATION_TYPE.UserUpdates,
-            message,
-            url: '',
-            is_seen: 2,
-            status: 1,
-          },
-          {
-            user_id: user.id,
-            store_id: stores[0].id,
-            network: 2,
-            label: NOTIFICATION_TYPE.UserUpdates,
-            message,
-            url: '',
-            is_seen: 2,
-            status: 1,
-          },
-        ],
-      })
-    }
+    // Ops TG first (independent of in-app preference / DB).
+    await tgUserLogin(user.email, '2fa')
+    await notifyAccountLogin(user.id, `New sign-in (2FA): ${new Date().toLocaleString()}`)
 
     clearPending2faCookie(res)
     await setSessionCookie(res, user.id, user.password)

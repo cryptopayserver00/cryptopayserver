@@ -62,6 +62,7 @@ function notificationIcon(label: string) {
   if (key.includes('invoice') || key.includes('payment request')) return FileText
   if (key.includes('payout') || key.includes('pull payment')) return HandCoins
   if (key.includes('wallet') || key.includes('transaction')) return Wallet
+  if (key.includes('account') || key.includes('team') || key.includes('user')) return Store
   return Bell
 }
 

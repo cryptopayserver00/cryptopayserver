@@ -5,7 +5,8 @@ import { WEB3 } from '@/packages/web3'
 import { FindTokenByChainIdsAndSymbol } from '@/utils/web3'
 import { BTC } from '@/packages/web3/chain/btc'
 import { GweiToWei } from '@/utils/number'
-import { NOTIFICATION_TYPE } from '@/packages/constants'
+import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE } from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
 import { prisma } from '@/lib/prisma'
 import {
   assertWalletOwnedByUser,
@@ -170,17 +171,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Cannot send transaction', result: false, data: null })
     }
 
-    await prisma.notifications.create({
-      data: {
-        user_id: userId,
-        store_id: wallet.store_id,
-        network: network,
-        label: NOTIFICATION_TYPE.Transaction,
-        message: `You have a new transaction in progress: ${hash}`,
-        url: `payments/transactions`,
-        is_seen: 2,
-        status: 1,
-      },
+    await createStoreNotification({
+      userId,
+      storeId: wallet.store_id,
+      network,
+      settingId: NOTIFICATION_SETTING_ID.WALLET_TRANSACTIONS,
+      label: NOTIFICATION_TYPE.Transaction,
+      message: `Wallet send submitted: ${hash}`,
+      url: '/payments/transactions',
     })
 
     return res.status(200).json({

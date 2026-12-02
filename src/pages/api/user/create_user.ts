@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { assertSameOrigin, hashPassword, rateLimit, validatePasswordStrength } from '@/lib/auth'
+import { tgNewUserRegistered } from '@/lib/telegram'
 
 export default async function handle(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -71,6 +72,8 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
         status: 1,
       },
     })
+
+    await tgNewUserRegistered(normalizedEmail)
 
     return res.status(200).json({ message: '', result: true, data: null })
   } catch (e) {

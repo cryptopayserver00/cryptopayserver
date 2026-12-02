@@ -62,6 +62,7 @@ const Notification = () => {
         const ns: NOTIFICATION[] = NOTIFICATIONS.map((item: NOTIFICATION) => ({
           id: item.id,
           title: item.title,
+          description: item.description,
           status: notificationIdsArray.includes(item.id),
         }))
 
@@ -99,12 +100,13 @@ const Notification = () => {
       if (itemId === 0) {
         ids = []
       } else {
-        itemId = itemId - 1
-        if (!notifications) return
+        if (!notifications.length) return
 
-        notifications[itemId].status = !notifications[itemId].status
-
-        ids = notifications.filter((item) => item.status).map((item) => item.id)
+        const next = notifications.map((item) =>
+          item.id === itemId ? { ...item, status: !item.status } : item
+        )
+        setNotifications(next)
+        ids = next.filter((item) => item.status).map((item) => item.id)
       }
 
       const response: any = await axios.put(Http.update_notification_setting, {
@@ -136,29 +138,38 @@ const Notification = () => {
     <div className="mx-auto max-w-2xl space-y-6">
       <SectionHeader
         title="Notifications"
-        description="Toggle which account events should send you notifications."
+        description="Each toggle maps to a real event in your store. Turn off what you do not need."
       />
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Bell className="h-4 w-4" />
-            Features
+            Events
           </CardTitle>
-          <CardDescription>Choose which events you want to be notified about</CardDescription>
+          <CardDescription>
+            In-app alerts only — system Telegram ops alerts are configured on the server.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-1">
           {notifications && notifications.length > 0 ? (
             notifications.map((item: NOTIFICATION, index) => (
               <div key={item.id}>
                 {index > 0 && <Separator className="my-1" />}
-                <div className="flex items-center justify-between py-3">
-                  <Label
-                    htmlFor={`notif-${item.id}`}
-                    className="text-sm font-medium cursor-pointer"
-                  >
-                    {item.title}
-                  </Label>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <Label
+                      htmlFor={`notif-${item.id}`}
+                      className="text-sm font-medium cursor-pointer"
+                    >
+                      {item.title}
+                    </Label>
+                    {item.description ? (
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </div>
                   <Switch
                     id={`notif-${item.id}`}
                     checked={item.status}

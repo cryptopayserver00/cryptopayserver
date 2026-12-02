@@ -6,7 +6,14 @@ import {
   BigSub,
   GenerateOrderIDByTime,
 } from '@/utils/number'
-import { PAYOUT_SOURCE_TYPE, PAYOUT_STATUS, PULL_PAYMENT_STATUS } from '@/packages/constants'
+import {
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+  PAYOUT_SOURCE_TYPE,
+  PAYOUT_STATUS,
+  PULL_PAYMENT_STATUS,
+} from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/auth'
 import { readAccessToken, verifyPublicResource } from '@/lib/security/public-token'
@@ -215,11 +222,37 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: result.error, result: false, data: null })
     }
 
+    const payout = result.payout
+    const ownerId = Number(payout.user_id)
+    if (ownerId) {
+      if (payout.payout_status === PAYOUT_STATUS.AwaitingApproval) {
+        await createStoreNotification({
+          userId: ownerId,
+          storeId: payout.store_id,
+          network: payout.network,
+          settingId: NOTIFICATION_SETTING_ID.PAYOUT_APPROVAL,
+          label: NOTIFICATION_TYPE.Payouts,
+          message: `Payout #${payout.payout_id} needs your approval.`,
+          url: '/payments/payouts',
+        })
+      } else {
+        await createStoreNotification({
+          userId: ownerId,
+          storeId: payout.store_id,
+          network: payout.network,
+          settingId: NOTIFICATION_SETTING_ID.PAYOUT_UPDATES,
+          label: NOTIFICATION_TYPE.Payouts,
+          message: `New payout #${payout.payout_id} is ${payout.payout_status}.`,
+          url: '/payments/payouts',
+        })
+      }
+    }
+
     return res.status(200).json({
       message: '',
       result: true,
       data: {
-        id: result.payout.id,
+        id: payout.id,
         cryptoAmount: priced.cryptoAmount,
         decimals: priced.decimals,
         rate: priced.rate,
