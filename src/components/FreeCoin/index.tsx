@@ -77,7 +77,7 @@ const FreeCoin = () => {
     <PageShell>
       <PageHeader
         title="Get Testnet Coins"
-        description="Claim faucet funds for testing. Each request is capped at about $100 USD equivalent (stablecoins ≈ face value)."
+        description="Claim from our faucet or open a third-party faucet for each chain. Built-in claims are capped at about $100 USD equivalent."
       />
 
       {page === 1 ? (
