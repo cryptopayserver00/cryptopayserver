@@ -16,13 +16,13 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import XrpSVG from '@/assets/chain/xrp.svg'
 import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPanel'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { FindCoinsByMainnetAndName } from '@/utils/web3'
 import { DecodeNonstandardCurrencyCode } from '@/utils/strings'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useShallow } from 'zustand/react/shallow'
-import { XrpFeeType, XrpTrustLineType, XrpWalletType } from '@/utils/types'
+import { XrpTrustLineType, XrpWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const TrustLineRow = ({
@@ -70,7 +70,6 @@ const TrustLineRow = ({
 const XRP = () => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<XrpWalletType[]>([])
-  const [feeObj, setFeeObj] = useState<XrpFeeType>()
   const [loading, setLoading] = useState(true)
 
   const [settingId, setSettingId] = useState<number>(0)
@@ -196,28 +195,6 @@ const XRP = () => {
     }
   }
 
-  const getXrpFeeRate = async (network: string) => {
-    try {
-      const response: any = await axios.get(Http.find_fee_rate, {
-        params: {
-          chain_id: CHAINS.XRP,
-          network: network === 'mainnet' ? 1 : 2,
-        },
-      })
-      if (response.result) {
-        setFeeObj({
-          baseFee: response.data.baseFee,
-          medianFee: response.data.medianFee,
-          minimumFee: response.data.minimumFee,
-          openLedgerFee: response.data.openLedgerFee,
-        })
-      }
-    } catch (e) {
-      showSnack('error', getApiErrorMessage(e))
-      console.error(e)
-    }
-  }
-
   const updatePaymentSetting = async () => {
     try {
       const response: any = await axios.put(Http.update_payment_setting_by_id, {
@@ -287,7 +264,6 @@ const XRP = () => {
       await Promise.all([
         getXrpWalletAddress(walletId, network),
         getXrpPaymentSetting(userId, storeId, network),
-        getXrpFeeRate(network),
       ])
     } finally {
       setLoading(false)
@@ -354,35 +330,12 @@ const XRP = () => {
           <LoadingBlock label="Loading XRP Wallet…" />
         ) : (
           <>
-        <div className="mt-10">
-          <h3 className="text-lg font-semibold">Transaction Fee</h3>
-          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Card>
-              <CardContent className="py-6 text-center">
-                <p className="text-muted-foreground">Base Fee</p>
-                <p className="mt-2 font-semibold">{feeObj?.baseFee} XRP</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-6 text-center">
-                <p className="text-muted-foreground">Median Fee</p>
-                <p className="mt-2 font-semibold">{feeObj?.medianFee} XRP</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-6 text-center">
-                <p className="text-muted-foreground">Minimum Fee</p>
-                <p className="mt-2 font-semibold">{feeObj?.minimumFee} XRP</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-6 text-center">
-                <p className="text-muted-foreground">Open Ledger Fee</p>
-                <p className="mt-2 font-semibold">{feeObj?.openLedgerFee} XRP</p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+        <WalletNetworkPanel
+          className="mt-10"
+          chainId={CHAINS.XRP}
+          network={network}
+          disabled={loading}
+        />
 
         <div className="mt-10">
           {isSettings ? (

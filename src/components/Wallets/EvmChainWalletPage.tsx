@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import Image, { StaticImageData } from 'next/image'
 import { Copy, Settings, UserCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,17 +23,18 @@ import { CHAINS, COINS } from '@/packages/constants/blockchain'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
-import { WeiToGwei } from '@/utils/number'
 import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPanel'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
-import { EvmChainFeeType, ChainWalletType } from '@/utils/types'
+import { ChainWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 type Props = {
   chainId: CHAINS
   displayName: string
-  gasTrackerTitle: string
+  /** @deprecated Kept for call-site compatibility; Network panel uses chain-aware titles. */
+  gasTrackerTitle?: string
   chainSvg: StaticImageData | string
   sendHref: string
   getBlockchainAddressUrl: (isMainnet: boolean, address: string) => string
@@ -45,7 +45,6 @@ type Props = {
 const EvmChainWalletPage = ({
   chainId,
   displayName,
-  gasTrackerTitle,
   chainSvg,
   sendHref,
   getBlockchainAddressUrl,
@@ -53,7 +52,6 @@ const EvmChainWalletPage = ({
 }: Props) => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
-  const [feeObj, setFeeObj] = useState<EvmChainFeeType>()
   const [settingId, setSettingId] = useState<number>(0)
   const [paymentExpire, setPaymentExpire] = useState<number>(0)
   const [confirmBlock, setConfirmBlock] = useState<number>(0)
@@ -161,26 +159,6 @@ const EvmChainWalletPage = ({
     }
   }
 
-  const getFeeRate = async (network: string) => {
-    try {
-      const response: any = await axios.get(Http.find_fee_rate, {
-        params: { chain_id: chainId, network: network === 'mainnet' ? 1 : 2 },
-      })
-      if (response.result) {
-        setFeeObj({
-          high: response.data.fast,
-          average: response.data.normal,
-          low: response.data.slow,
-        })
-      }
-    } catch (e) {
-      setSnackSeverity('error')
-      setSnackMessage(getApiErrorMessage(e))
-      setSnackOpen(true)
-      console.error(e)
-    }
-  }
-
   const updatePaymentSetting = async () => {
     try {
       const response: any = await axios.put(Http.update_payment_setting_by_id, {
@@ -216,7 +194,6 @@ const EvmChainWalletPage = ({
       await Promise.all([
         getWalletAddress(walletId, network),
         getPaymentSetting(userId, storeId, network),
-        getFeeRate(network),
       ])
     } finally {
       setLoading(false)
@@ -272,24 +249,12 @@ const EvmChainWalletPage = ({
         <LoadingBlock label={`Loading ${displayName}…`} />
       ) : (
       <>
-      <div className="mt-12">
-        <h2 className="text-lg font-semibold">{gasTrackerTitle}</h2>
-        <div className="mt-4 grid grid-cols-1 gap-4 text-center sm:grid-cols-3">
-          {(['low', 'average', 'high'] as const).map((tier) => (
-            <Card key={tier}>
-              <CardContent className="py-6">
-                <p className="capitalize text-muted-foreground">{tier}</p>
-                <p className="mt-2 text-lg font-bold">
-                  {(() => {
-                    const fee = Number(feeObj?.[tier])
-                    return Number.isFinite(fee) ? `${WeiToGwei(fee).toFixed(3)} gwei` : '—'
-                  })()}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
+      <WalletNetworkPanel
+        className="mt-12"
+        chainId={chainId}
+        network={network}
+        disabled={loading}
+      />
 
       <div className="mt-12">
         {isSettings ? (

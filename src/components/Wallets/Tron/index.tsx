@@ -15,6 +15,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import TronSVG from '@/assets/chain/tron.svg'
 import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPanel'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 
 import { Badge } from '@/components/ui/badge'
@@ -241,6 +242,13 @@ const Tron = () => {
         {loading ? (
           <LoadingBlock label="Loading Tron Wallet…" />
         ) : (
+          <>
+        <WalletNetworkPanel
+          className="mt-10"
+          chainId={CHAINS.TRON}
+          network={network}
+          disabled={loading}
+        />
         <div className="mt-10">
           {isSettings ? (
             <div className="max-w-md">
@@ -396,6 +404,7 @@ const Tron = () => {
             </div>
           )}
         </div>
+          </>
         )}
       </div>
     </div>

@@ -36,6 +36,42 @@ export interface BTCFeeRate {
   minimum: number
 }
 
+/** Live Solana cluster snapshot for the wallet network panel. */
+export interface SolanaNetworkInfo {
+  /** Estimated base fee for a simple transfer, in SOL */
+  feePerSignatureSol: number
+  feePerSignatureLamports: number
+  slot: number
+  blockHeight: number
+  epoch: number
+  slotIndex: number
+  slotsInEpoch: number
+  /** 0–100 */
+  epochProgress: number
+  /** Minimum SOL to keep a 0-byte system account rent-exempt */
+  rentExemptMinSol: number
+  /** Median recent prioritization fee (micro-lamports per CU) */
+  priorityFeeMicroLamports: number
+}
+
+/** One card in the shared wallet Network panel. */
+export interface WalletNetworkMetric {
+  key: string
+  label: string
+  value: string
+  hint?: string
+  /** Optional 0–100 progress bar (e.g. epoch progress) */
+  progress?: number
+}
+
+/** Chain-personalized network snapshot for wallet pages. */
+export interface WalletNetworkInfo {
+  title: string
+  subtitle?: string
+  clusterLabel?: string
+  metrics: WalletNetworkMetric[]
+}
+
 export interface ETHGasPrice {
   fast: string
   normal: string

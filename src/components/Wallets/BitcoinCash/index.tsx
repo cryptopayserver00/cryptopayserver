@@ -26,6 +26,7 @@ import { Http } from '@/utils/http/http'
 import { GetBlockchainAddressUrl } from '@/utils/chain/bch'
 import BitcoinCashSVG from '@/assets/chain/bitcoincash.svg'
 import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPanel'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { ChainWalletType } from '@/utils/types'
@@ -239,6 +240,13 @@ const BitcoinCash = () => {
       {loading ? (
         <LoadingBlock label="Loading Bitcoin Cash Wallet…" />
       ) : (
+      <>
+      <WalletNetworkPanel
+        className="mt-12"
+        chainId={CHAINS.BITCOINCASH}
+        network={network}
+        disabled={loading}
+      />
       <div className="mt-12">
         {isSettings ? (
           <div className="max-w-xl">
@@ -369,6 +377,7 @@ const BitcoinCash = () => {
           </div>
         )}
       </div>
+      </>
       )}
     </div>
   )

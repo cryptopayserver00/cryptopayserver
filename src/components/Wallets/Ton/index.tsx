@@ -16,6 +16,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import TonSVG from '@/assets/chain/ton.svg'
 import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPanel'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 
 import { Badge } from '@/components/ui/badge'
@@ -237,6 +238,13 @@ const Ton = () => {
         {loading ? (
           <LoadingBlock label="Loading Ton Wallet…" />
         ) : (
+          <>
+        <WalletNetworkPanel
+          className="mt-10"
+          chainId={CHAINS.TON}
+          network={network}
+          disabled={loading}
+        />
         <div className="mt-10">
           {isSettings ? (
             <div className="max-w-md">
@@ -376,6 +384,7 @@ const Ton = () => {
             </div>
           )}
         </div>
+          </>
         )}
       </div>
     </div>

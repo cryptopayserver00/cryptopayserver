@@ -15,23 +15,33 @@ import {
 import * as ecc from 'tiny-secp256k1';
 import BIP32Factory from 'bip32';
 import { ECPairFactory } from 'ecpair';
-import { GetBlockchainTxUrl, GetNodeApi } from '@/utils/chain/ltc';
-import { BigAdd, BigDiv, BigMul, BigSub, BigIsPositive, BigLt } from '@/utils/number';
-import { ethers } from 'ethers';
+import {
+  GetBlockchainTxUrl,
+  GetBlockCypherApi,
+  GetBlockCypherToken,
+  GetNodeApi,
+} from '@/utils/chain/ltc'
+import { BigAdd, BigDiv, BigMul, BigSub, BigIsPositive, BigLt } from '@/utils/number'
+import { ethers } from 'ethers'
 import {
   mapEsploraTxToDetail,
   mergeEsploraTxDetails,
   satsToCoin,
   summarizeAddressTx,
-} from './utxo_tx';
+} from './utxo_tx'
 
 export class LTC {
-  static chain = CHAINS.LITECOIN;
+  static chain = CHAINS.LITECOIN
 
   static axiosInstance = axios.create({
-    timeout: 50000,
+    timeout: 20000,
     proxy: false,
-  });
+  })
+
+  private static blockCypherParams() {
+    const token = GetBlockCypherToken()
+    return token ? { token } : undefined
+  }
 
   static getNetwork(isMainnet: boolean): bitcoin.Network {
     return isMainnet
@@ -217,71 +227,153 @@ export class LTC {
   }
 
   static async getAssetBalance(isMainnet: boolean, address: string, toLTC: boolean = true): Promise<AssetBalance> {
-    let items = {} as AssetBalance;
-    items.LTC = await this.getBalance(isMainnet, address, toLTC);
-    return items;
+    const items = {} as AssetBalance
+    items.LTC = await this.getBalance(isMainnet, address, toLTC)
+    return items
   }
 
-  static async getBalance(isMainnet: boolean, address: string, toLTC: boolean = true): Promise<string> {
-    const base = GetNodeApi(isMainnet)
+  private static async fetchEsploraBalanceSats(baseUrl: string, address: string): Promise<string | null> {
     try {
-      const { data } = await this.axiosInstance.get(`${base}/address/${address}`)
+      const { data } = await this.axiosInstance.get(`${baseUrl}/address/${address}`)
       const chain = data?.chain_stats || {}
       const mempool = data?.mempool_stats || {}
-      const confirmed = BigSub(
-        String(chain.funded_txo_sum ?? 0),
-        String(chain.spent_txo_sum ?? 0)
-      )
-      const pending = BigSub(
-        String(mempool.funded_txo_sum ?? 0),
-        String(mempool.spent_txo_sum ?? 0)
-      )
-      const sats = BigAdd(confirmed, pending)
-      return toLTC ? BigDiv(sats, '100000000') : sats
+      const confirmed = BigSub(String(chain.funded_txo_sum ?? 0), String(chain.spent_txo_sum ?? 0))
+      const pending = BigSub(String(mempool.funded_txo_sum ?? 0), String(mempool.spent_txo_sum ?? 0))
+      return BigAdd(confirmed, pending)
     } catch (e) {
-      console.warn('[LTC] address stats failed, trying utxo', e)
+      console.warn(`[LTC] esplora address stats failed (${baseUrl})`, e)
+      return null
     }
+  }
 
+  private static async fetchEsploraUtxoBalanceSats(baseUrl: string, address: string): Promise<string | null> {
     try {
-      const { data } = await this.axiosInstance.get(`${base}/address/${address}/utxo`)
-      if (!Array.isArray(data) || data.length === 0) {
-        return '0'
-      }
+      const { data } = await this.axiosInstance.get(`${baseUrl}/address/${address}/utxo`)
+      if (!Array.isArray(data)) return null
       let balance = '0'
       for (const utxo of data) {
         balance = BigAdd(balance, String(utxo?.value ?? 0))
       }
-      return toLTC ? BigDiv(balance, '100000000') : balance
+      return balance
     } catch (e) {
-      console.error(e)
+      console.warn(`[LTC] esplora utxo balance failed (${baseUrl})`, e)
+      return null
+    }
+  }
+
+  private static async fetchBlockCypherBalanceSats(address: string): Promise<string | null> {
+    const base = GetBlockCypherApi(true)
+    if (!base) return null
+    try {
+      const { data } = await this.axiosInstance.get(`${base}/addrs/${address}/balance`, {
+        params: this.blockCypherParams(),
+      })
+      // final_balance includes unconfirmed; matches UI expectation of total holdings.
+      const sats = data?.final_balance ?? data?.balance
+      if (sats == null || !Number.isFinite(Number(sats))) return null
+      return String(sats)
+    } catch (e) {
+      console.warn('[LTC] BlockCypher balance failed', e)
+      return null
+    }
+  }
+
+  static async getBalance(isMainnet: boolean, address: string, toLTC: boolean = true): Promise<string> {
+    const esplora = GetNodeApi(isMainnet)
+    let sats =
+      (await this.fetchEsploraBalanceSats(esplora, address)) ??
+      (await this.fetchEsploraUtxoBalanceSats(esplora, address))
+
+    if (sats == null && isMainnet) {
+      sats = await this.fetchBlockCypherBalanceSats(address)
+    }
+
+    if (sats == null) {
+      console.error('[LTC] all balance endpoints failed', address)
       return '0'
+    }
+    return toLTC ? BigDiv(sats, '100000000') : sats
+  }
+
+  private static parseEsploraUtxos(data: unknown, confirmedOnly = true): UnspentTransactionOutput[] {
+    if (!Array.isArray(data)) return []
+    const out: UnspentTransactionOutput[] = []
+    for (const utxo of data) {
+      if (!utxo?.txid || utxo.vout == null || utxo.value == null) continue
+      if (confirmedOnly && !utxo.status?.confirmed) continue
+      out.push({
+        txid: String(utxo.txid),
+        vout: Number(utxo.vout),
+        value: Number(utxo.value),
+      })
+    }
+    return out
+  }
+
+  private static parseBlockCypherUtxos(data: any, confirmedOnly = true): UnspentTransactionOutput[] {
+    const refs = [
+      ...(Array.isArray(data?.txrefs) ? data.txrefs : []),
+      ...(confirmedOnly ? [] : Array.isArray(data?.unconfirmed_txrefs) ? data.unconfirmed_txrefs : []),
+    ]
+    const out: UnspentTransactionOutput[] = []
+    for (const ref of refs) {
+      if (!ref?.tx_hash || ref.tx_output_n == null || ref.value == null) continue
+      if (ref.spent) continue
+      // outputs only (inputs have tx_input_n >= 0)
+      if (typeof ref.tx_input_n === 'number' && ref.tx_input_n >= 0) continue
+      if (confirmedOnly && Number(ref.confirmations ?? 0) <= 0) continue
+      out.push({
+        txid: String(ref.tx_hash),
+        vout: Number(ref.tx_output_n),
+        value: Number(ref.value),
+      })
+    }
+    return out
+  }
+
+  private static async fetchBlockCypherUtxos(address: string): Promise<UnspentTransactionOutput[] | null> {
+    const base = GetBlockCypherApi(true)
+    if (!base) return null
+    try {
+      const { data } = await this.axiosInstance.get(`${base}/addrs/${address}`, {
+        params: {
+          ...this.blockCypherParams(),
+          unspentOnly: true,
+          includeScript: false,
+          limit: 2000,
+        },
+      })
+      const confirmed = this.parseBlockCypherUtxos(data, true)
+      if (confirmed.length) return confirmed
+      const all = this.parseBlockCypherUtxos(data, false)
+      return all
+    } catch (e) {
+      console.warn('[LTC] BlockCypher utxo failed', e)
+      return null
     }
   }
 
   static async getAddressUtxo(isMainnet: boolean, address: string): Promise<UnspentTransactionOutput[]> {
+    const esplora = GetNodeApi(isMainnet)
     try {
-      const url = `${GetNodeApi(isMainnet)}/address/${address}/utxo`
-      const response = await this.axiosInstance.get(url)
-      if (!Array.isArray(response.data)) return []
-      const out: UnspentTransactionOutput[] = []
-      for (const utxo of response.data) {
-        if (!utxo?.status?.confirmed) continue
-        if (!utxo.txid || utxo.vout == null || utxo.value == null) continue
-        out.push({
-          txid: String(utxo.txid),
-          vout: Number(utxo.vout),
-          value: Number(utxo.value),
-        })
-      }
-      return out
+      const { data } = await this.axiosInstance.get(`${esplora}/address/${address}/utxo`)
+      const confirmed = this.parseEsploraUtxos(data, true)
+      if (confirmed.length) return confirmed
+      return this.parseEsploraUtxos(data, false)
     } catch (e) {
-      console.error(e)
-      throw new Error('can not get the utxo of ltc')
+      console.warn(`[LTC] esplora utxo failed (${esplora})`, e)
     }
+
+    if (isMainnet) {
+      const fallback = await this.fetchBlockCypherUtxos(address)
+      if (fallback) return fallback
+    }
+
+    throw new Error('can not get the utxo of ltc')
   }
 
   static async getCurrentFeeRate(isMainnet: boolean): Promise<BTCFeeRate> {
-    // LTC fees are usually low; keep modest defaults if litecoinspace is down.
+    // LTC fees are usually low; keep modest defaults if public indexers are down.
     const defaults: BTCFeeRate = {
       fastest: 5,
       halfHour: 2,
@@ -308,7 +400,30 @@ export class LTC {
         }
       }
     } catch (e) {
-      console.warn('litecoinspace fee rate unavailable, using defaults', e)
+      console.warn('[LTC] litecoinspace fee rate unavailable', e)
+    }
+
+    if (isMainnet) {
+      const base = GetBlockCypherApi(true)
+      if (base) {
+        try {
+          const { data } = await this.axiosInstance.get(base, {
+            params: this.blockCypherParams(),
+          })
+          // BlockCypher quotes sat/kB; convert roughly to sat/vB.
+          const perKbToVb = (perKb: unknown, fallback: number) =>
+            normalize(Number(perKb) / 1000, fallback)
+          return {
+            fastest: perKbToVb(data?.high_fee_per_kb, defaults.fastest),
+            halfHour: perKbToVb(data?.medium_fee_per_kb, defaults.halfHour),
+            hour: perKbToVb(data?.medium_fee_per_kb, defaults.hour),
+            economy: perKbToVb(data?.low_fee_per_kb, defaults.economy),
+            minimum: perKbToVb(data?.low_fee_per_kb, defaults.minimum),
+          }
+        } catch (e) {
+          console.warn('[LTC] BlockCypher fee rate unavailable', e)
+        }
+      }
     }
 
     return defaults
@@ -316,17 +431,105 @@ export class LTC {
 
   static async broadcastTransaction(isMainnet: boolean, data: string): Promise<string> {
     try {
-      const url = `${GetNodeApi(isMainnet)}/tx`;
-      const response = await this.axiosInstance.post(url, data);
-
+      const url = `${GetNodeApi(isMainnet)}/tx`
+      const response = await this.axiosInstance.post(url, data, {
+        headers: { 'Content-Type': 'text/plain' },
+      })
       if (response.data) {
-        return response.data;
+        return typeof response.data === 'string' ? response.data : String(response.data)
       }
-
-      throw new Error('can not broadcast tx of ltc');
     } catch (e) {
-      console.error(e);
-      throw new Error('can not broadcast tx of ltc');
+      console.warn('[LTC] esplora broadcast failed', e)
+      if (!isMainnet) {
+        throw new Error('can not broadcast tx of ltc')
+      }
+    }
+
+    if (isMainnet) {
+      const base = GetBlockCypherApi(true)
+      if (base) {
+        try {
+          const response = await this.axiosInstance.post(
+            `${base}/txs/push`,
+            { tx: data },
+            { params: this.blockCypherParams() }
+          )
+          const hash = response.data?.tx?.hash || response.data?.hash
+          if (hash) return String(hash)
+        } catch (e) {
+          console.error('[LTC] BlockCypher broadcast failed', e)
+        }
+      }
+    }
+
+    throw new Error('can not broadcast tx of ltc')
+  }
+
+  private static mapBlockCypherTxToDetail(
+    isMainnet: boolean,
+    address: string,
+    tx: any
+  ): TransactionDetail | null {
+    if (!tx?.hash) return null
+
+    const addrLower = address.toLowerCase()
+    let received = 0
+    let sent = 0
+
+    for (const input of tx.inputs || []) {
+      const addrs: string[] = input?.addresses || []
+      if (addrs.some((a) => String(a).toLowerCase() === addrLower)) {
+        sent += Number(input.output_value ?? 0)
+      }
+    }
+    for (const output of tx.outputs || []) {
+      const addrs: string[] = output?.addresses || []
+      if (addrs.some((a) => String(a).toLowerCase() === addrLower)) {
+        received += Number(output.value ?? 0)
+      }
+    }
+
+    const net = received - sent
+    const confirmations = Number(tx.confirmations ?? 0)
+    const blockHeight = Number(tx.block_height ?? -1)
+    const confirmed =
+      confirmations > 0 || (Number.isFinite(blockHeight) && blockHeight > 0)
+    const tsRaw = tx.confirmed || tx.received
+    const blockTimestamp = tsRaw ? Math.floor(new Date(tsRaw).getTime() / 1000) : 0
+
+    return {
+      hash: String(tx.hash),
+      value: satsToCoin(Math.abs(net)),
+      asset: COINS.LTC,
+      fee: satsToCoin(tx.fees ?? 0),
+      type: net >= 0 ? TRANSACTIONTYPE.RECEIVED : TRANSACTIONTYPE.SEND,
+      status: confirmed ? TRANSACTIONSTATUS.SUCCESS : TRANSACTIONSTATUS.PENDING,
+      blockTimestamp: Number.isFinite(blockTimestamp) ? blockTimestamp : 0,
+      blockNumber: confirmed && blockHeight > 0 ? blockHeight : 0,
+      url: GetBlockchainTxUrl(isMainnet, String(tx.hash)),
+    }
+  }
+
+  private static async fetchBlockCypherTransactions(
+    isMainnet: boolean,
+    address: string
+  ): Promise<TransactionDetail[] | null> {
+    const base = GetBlockCypherApi(true)
+    if (!base || !isMainnet) return null
+    try {
+      const { data } = await this.axiosInstance.get(`${base}/addrs/${address}/full`, {
+        params: {
+          ...this.blockCypherParams(),
+          limit: 50,
+        },
+      })
+      const txs = Array.isArray(data?.txs) ? data.txs : []
+      return txs
+        .map((tx: any) => this.mapBlockCypherTxToDetail(isMainnet, address, tx))
+        .filter((row: TransactionDetail | null): row is TransactionDetail => row != null)
+    } catch (e) {
+      console.warn('[LTC] BlockCypher transactions failed', e)
+      return null
     }
   }
 
@@ -354,35 +557,91 @@ export class LTC {
         )
         .filter((row): row is TransactionDetail => row != null)
 
+      if (mapped.length > 0) {
+        return mergeEsploraTxDetails(mapped)
+      }
+
+      const esploraFailed =
+        confirmedResp.status === 'rejected' && mempoolResp.status === 'rejected'
+      if (esploraFailed && isMainnet) {
+        const fallback = await this.fetchBlockCypherTransactions(isMainnet, address)
+        if (fallback) return fallback
+      }
+
       return mergeEsploraTxDetails(mapped)
     } catch (e) {
-      console.error(e)
-      return []
+      console.warn('[LTC] esplora transactions failed', e)
+      if (isMainnet) {
+        const fallback = await this.fetchBlockCypherTransactions(isMainnet, address)
+        if (fallback) return fallback
+      }
+    }
+
+    return []
+  }
+
+  private static async fetchBlockCypherTransactionDetail(
+    isMainnet: boolean,
+    hash: string,
+    address?: string
+  ): Promise<TransactionDetail | null> {
+    const base = GetBlockCypherApi(true)
+    if (!base || !isMainnet) return null
+    try {
+      const { data } = await this.axiosInstance.get(`${base}/txs/${hash}`, {
+        params: this.blockCypherParams(),
+      })
+      if (!data?.hash) return null
+      if (address) {
+        return this.mapBlockCypherTxToDetail(isMainnet, address, data)
+      }
+      const confirmations = Number(data.confirmations ?? 0)
+      const blockHeight = Number(data.block_height ?? -1)
+      const confirmed =
+        confirmations > 0 || (Number.isFinite(blockHeight) && blockHeight > 0)
+      const tsRaw = data.confirmed || data.received
+      const blockTimestamp = tsRaw ? Math.floor(new Date(tsRaw).getTime() / 1000) : 0
+      return {
+        hash: String(data.hash),
+        asset: COINS.LTC,
+        fee: satsToCoin(data.fees ?? 0),
+        status: confirmed ? TRANSACTIONSTATUS.SUCCESS : TRANSACTIONSTATUS.PENDING,
+        blockTimestamp: Number.isFinite(blockTimestamp) ? blockTimestamp : 0,
+        blockNumber: confirmed && blockHeight > 0 ? blockHeight : 0,
+        url: GetBlockchainTxUrl(isMainnet, String(data.hash)),
+      }
+    } catch (e) {
+      console.warn('[LTC] BlockCypher tx detail failed', e)
+      return null
     }
   }
 
-  static async getTransactionDetail(isMainnet: boolean, hash: string, address?: string): Promise<TransactionDetail> {
+  static async getTransactionDetail(
+    isMainnet: boolean,
+    hash: string,
+    address?: string
+  ): Promise<TransactionDetail> {
     try {
-      const url = `${GetNodeApi(isMainnet)}/tx/${hash}`;
-      const response = await this.axiosInstance.get(url);
+      const url = `${GetNodeApi(isMainnet)}/tx/${hash}`
+      const response = await this.axiosInstance.get(url)
       if (response.data) {
-        let status = TRANSACTIONSTATUS.PENDING;
+        let status = TRANSACTIONSTATUS.PENDING
         if (response.data.status.confirmed) {
-          status = TRANSACTIONSTATUS.SUCCESS;
+          status = TRANSACTIONSTATUS.SUCCESS
         }
 
         let blockTimestamp = 0,
-          blockNumber = 0;
+          blockNumber = 0
         if (response.data.status.confirmed) {
-          blockTimestamp = response.data.status.block_time;
-          blockNumber = response.data.status.block_height;
+          blockTimestamp = response.data.status.block_time
+          blockNumber = response.data.status.block_height
         }
 
-        const explorerUrl = GetBlockchainTxUrl(isMainnet, response.data.txid);
-        const feeCoin = satsToCoin(response.data.fee);
+        const explorerUrl = GetBlockchainTxUrl(isMainnet, response.data.txid)
+        const feeCoin = satsToCoin(response.data.fee)
 
         if (address) {
-          const { type: txType, valueCoin } = summarizeAddressTx(address, response.data);
+          const { type: txType, valueCoin } = summarizeAddressTx(address, response.data)
           return {
             hash: response.data.txid,
             value: valueCoin,
@@ -393,25 +652,27 @@ export class LTC {
             blockTimestamp: blockTimestamp,
             blockNumber: blockNumber,
             url: explorerUrl,
-          };
-        } else {
-          return {
-            hash: response.data.txid,
-            asset: COINS.LTC,
-            fee: feeCoin,
-            status: status,
-            blockTimestamp: blockTimestamp,
-            blockNumber: blockNumber,
-            url: explorerUrl,
-          };
+          }
+        }
+
+        return {
+          hash: response.data.txid,
+          asset: COINS.LTC,
+          fee: feeCoin,
+          status: status,
+          blockTimestamp: blockTimestamp,
+          blockNumber: blockNumber,
+          url: explorerUrl,
         }
       }
-
-      throw new Error('can not get the transaction of ltc');
     } catch (e) {
-      console.error(e);
-      throw new Error('can not get the transaction of ltc');
+      console.warn('[LTC] esplora tx detail failed', e)
     }
+
+    const fallback = await this.fetchBlockCypherTransactionDetail(isMainnet, hash, address)
+    if (fallback) return fallback
+
+    throw new Error('can not get the transaction of ltc')
   }
 
   static async sendTransaction(isMainnet: boolean, req: SendTransaction): Promise<string> {

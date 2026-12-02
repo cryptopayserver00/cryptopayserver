@@ -293,8 +293,11 @@ export class WEB3 {
         return await POL.getGasPrice(isMainnet)
       case CHAINS.AVALANCHE:
         return await AVAX.getGasPrice(isMainnet)
-      case CHAINS.SOLANA:
-        return await SOLANA.getFeePerSignature(isMainnet)
+      case CHAINS.SOLANA: {
+        // Keep a numeric fee for Send; wallet page uses find_solana_network_info.
+        const info = await SOLANA.getNetworkInfo(isMainnet)
+        return info.feePerSignatureSol
+      }
       case CHAINS.BITCOINCASH:
         return await BITCOINCASH.getCurrentFeeRate(isMainnet)
       case CHAINS.TRON:

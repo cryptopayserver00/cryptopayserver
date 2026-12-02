@@ -140,7 +140,11 @@ const SolanaSend = () => {
         },
       })
       if (response.result && response.data != null) {
-        setNetworkFee(Number(FormatCryptoAmount(response.data, 9)) || 0)
+        const raw =
+          typeof response.data === 'number'
+            ? response.data
+            : Number(response.data.feePerSignatureSol)
+        setNetworkFee(Number(FormatCryptoAmount(Number.isFinite(raw) ? raw : 0, 9)) || 0)
       }
     } catch (e) {
       console.warn('Solana fee rate unavailable', e)

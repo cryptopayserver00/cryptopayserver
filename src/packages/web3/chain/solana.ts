@@ -11,6 +11,7 @@ import {
   CreateSolanaTransaction,
   QRCodeText,
   SendTransaction,
+  SolanaNetworkInfo,
   SolanaTransactionDetail,
   TransactionDetail,
   TransactionRequest,
@@ -502,6 +503,64 @@ export class SOLANA {
     } catch (e) {
       console.error(e)
       throw new Error('can not get the transaction of solana')
+    }
+  }
+
+  static async getNetworkInfo(isMainnet: boolean): Promise<SolanaNetworkInfo> {
+    const defaults: SolanaNetworkInfo = {
+      feePerSignatureSol: this.DEFAULT_FEE_SOL,
+      feePerSignatureLamports: Math.round(this.DEFAULT_FEE_SOL * LAMPORTS_PER_SOL),
+      slot: 0,
+      blockHeight: 0,
+      epoch: 0,
+      slotIndex: 0,
+      slotsInEpoch: 0,
+      epochProgress: 0,
+      rentExemptMinSol: 0.00089088,
+      priorityFeeMicroLamports: 0,
+    }
+
+    try {
+      const connection = await this.getConnection(isMainnet)
+
+      const [epochInfo, blockHeight, rentLamports, feeSol, recentFees] = await Promise.all([
+        connection.getEpochInfo('confirmed'),
+        connection.getBlockHeight('confirmed').catch(() => 0),
+        connection.getMinimumBalanceForRentExemption(0).catch(() => 890_880),
+        this.getFeePerSignature(isMainnet),
+        connection.getRecentPrioritizationFees().catch(() => [] as { prioritizationFee: number }[]),
+      ])
+
+      const sortedFees = (recentFees || [])
+        .map((f) => Number(f?.prioritizationFee) || 0)
+        .filter((n) => n > 0)
+        .sort((a, b) => a - b)
+      const medianPriority =
+        sortedFees.length > 0 ? sortedFees[Math.floor(sortedFees.length / 2)] : 0
+
+      const slotsInEpoch = Number(epochInfo.slotsInEpoch) || 0
+      const slotIndex = Number(epochInfo.slotIndex) || 0
+      const epochProgress =
+        slotsInEpoch > 0 ? Math.min(100, Math.max(0, (slotIndex / slotsInEpoch) * 100)) : 0
+
+      const feePerSignatureSol =
+        Number.isFinite(feeSol) && feeSol > 0 ? feeSol : this.DEFAULT_FEE_SOL
+
+      return {
+        feePerSignatureSol,
+        feePerSignatureLamports: Math.round(feePerSignatureSol * LAMPORTS_PER_SOL),
+        slot: Number(epochInfo.absoluteSlot) || 0,
+        blockHeight: Number(blockHeight) || 0,
+        epoch: Number(epochInfo.epoch) || 0,
+        slotIndex,
+        slotsInEpoch,
+        epochProgress,
+        rentExemptMinSol: Number(rentLamports) / LAMPORTS_PER_SOL,
+        priorityFeeMicroLamports: medianPriority,
+      }
+    } catch (e) {
+      console.warn('[SOLANA] getNetworkInfo failed, using defaults', e)
+      return defaults
     }
   }
 

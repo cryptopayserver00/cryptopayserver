@@ -19,7 +19,6 @@ import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPane
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -32,11 +31,11 @@ import {
 import { useShallow } from 'zustand/react/shallow'
 import { SolanaWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 
 const Solana = () => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<SolanaWalletType[]>([])
-  const [feeRate, setFeeRate] = useState<number>(0)
   const [loading, setLoading] = useState(true)
 
   const [settingId, setSettingId] = useState<number>(0)
@@ -137,23 +136,6 @@ const Solana = () => {
     }
   }
 
-  const getSolanaFeeRate = async (network: string) => {
-    try {
-      const response: any = await axios.get(Http.find_fee_rate, {
-        params: {
-          chain_id: CHAINS.SOLANA,
-          network: network === 'mainnet' ? 1 : 2,
-        },
-      })
-      if (response.result && response.data != null) {
-        setFeeRate(Number(response.data) || 0)
-      }
-    } catch (e) {
-      // Non-blocking: RPC quota / outage should not toast the whole wallet page
-      console.warn('Solana fee rate unavailable', e)
-    }
-  }
-
   const updatePaymentSetting = async () => {
     try {
       const response: any = await axios.put(Http.update_payment_setting_by_id, {
@@ -183,7 +165,6 @@ const Solana = () => {
       await Promise.all([
         getSolanaWalletAddress(walletId, network),
         getSolanaPaymentSetting(userId, storeId, network),
-        getSolanaFeeRate(network),
       ])
     } finally {
       setLoading(false)
@@ -250,14 +231,12 @@ const Solana = () => {
           <LoadingBlock label="Loading Solana Wallet…" />
         ) : (
           <>
-        <div className="mt-10">
-          <Card className="inline-block">
-            <CardContent className="px-10 py-6 text-center">
-              <p className="text-muted-foreground">Fee Per Signature</p>
-              <p className="mt-2 font-semibold">{feeRate} Sol</p>
-            </CardContent>
-          </Card>
-        </div>
+        <WalletNetworkPanel
+          className="mt-10"
+          chainId={CHAINS.SOLANA}
+          network={network}
+          disabled={loading}
+        />
 
         <div className="mt-10">
           {isSettings ? (

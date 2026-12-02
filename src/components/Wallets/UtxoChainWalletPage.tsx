@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import Image, { StaticImageData } from 'next/image'
 import { Copy, Settings, UserCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,18 +24,11 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPanel'
+import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
-import { ChainWalletType, UtxoFeeType } from '@/utils/types'
+import { ChainWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
-
-const FEE_TIERS: { key: keyof UtxoFeeType; label: string }[] = [
-  { key: 'minimum', label: 'Minimum' },
-  { key: 'economy', label: 'Economy' },
-  { key: 'hour', label: 'Hour' },
-  { key: 'halfHour', label: 'HalfHour' },
-  { key: 'fastest', label: 'Fastest' },
-]
 
 type Props = {
   chainId: CHAINS
@@ -58,7 +50,6 @@ const UtxoChainWalletPage = ({
 }: Props) => {
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
-  const [feeObj, setFeeObj] = useState<UtxoFeeType>()
   const [settingId, setSettingId] = useState<number>(0)
   const [paymentExpire, setPaymentExpire] = useState<number>(0)
   const [confirmBlock, setConfirmBlock] = useState<number>(0)
@@ -182,28 +173,6 @@ const UtxoChainWalletPage = ({
     }
   }
 
-  const getFeeRate = async (network: string) => {
-    try {
-      const response: any = await axios.get(Http.find_fee_rate, {
-        params: { chain_id: chainId, network: network === 'mainnet' ? 1 : 2 },
-      })
-      if (response.result) {
-        setFeeObj({
-          fastest: response.data.fastest,
-          halfHour: response.data.halfHour,
-          hour: response.data.hour,
-          economy: response.data.economy,
-          minimum: response.data.minimum,
-        })
-      }
-    } catch (e) {
-      setSnackSeverity('error')
-      setSnackMessage(getApiErrorMessage(e))
-      setSnackOpen(true)
-      console.error(e)
-    }
-  }
-
   const onClickRescanAddress = async () => {
     await getWalletAddress(walletId, network)
     setSnackSeverity('success')
@@ -223,7 +192,6 @@ const UtxoChainWalletPage = ({
       await Promise.all([
         getWalletAddress(walletId, network),
         getPaymentSetting(userId, storeId, network),
-        getFeeRate(network),
       ])
     } finally {
       setLoading(false)
@@ -281,19 +249,12 @@ const UtxoChainWalletPage = ({
         <LoadingBlock label={`Loading ${displayName}…`} />
       ) : (
       <>
-      <div className="mt-12">
-        <h2 className="text-lg font-semibold">Transaction Fee</h2>
-        <div className="mt-4 grid grid-cols-2 gap-4 text-center sm:grid-cols-5">
-          {FEE_TIERS.map(({ key, label }) => (
-            <Card key={key}>
-              <CardContent className="py-6">
-                <p className="text-muted-foreground">{label}</p>
-                <p className="mt-2 text-lg font-bold">{feeObj?.[key]} sat/vB</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
+      <WalletNetworkPanel
+        className="mt-12"
+        chainId={chainId}
+        network={network}
+        disabled={loading}
+      />
 
       <div className="mt-12">
         {isSettings ? (
