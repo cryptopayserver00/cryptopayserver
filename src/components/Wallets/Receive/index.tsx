@@ -3,7 +3,7 @@ import { useRouter } from 'next/router'
 import Image from 'next/image'
 import Link from 'next/link'
 import { QRCodeSVG } from 'qrcode.react'
-import { ArrowLeft, Check, Copy, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, Copy, Wallet } from 'lucide-react'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
 const WalletsReceive = () => {
   const router = useRouter()
@@ -30,6 +31,8 @@ const WalletsReceive = () => {
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showFullAddress, setShowFullAddress] = useState(false)
+  const [sweepEnabled, setSweepEnabled] = useState<boolean | null>(null)
+  const [sweepMessage, setSweepMessage] = useState('')
 
   const { hideSensitiveInfo, address: maskAddress } = useHideSensitiveInfo()
 
@@ -84,11 +87,37 @@ const WalletsReceive = () => {
     }
   }
 
+  const loadSweepStatus = async (chainIdValue: number, networkValue: string) => {
+    try {
+      const response: any = await axios.get(Http.find_sweep_status, {
+        params: {
+          chain_id: chainIdValue,
+          network: networkValue === 'mainnet' ? 1 : 2,
+        },
+      })
+      if (response.result && response.data) {
+        setSweepEnabled(Boolean(response.data.enabled))
+        setSweepMessage(String(response.data.message || ''))
+      } else {
+        setSweepEnabled(false)
+        setSweepMessage(
+          response.message ||
+            'Blockchain payment monitoring status is unavailable for this network.'
+        )
+      }
+    } catch (e) {
+      console.error(e)
+      setSweepEnabled(false)
+      setSweepMessage('Could not verify blockchain payment monitoring status.')
+    }
+  }
+
   useEffect(() => {
     if (!chainId || !storeId || !network) {
       return
     }
     getWallet(chainId, storeId, network)
+    void loadSweepStatus(chainId, network)
   }, [chainId, storeId, network])
 
   const copyAddress = async () => {
@@ -214,9 +243,20 @@ const WalletsReceive = () => {
         <div>
           <h2 className="text-xl font-semibold">Latest transactions</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Recent on-chain activity for this receive address
+            Monitored deposits only — transactions indexed by block scanning for this receive
+            address. Wallet pages may show fuller explorer history.
           </p>
         </div>
+        {sweepEnabled === false && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Payment monitoring unavailable</AlertTitle>
+            <AlertDescription>
+              {sweepMessage ||
+                'Block scanning is not enabled for this network. Incoming payments cannot be detected here until monitoring is turned on.'}
+            </AlertDescription>
+          </Alert>
+        )}
         {chainId && storeId && network ? (
           <TransactionDataGrid
             source="none"
@@ -224,6 +264,7 @@ const WalletsReceive = () => {
             storeId={Number(storeId)}
             network={String(network)}
             address={address}
+            monitoringEnabled={sweepEnabled !== false}
           />
         ) : (
           <p

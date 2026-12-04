@@ -206,6 +206,7 @@ export class Http {
   static checkout_chain_address_status = this.baseApiPath + '/tool/checkout_chain_address_status'
   static find_fee_rate = this.baseApiPath + '/tool/find_fee_rate'
   static find_network_info = this.baseApiPath + '/tool/find_network_info'
+  static find_sweep_status = this.baseApiPath + '/tool/find_sweep_status'
   static find_solana_network_info = this.baseApiPath + '/tool/find_solana_network_info'
   static find_gas_fee = this.baseApiPath + '/tool/find_gas_fee'
   static parse_qrcode_text = this.baseApiPath + '/tool/parse_qrcode_text'

@@ -50,6 +50,8 @@ interface GridType {
   storeId?: number
   network: string
   address?: string
+  /** When false, empty state explains that block scanning / monitoring is off. */
+  monitoringEnabled?: boolean
 }
 
 function normalizeDirection(type?: string): 'received' | 'send' | 'other' {
@@ -199,6 +201,7 @@ export default function TransactionDataGrid(props: GridType) {
 
   const totalPages = Math.max(1, Math.ceil(rowCount / pageSize))
   const canFetch = Boolean(resolvedStoreId && props.network)
+  const monitoringOff = props.monitoringEnabled === false
 
   return (
     <div className="w-full space-y-4">
@@ -209,33 +212,41 @@ export default function TransactionDataGrid(props: GridType) {
             <p className="text-xs text-muted-foreground">
               {!canFetch
                 ? 'Select a store to load transactions'
-                : loading && rows.length === 0
-                  ? 'Loading…'
-                  : rowCount > 0
-                    ? `${rowCount} record${rowCount === 1 ? '' : 's'}`
-                    : addressFilter
-                      ? 'No records for this filter'
-                      : 'No transactions yet'}
+                : monitoringOff
+                  ? 'Monitoring disabled for this network'
+                  : loading && rows.length === 0
+                    ? 'Loading…'
+                    : rowCount > 0
+                      ? `${rowCount} monitored record${rowCount === 1 ? '' : 's'}`
+                      : addressFilter
+                        ? 'No monitored records for this filter'
+                        : 'No monitored transactions yet'}
             </p>
           </div>
         </div>
 
-        {loading && rows.length === 0 && canFetch ? (
+        {loading && rows.length === 0 && canFetch && !monitoringOff ? (
           <LoadingBlock label="Loading transactions…" compact />
-        ) : !canFetch || rows.length === 0 ? (
+        ) : !canFetch || rows.length === 0 || monitoringOff ? (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
               <Inbox className="h-5 w-5 text-muted-foreground" />
             </div>
             <p className="text-sm font-medium">
-              {!canFetch ? 'Waiting for store' : 'No transactions found'}
+              {!canFetch
+                ? 'Waiting for store'
+                : monitoringOff
+                  ? 'Payment monitoring is off'
+                  : 'No monitored transactions found'}
             </p>
             <p className="max-w-sm text-xs text-muted-foreground">
               {!canFetch
                 ? 'Open a store first, then transactions for its wallet addresses will load here.'
-                : addressFilter
-                  ? 'Try another address filter, or clear the search to see all store activity.'
-                  : 'Incoming and outgoing transfers for this store will appear here once available.'}
+                : monitoringOff
+                  ? 'Block scanning is not enabled for this network, so deposits cannot be indexed or shown here.'
+                  : addressFilter
+                    ? 'Only deposits indexed by block scanning appear here. Explorer history on the wallet page may show more.'
+                    : 'Only deposits indexed by block scanning appear here once monitoring detects them.'}
             </p>
           </div>
         ) : (

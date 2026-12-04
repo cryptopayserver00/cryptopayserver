@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { ArrowLeft, Plus, Search } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Plus, Search } from 'lucide-react'
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -53,6 +54,8 @@ const PaymentInvoices = () => {
   const [notificationEmail, setNotificationEmail] = useState<string>('')
   const [showBtcLn, setShowBtcLn] = useState<boolean>(false)
   const [showBtcLnUrl, setShowBtcLnUrl] = useState<boolean>(false)
+  const [sweepEnabled, setSweepEnabled] = useState<boolean | null>(null)
+  const [sweepMessage, setSweepMessage] = useState('')
 
   const [search, setSearch] = useState<string>('')
   const [orderStatus, setOrderStatus] = useState<string>(ORDER_STATUS.AllStatus)
@@ -143,6 +146,44 @@ const PaymentInvoices = () => {
   }, [chainName])
 
   useEffect(() => {
+    if (!openCreateInvoice || !chainName || !network) {
+      return
+    }
+
+    let cancelled = false
+    const loadSweep = async () => {
+      try {
+        const response: any = await axios.get(Http.find_sweep_status, {
+          params: {
+            chain_id: FindChainIdsByChainNames(chainName),
+            network: network === 'mainnet' ? 1 : 2,
+          },
+        })
+        if (cancelled) return
+        if (response.result && response.data) {
+          setSweepEnabled(Boolean(response.data.enabled))
+          setSweepMessage(String(response.data.message || ''))
+        } else {
+          setSweepEnabled(false)
+          setSweepMessage(
+            response.message ||
+              'Blockchain payment monitoring is unavailable for this network.'
+          )
+        }
+      } catch (e) {
+        if (cancelled) return
+        console.error(e)
+        setSweepEnabled(false)
+        setSweepMessage('Could not verify blockchain payment monitoring status.')
+      }
+    }
+    void loadSweep()
+    return () => {
+      cancelled = true
+    }
+  }, [openCreateInvoice, chainName, network])
+
+  useEffect(() => {
     if (crypto && amount && currency && amount > 0) {
       updateRate()
     }
@@ -170,6 +211,16 @@ const PaymentInvoices = () => {
     if (!chainName) {
       setSnackSeverity('error')
       setSnackMessage('Please select a network')
+      setSnackOpen(true)
+      return
+    }
+
+    if (sweepEnabled === false) {
+      setSnackSeverity('error')
+      setSnackMessage(
+        sweepMessage ||
+          'Blockchain payment monitoring is not enabled for this network. Invoice creation is blocked.'
+      )
       setSnackOpen(true)
       return
     }
@@ -271,10 +322,23 @@ const PaymentInvoices = () => {
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back
                 </Button>
-                <Button onClick={onClickCreateInvoice}>Create</Button>
+                <Button onClick={onClickCreateInvoice} disabled={sweepEnabled === false}>
+                  Create
+                </Button>
               </>
             }
           />
+
+          {sweepEnabled === false && (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Blockchain monitoring disabled</AlertTitle>
+              <AlertDescription>
+                {sweepMessage ||
+                  'This network is not being scanned for payments. Incoming on-chain deposits cannot be detected, so invoices cannot be created until monitoring is enabled.'}
+              </AlertDescription>
+            </Alert>
+          )}
 
           <Card>
             <CardHeader className="pb-4">

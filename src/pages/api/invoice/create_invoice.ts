@@ -34,6 +34,7 @@ import {
 import { resolveAndValidateInvoicePrice } from '@/lib/security/invoice-price'
 import { signPublicResource } from '@/lib/security/public-token'
 import { assertSafeHttpUrl } from '@/lib/security/safe-url'
+import { checkChainSweepEnabled } from '@/packages/web3/sweep_status'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -86,6 +87,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const network = Number(req.body.network)
     if (!network) {
       return res.status(200).json({ message: 'Invalid network', result: false, data: null })
+    }
+
+    const sweep = await checkChainSweepEnabled(chainId, network)
+    if (!sweep.ok) {
+      return res.status(200).json({
+        message: sweep.message || 'Blockchain payment monitoring is not enabled',
+        result: false,
+        data: null,
+      })
     }
 
     if (req.body.amount == null || req.body.amount === '' || !BigIsPositive(req.body.amount)) {

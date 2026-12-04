@@ -5,6 +5,20 @@ export interface BlockScanWalletType {
   chain_id: number
 }
 
+export type SweepChainStatus = {
+  chainId: number
+  name: string
+  networkName: string
+  enabled: boolean
+}
+
+export type SweepStatus = {
+  openSweepBlock: boolean
+  sweepMainnet: boolean
+  enabledChainIds: number[]
+  chains: SweepChainStatus[]
+}
+
 export class BLOCKSCAN {
   /** Empty when unset — callers treat missing config as a soft failure (no silent SaaS fallback). */
   static get baseUrl(): string {
@@ -155,6 +169,40 @@ export class BLOCKSCAN {
         return response.data.data
       }
 
+      return null
+    } catch (e) {
+      console.error(e)
+      return null
+    }
+  }
+
+  static async getSweepStatus(): Promise<SweepStatus | null> {
+    try {
+      if (!this.isConfigured) {
+        return null
+      }
+      const url = this.baseUrl + '/sweepStatus'
+      const response: any = await this.axiosInstance.get(url)
+      if (response?.data?.code === 10200 && response.data.data) {
+        const data = response.data.data
+        return {
+          openSweepBlock: Boolean(data.open_sweep_block ?? data.openSweepBlock),
+          sweepMainnet: Boolean(data.sweep_mainnet ?? data.sweepMainnet),
+          enabledChainIds: Array.isArray(data.enabled_chain_ids)
+            ? data.enabled_chain_ids.map((id: any) => Number(id)).filter((id: number) => Number.isFinite(id) && id > 0)
+            : Array.isArray(data.enabledChainIds)
+              ? data.enabledChainIds.map((id: any) => Number(id)).filter((id: number) => Number.isFinite(id) && id > 0)
+              : [],
+          chains: Array.isArray(data.chains)
+            ? data.chains.map((item: any) => ({
+                chainId: Number(item.chain_id ?? item.chainId),
+                name: String(item.name || ''),
+                networkName: String(item.network_name ?? item.networkName ?? ''),
+                enabled: Boolean(item.enabled),
+              }))
+            : [],
+        }
+      }
       return null
     } catch (e) {
       console.error(e)

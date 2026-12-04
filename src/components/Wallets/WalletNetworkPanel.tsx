@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AlertTriangle } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -28,25 +30,47 @@ export default function WalletNetworkPanel({
 }: Props) {
   const [info, setInfo] = useState<WalletNetworkInfo | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [sweepEnabled, setSweepEnabled] = useState<boolean | null>(null)
+  const [sweepMessage, setSweepMessage] = useState('')
 
   const load = useCallback(async () => {
     if (!chainId) return
     setRefreshing(true)
     try {
-      const response: any = await axios.get(Http.find_network_info, {
-        params: {
-          chain_id: chainId,
-          network: network === 'mainnet' ? 1 : 2,
-        },
-      })
-      if (response.result && response.data) {
-        setInfo(response.data as WalletNetworkInfo)
+      const [networkResp, sweepResp]: any[] = await Promise.all([
+        axios.get(Http.find_network_info, {
+          params: {
+            chain_id: chainId,
+            network: network === 'mainnet' ? 1 : 2,
+          },
+        }),
+        axios.get(Http.find_sweep_status, {
+          params: {
+            chain_id: chainId,
+            network: network === 'mainnet' ? 1 : 2,
+          },
+        }),
+      ])
+      if (networkResp.result && networkResp.data) {
+        setInfo(networkResp.data as WalletNetworkInfo)
       } else {
         setInfo(null)
+      }
+      if (sweepResp.result && sweepResp.data) {
+        setSweepEnabled(Boolean(sweepResp.data.enabled))
+        setSweepMessage(String(sweepResp.data.message || ''))
+      } else {
+        setSweepEnabled(false)
+        setSweepMessage(
+          sweepResp.message ||
+            'Blockchain payment monitoring status is unavailable for this network.'
+        )
       }
     } catch (e) {
       console.warn('[WalletNetworkPanel] load failed', e)
       setInfo(null)
+      setSweepEnabled(false)
+      setSweepMessage('Could not verify blockchain payment monitoring status.')
     } finally {
       setRefreshing(false)
     }
@@ -83,6 +107,26 @@ export default function WalletNetworkPanel({
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </Button>
       </div>
+
+      {sweepEnabled === false && (
+        <Alert variant="destructive" className="mb-3">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Payment monitoring unavailable</AlertTitle>
+          <AlertDescription>
+            {sweepMessage ||
+              'Block scanning is not enabled for this network. Incoming on-chain payments cannot be detected until monitoring is turned on.'}
+          </AlertDescription>
+        </Alert>
+      )}
+      {sweepEnabled === true && (
+        <Alert className="mb-3">
+          <AlertTitle>Payment monitoring active</AlertTitle>
+          <AlertDescription>
+            Block scanning is enabled for this network. Incoming deposits can be detected
+            automatically.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {metrics.length === 0 ? (
