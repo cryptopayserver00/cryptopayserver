@@ -4,6 +4,11 @@ import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE, ORDER_STATUS } from '@/pack
 import { createStoreNotification } from '@/lib/notifications/notify'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
+import {
+  buildInvoiceWebhookData,
+  INVOICE_WEBHOOK_EVENT,
+} from '@/lib/invoice/webhook-payload'
+import { WEBHOOK } from '@/utils/webhook'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -28,7 +33,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
 
       for (const invoice of invoices) {
-        await prisma.invoices.update({
+        const updated = await prisma.invoices.update({
           data: {
             order_status: ORDER_STATUS.Expired,
           },
@@ -75,6 +80,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               : `Invoice #${invoice.order_id} expired without payment.`,
             url: `/payments/invoices/${invoice.order_id}`,
           })
+        }
+
+        const notifyBody = buildInvoiceWebhookData({
+          ...updated,
+          order_status: ORDER_STATUS.Expired,
+        })
+
+        if (invoice.notification_url && invoice.notification_url !== '') {
+          try {
+            await WEBHOOK.sendWebhook(invoice.notification_url, notifyBody, {
+              event: INVOICE_WEBHOOK_EVENT.Expired,
+              storeId: invoice.store_id,
+              persist: true,
+            })
+          } catch (e) {
+            console.error('invoice notification_url expired webhook failed', e)
+          }
+        }
+
+        try {
+          const storeHooks = await prisma.webhook_settings.findMany({
+            where: {
+              store_id: invoice.store_id,
+              status: 1,
+              enabled: 1,
+            },
+          })
+          await WEBHOOK.deliverStoreWebhooks(
+            invoice.store_id,
+            notifyBody,
+            INVOICE_WEBHOOK_EVENT.Expired,
+            storeHooks
+          )
+        } catch (e) {
+          console.error('store expired webhook delivery failed', e)
         }
       }
 

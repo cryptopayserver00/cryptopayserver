@@ -75,6 +75,10 @@ export class Http {
   static find_payout_setting = this.baseApiPath + '/setting/find_payout_setting'
   static find_payout_setting_by_id = this.baseApiPath + '/setting/find_payout_setting_by_id'
   static update_payout_setting_by_id = this.baseApiPath + '/setting/update_payout_setting_by_id'
+  static find_escrow_setting = this.baseApiPath + '/setting/find_escrow_setting'
+  static update_escrow_setting = this.baseApiPath + '/setting/update_escrow_setting'
+  static preview_create2_deploy = this.baseApiPath + '/setting/preview_create2_deploy'
+  static confirm_create2_deploy = this.baseApiPath + '/setting/confirm_create2_deploy'
 
   // email setting of store
   static find_email_setting = this.baseApiPath + '/setting/find_email_setting'
@@ -154,6 +158,11 @@ export class Http {
   static create_invoice = this.baseApiPath + '/invoice/create_invoice'
   static find_invoice = this.baseApiPath + '/invoice/find_invoice'
   static find_invoice_by_id = this.baseApiPath + '/invoice/find_invoice_by_id'
+  static find_invoice_by_order_id = this.baseApiPath + '/invoice/find_invoice_by_order_id'
+  static release_invoice_escrow = this.baseApiPath + '/invoice/release_invoice_escrow'
+  static refund_invoice_escrow = this.baseApiPath + '/invoice/refund_invoice_escrow'
+  static find_escrow_reconciliation = this.baseApiPath + '/invoice/find_escrow_reconciliation'
+  static create_deposit_sweep_job = this.baseApiPath + '/invoice/create_deposit_sweep_job'
   static find_invoice_by_store_id = this.baseApiPath + '/invoice/find_invoice_by_store_id'
   static update_invoice_order_status_by_order_id =
     this.baseApiPath + '/invoice/update_invoice_order_status_by_order_id'
@@ -192,6 +201,10 @@ export class Http {
   static find_payout_by_id = this.baseApiPath + '/payout/find_payout_by_id'
   static update_payout_by_id = this.baseApiPath + '/payout/update_payout_by_id'
   static find_payout_by_source_type = this.baseApiPath + '/payout/find_payout_by_source_type'
+  static propose_multisig_payout = this.baseApiPath + '/payout/propose_multisig_payout'
+  static sign_multisig_payout = this.baseApiPath + '/payout/sign_multisig_payout'
+  static broadcast_multisig_payout = this.baseApiPath + '/payout/broadcast_multisig_payout'
+  static find_multisig_proposals = this.baseApiPath + '/payout/find_multisig_proposals'
 
   // report
   static find_report = this.baseApiPath + '/report/find_report'

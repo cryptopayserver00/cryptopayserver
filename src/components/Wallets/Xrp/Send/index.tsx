@@ -32,6 +32,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
@@ -561,12 +562,11 @@ const XrpSend = () => {
 
             <div className="mt-6 space-y-2">
               <Label>Amount</Label>
-              <Input
-                type="number"
+              <NumericInput
                 value={amount}
-                onChange={(e) => {
-                  setAmount(e.target.value)
-                  if (BigGt(e.target.value, balance[String(coin)])) {
+                onValueChange={(next) => {
+                  setAmount(next)
+                  if (BigGt(next, balance[String(coin)])) {
                     setAmountRed(true)
                   } else {
                     setAmountRed(false)

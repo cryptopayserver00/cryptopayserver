@@ -1,0 +1,99 @@
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
+import {
+  rateLimit,
+  requireStorePermission,
+  STORE_PERMISSION,
+} from '@/lib/auth'
+import { proposeTronMultisigPayout } from '@/lib/payout/multisig-tron'
+import { loadStoreTronDeployWalletMeta } from '@/lib/create2/store-tron-wallet'
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
+  try {
+    await CorsMiddleware(req, res, CorsMethod)
+
+    if (req.method !== HttpMethod.POST) {
+      return res.status(405).json({ message: 'Method not allowed', result: false, data: null })
+    }
+
+    const access = await requireStorePermission(
+      req,
+      res,
+      req.body.store_id,
+      STORE_PERMISSION.ManagePayouts,
+      req.body.user_id
+    )
+    if (!access) return
+
+    if (
+      !(await rateLimit(req, res, {
+        scope: `propose_multisig_payout:${access.userId}`,
+        limit: 30,
+        windowMs: 15 * 60 * 1000,
+      }))
+    ) {
+      return
+    }
+
+    const payoutDbId = Number(req.body.id || req.body.payout_db_id)
+    if (!payoutDbId) {
+      return res.status(200).json({ message: 'Invalid payout id', result: false, data: null })
+    }
+
+    let fromAddress = String(req.body.from_address || '').trim()
+    if (!fromAddress) {
+      const network = Number(req.body.network)
+      if (network !== 1 && network !== 2) {
+        return res.status(200).json({
+          message: 'from_address or network required',
+          result: false,
+          data: null,
+        })
+      }
+      const tron = await loadStoreTronDeployWalletMeta({
+        userId: access.userId,
+        storeId: access.storeId,
+        network,
+      })
+      if (!tron.ok) {
+        return res.status(200).json({ message: tron.message, result: false, data: null })
+      }
+      fromAddress = tron.wallet.address
+    }
+
+    const result = await proposeTronMultisigPayout({
+      storeId: access.storeId,
+      userId: access.userId,
+      payoutDbId,
+      fromAddress,
+    })
+
+    if (!result.ok) {
+      return res.status(200).json({ message: result.message, result: false, data: null })
+    }
+
+    return res.status(200).json({
+      message: '',
+      result: true,
+      data: {
+        id: result.proposal.id,
+        payoutId: result.proposal.payout_id,
+        proposalStatus: result.proposal.proposal_status,
+        threshold: result.proposal.threshold,
+        permissionId: result.proposal.permission_id,
+        fromAddress: result.proposal.from_address,
+        toAddress: result.proposal.to_address,
+        crypto: result.proposal.crypto,
+        cryptoAmount: result.proposal.crypto_amount,
+        idempotent: result.idempotent,
+      },
+    })
+  } catch (e) {
+    console.error(e)
+    return res.status(500).json({
+      message: 'Internal server error',
+      result: false,
+      data: null,
+    })
+  }
+}

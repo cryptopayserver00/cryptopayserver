@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select'
 
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
-import { LANGUAGES } from '@/packages/constants'
+import { LANGUAGES, resolveLanguageCode } from '@/packages/constants'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
@@ -69,7 +69,7 @@ export const Checkout = () => {
         setShowSound(response.data.showSound === 1)
         setShowPayInWalletButton(response.data.showPayInWalletButton === 1)
         setCustomHtmlTitle(response.data.customHtmlTitle || '')
-        setLanguage(response.data.language || '')
+        setLanguage(resolveLanguageCode(response.data.language || 'en'))
         setShowDetectLanguage(response.data.showDetectLanguage === 1)
         setSupportUrl(response.data.supportUrl || '')
         setShowPaymentMethod(response.data.showPaymentMethod === 1)
@@ -197,13 +197,11 @@ export const Checkout = () => {
                 <SelectValue placeholder="Select language" />
               </SelectTrigger>
               <SelectContent>
-                {LANGUAGES &&
-                  LANGUAGES.length > 0 &&
-                  LANGUAGES.map((item, index) => (
-                    <SelectItem value={item.name} key={index}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
+                {LANGUAGES.map((item) => (
+                  <SelectItem value={item.code} key={item.code}>
+                    {item.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

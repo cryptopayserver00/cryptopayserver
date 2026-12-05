@@ -149,8 +149,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         storeWebsite: sanitizePublicWebsiteUrl(store.website),
         storeCustomCssUrl: sanitizeStoreCustomCssUrl(store.custom_css_url),
         // Fresh share token for merchants only — buyers already have ?t=.
+        // Escrow fields stay merchant-only (not for public checkout).
         ...(merchantOwns
-          ? { accessToken: signPublicResource('invoice', invoice.order_id) }
+          ? {
+              accessToken: signPublicResource('invoice', invoice.order_id),
+              depositMode: invoice.deposit_mode,
+              depositSalt: invoice.deposit_salt,
+              depositFactory: invoice.deposit_factory,
+              depositDeployed: invoice.deposit_deployed,
+              escrowStatus: invoice.escrow_status,
+              releaseId: invoice.release_id,
+              beneficiaryAddress: invoice.beneficiary_address,
+              platformFeeBps: invoice.platform_fee_bps,
+              platformCryptoAmount: invoice.platform_crypto_amount,
+              beneficiaryCryptoAmount: invoice.beneficiary_crypto_amount,
+              heldAt: invoice.held_at,
+              releasedAt: invoice.released_at,
+              refundedAt: invoice.refunded_at,
+              refundedCryptoAmount: invoice.refunded_crypto_amount,
+              platformPayoutId: invoice.platform_payout_id,
+              beneficiaryPayoutId: invoice.beneficiary_payout_id,
+              refundPayoutId: invoice.refund_payout_id,
+            }
           : {}),
       },
     })

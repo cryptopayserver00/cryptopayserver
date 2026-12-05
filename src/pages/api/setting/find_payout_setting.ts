@@ -3,6 +3,8 @@ import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { CHAINS } from '@/packages/constants/blockchain'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireStorePermission, STORE_PERMISSION, storeAccessHasPermission } from '@/lib/auth'
+import { serializePayoutSetting } from '@/lib/payout/settings'
+import { PAYOUT_MODE } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -54,6 +56,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         interval: 60,
         fee_block_target: 1,
         threshold: 0,
+        payout_mode: PAYOUT_MODE.Eoa,
+        multisig_permission_id: 2,
+        multisig_threshold: 2,
+        multisig_signers: '[]',
         status: 1,
       }))
 
@@ -76,40 +82,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({
         message: '',
         result: true,
-        data: seeded.map((item) => ({
-          id: item.id,
-          storeId: item.store_id,
-          userId: item.user_id,
-          network: item.network,
-          chainId: item.chain_id,
-          status: item.status,
-          createdAt: item.created_at,
-          updatedAt: item.updated_at,
-          showApprovePayoutProcess: item.show_approve_payout_process,
-          interval: item.interval,
-          feeBlockTarget: item.fee_block_target,
-          threshold: item.threshold,
-        })),
+        data: seeded.map((item) => serializePayoutSetting(item)),
       })
     }
 
     return res.status(200).json({
       message: '',
       result: true,
-      data: payout_setting.map((item) => ({
-        id: item.id,
-        storeId: item.store_id,
-        userId: item.user_id,
-        network: item.network,
-        chainId: item.chain_id,
-        status: item.status,
-        createdAt: item.created_at,
-        updatedAt: item.updated_at,
-        showApprovePayoutProcess: item.show_approve_payout_process,
-        interval: item.interval,
-        feeBlockTarget: item.fee_block_target,
-        threshold: item.threshold,
-      })),
+      data: payout_setting.map((item) => serializePayoutSetting(item)),
     })
   } catch (e) {
     console.error(e)

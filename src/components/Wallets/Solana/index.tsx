@@ -19,7 +19,7 @@ import WalletTransactionsPanel from '@/components/Wallets/WalletTransactionsPane
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -31,6 +31,7 @@ import {
 import { useShallow } from 'zustand/react/shallow'
 import { SolanaWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 import WalletNetworkPanel from '@/components/Wallets/WalletNetworkPanel'
 
 const Solana = () => {
@@ -40,7 +41,7 @@ const Solana = () => {
 
   const [settingId, setSettingId] = useState<number>(0)
   const [currentUsedAddressId, setCurrentUsedAddressId] = useState<number>(0)
-  const [paymentExpire, setPaymentExpire] = useState<number>(0)
+  const [paymentExpire, setPaymentExpire] = useState<string>('')
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -123,7 +124,7 @@ const Solana = () => {
 
       if (response.result) {
         setSettingId(response.data.id)
-        setPaymentExpire(response.data.paymentExpire)
+        setPaymentExpire(toNumericInputValue(response.data.paymentExpire))
         setCurrentUsedAddressId(
           response.data.currentUsedAddressId ? response.data.currentUsedAddressId : 0
         )
@@ -140,7 +141,7 @@ const Solana = () => {
     try {
       const response: any = await axios.put(Http.update_payment_setting_by_id, {
         id: settingId,
-        payment_expire: paymentExpire,
+        payment_expire: parseNumericInputOr(paymentExpire, 0),
         current_used_address_id: currentUsedAddressId,
       })
       if (response.result) {
@@ -268,10 +269,10 @@ const Solana = () => {
                   Payment invalid if the transaction fails to confirm … after invoice expiration
                 </Label>
                 <div className="relative w-[220px]">
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={paymentExpire}
-                    onChange={(e) => setPaymentExpire(Number(e.target.value))}
+                    onValueChange={setPaymentExpire}
+                    maxDecimals={0}
                     className="pr-20"
                   />
                   <span className="absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">

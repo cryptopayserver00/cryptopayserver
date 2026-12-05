@@ -8,6 +8,7 @@ import {
 } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import {
+  ESCROW_STATUS,
   INVOICE_SOURCE_TYPE,
   NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
@@ -35,6 +36,10 @@ import { resolveAndValidateInvoicePrice } from '@/lib/security/invoice-price'
 import { signPublicResource } from '@/lib/security/public-token'
 import { assertSafeHttpUrl } from '@/lib/security/safe-url'
 import { checkChainSweepEnabled } from '@/packages/web3/sweep_status'
+import { getOrCreateEscrowSettings } from '@/lib/escrow/settings'
+import { assertBeneficiaryAllowed } from '@/lib/escrow/allowlist'
+import { assertDepositSaltAvailable } from '@/lib/escrow/salt'
+import { resolveInvoiceDepositAddress } from '@/lib/create2/resolve-deposit'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -336,6 +341,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
 
+    const escrowSettings = await getOrCreateEscrowSettings(storeId, userId)
+    const bodyBeneficiary = String(req.body.beneficiary_address || '').trim()
+    const allowCheck = assertBeneficiaryAllowed({
+      beneficiaryAddress: bodyBeneficiary,
+      requireAllowlist: Number(escrowSettings.require_beneficiary_allowlist) === 1,
+      allowlist: escrowSettings.beneficiary_allowlist,
+    })
+    if (!allowCheck.ok) {
+      return res.status(200).json({ message: allowCheck.message, result: false, data: null })
+    }
+
+    const deposit = await resolveInvoiceDepositAddress({
+      storeId,
+      orderId,
+      chainId,
+      network,
+      escrowSettings,
+      fixedAddress: { address: address.address },
+    })
+    if (deposit.depositSalt) {
+      const saltOk = await assertDepositSaltAvailable({ storeId, orderId })
+      if (!saltOk.ok) {
+        return res.status(200).json({ message: saltOk.message, result: false, data: null })
+      }
+    }
+
     const invoice = await prisma.invoices.create({
       data: {
         user_id: userId,
@@ -353,7 +384,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         lightning_url: lightningUrl,
         description: description,
         buyer_email: buyerEmail,
-        destination_address: address.address,
+        destination_address: deposit.destinationAddress,
+        deposit_mode: deposit.depositMode,
+        deposit_salt: deposit.depositSalt,
+        deposit_factory: deposit.depositFactory,
+        deposit_deployed: deposit.depositDeployed,
+        escrow_status: ESCROW_STATUS.None,
+        beneficiary_address: bodyBeneficiary || null,
         paid: paid,
         metadata: metadata,
         notification_url: notificationUrl,
@@ -390,6 +427,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           invoice_id: invoice.id,
           order_id: orderId,
           message: `Invoice ${orderId} new event: invoice_created`,
+          status: 1,
+        },
+        {
+          invoice_id: invoice.id,
+          order_id: orderId,
+          message: deposit.fellBackToFixed
+            ? `Deposit mode fallback to fixed: ${deposit.fallbackReason || 'unspecified'}`
+            : `Deposit mode ${deposit.depositMode}; destination ${deposit.destinationAddress}`,
           status: 1,
         },
       ],

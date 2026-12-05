@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, Plus, Search } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -32,7 +33,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { CHAINNAMES, COIN, COINS } from '@/packages/constants/blockchain'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
-import { BigDiv, RoundToTokenDecimals } from '@/utils/number'
+import { BigDiv, RoundToTokenDecimals, parseNumericInput } from '@/utils/number'
 import { FindChainIdsByChainNames, FindTokensByMainnetAndName } from '@/utils/web3'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
@@ -40,13 +41,14 @@ import { useShallow } from 'zustand/react/shallow'
 const PaymentInvoices = () => {
   const [openCreateInvoice, setOpenCreateInvoice] = useState<boolean>(false)
 
-  const [amount, setAmount] = useState<number>(0)
+  const [amount, setAmount] = useState<string>('')
   const [currency, setCurrency] = useState<string>('')
   const [chainName, setChainName] = useState<CHAINNAMES>(CHAINNAMES.BITCOIN)
   const [cryptoList, setCryptoList] = useState<COIN[]>([])
   const [crypto, setCrypto] = useState<COINS>(COINS.BTC)
   const [cryptoAmount, setCryptoAmount] = useState<string>('')
   const [rate, setRate] = useState<number>(0)
+  const amountNumber = parseNumericInput(amount)
   const [description, setDescription] = useState<string>('')
   const [buyerEmail, setBuyerEmail] = useState<string>('')
   const [metadata, setMetadata] = useState<string>('')
@@ -56,6 +58,8 @@ const PaymentInvoices = () => {
   const [showBtcLnUrl, setShowBtcLnUrl] = useState<boolean>(false)
   const [sweepEnabled, setSweepEnabled] = useState<boolean | null>(null)
   const [sweepMessage, setSweepMessage] = useState('')
+  const [escrowEnabled, setEscrowEnabled] = useState(false)
+  const [beneficiaryAddress, setBeneficiaryAddress] = useState('')
 
   const [search, setSearch] = useState<string>('')
   const [orderStatus, setOrderStatus] = useState<string>(ORDER_STATUS.AllStatus)
@@ -86,7 +90,7 @@ const PaymentInvoices = () => {
 
   const updateRate = async () => {
     try {
-      if (!crypto) {
+      if (!crypto || amountNumber == null || amountNumber <= 0) {
         return
       }
 
@@ -116,7 +120,7 @@ const PaymentInvoices = () => {
           coinMeta && Number.isFinite(Number(coinMeta.decimals)) ? Number(coinMeta.decimals) : 8
         // Match server: ceil to on-chain token decimals so payable amount is transferable.
         const totalPrice = RoundToTokenDecimals(
-          BigDiv((amount as number).toString(), rate),
+          BigDiv(String(amountNumber), rate),
           decimals,
           'up'
         )
@@ -184,17 +188,38 @@ const PaymentInvoices = () => {
   }, [openCreateInvoice, chainName, network])
 
   useEffect(() => {
-    if (crypto && amount && currency && amount > 0) {
-      updateRate()
+    if (!openCreateInvoice || !storeId) {
+      setEscrowEnabled(false)
+      return
     }
+    let cancelled = false
+    const loadEscrow = async () => {
+      try {
+        const response: any = await axios.get(Http.find_escrow_setting, {
+          params: { store_id: storeId, user_id: userId },
+        })
+        if (cancelled) return
+        setEscrowEnabled(Number(response?.data?.enabled) === 1)
+      } catch {
+        if (!cancelled) setEscrowEnabled(false)
+      }
+    }
+    void loadEscrow()
+    return () => {
+      cancelled = true
+    }
+  }, [openCreateInvoice, storeId, userId])
+
+  useEffect(() => {
+    if (crypto && currency && amountNumber != null && amountNumber > 0) {
+      void updateRate()
+      return
+    }
+    setCryptoAmount('')
   }, [crypto, amount, currency, storePriceSource])
 
-  const checkAmount = (amount: number): boolean => {
-    return amount > 0
-  }
-
   const onClickCreateInvoice = async () => {
-    if (!checkAmount(amount as number)) {
+    if (amountNumber == null || amountNumber <= 0) {
       setSnackSeverity('error')
       setSnackMessage('Please enter a valid amount')
       setSnackOpen(true)
@@ -260,37 +285,27 @@ const PaymentInvoices = () => {
       return
     }
 
-    const ln_amount = amount
-    const ln_currency = currency
-    const ln_crypto = crypto
-    const ln_crypto_amount = cryptoAmount
-    const ln_rate = rate
-    const ln_desc = description
-    const ln_buyer_email = buyerEmail
-    const ln_metadata = metadata
-    const ln_notification_url = notificationUrl
-    const ln_notification_email = notificationEmail
-    const ln_show_btc_ln = showBtcLn
-    const ln_show_btc_url = showBtcLnUrl
-
     try {
       const response: any = await axios.post(Http.create_invoice, {
         user_id: userId,
         store_id: storeId,
         chain_id: FindChainIdsByChainNames(chainName),
         network: network === 'mainnet' ? 1 : 2,
-        amount: ln_amount,
-        currency: ln_currency,
-        crypto: ln_crypto,
-        crypto_amount: ln_crypto_amount,
-        rate: ln_rate,
-        description: ln_desc,
-        buyer_email: ln_buyer_email,
-        metadata: ln_metadata,
-        notification_url: ln_notification_url,
-        notification_email: ln_notification_email,
-        show_btc_ln: ln_show_btc_ln ? 1 : 2,
-        show_btc_url: ln_show_btc_url ? 1 : 2,
+        amount: amountNumber,
+        currency,
+        crypto,
+        crypto_amount: cryptoAmount,
+        rate,
+        description,
+        buyer_email: buyerEmail,
+        metadata,
+        notification_url: notificationUrl,
+        notification_email: notificationEmail,
+        show_btc_ln: showBtcLn ? 1 : 2,
+        show_btc_url: showBtcLnUrl ? 1 : 2,
+        ...(beneficiaryAddress.trim()
+          ? { beneficiary_address: beneficiaryAddress.trim() }
+          : {}),
       })
 
       if (response.result && response.data.orderId) {
@@ -350,10 +365,10 @@ const PaymentInvoices = () => {
                   <Label className="flex items-center gap-0.5">
                     Amount <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={amount}
-                    onChange={(e) => setAmount(Number(e.target.value))}
+                    onValueChange={setAmount}
+                    maxDecimals={2}
                     placeholder="0.00"
                   />
                 </div>
@@ -523,6 +538,33 @@ const PaymentInvoices = () => {
             </CardContent>
           </Card>
 
+          {escrowEnabled ? (
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base font-semibold">Escrow</CardTitle>
+                <CardDescription>
+                  Escrow is on for this store. After settlement the invoice moves to Held until
+                  release or refund.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 max-w-xl">
+                  <Label htmlFor="beneficiary-address">Beneficiary address</Label>
+                  <Input
+                    id="beneficiary-address"
+                    value={beneficiaryAddress}
+                    onChange={(e) => setBeneficiaryAddress(e.target.value)}
+                    placeholder="School / merchant receive address (can also set on release)"
+                    className="font-mono text-xs"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Optional at create time; required when releasing escrow if allowlist is enforced.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
           <Card>
             <CardHeader className="pb-4">
               <CardTitle className="text-base font-semibold">Additional Options</CardTitle>
@@ -583,7 +625,7 @@ const PaymentInvoices = () => {
         <div className="space-y-6">
           <PageHeader
             title="Invoices"
-            description="Documents issued to buyers at a fixed exchange rate. They must be paid before expiry."
+            description="Fixed-rate checkout invoices. Settled rows may move into escrow Hold until release or refund."
             actions={
               <Button onClick={() => setOpenCreateInvoice(true)} className="gap-1.5">
                 <Plus className="h-4 w-4" />

@@ -1,0 +1,112 @@
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
+import {
+  apiKeyHasPermission,
+  forbidden,
+  getStoreAccess,
+  rateLimit,
+  requireAuthOrApiKey,
+  STORE_PERMISSION,
+  storeAccessHasPermission,
+} from '@/lib/auth'
+import { refundInvoiceEscrow } from '@/lib/escrow/refund'
+import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
+import { INVOICE_WEBHOOK_EVENT } from '@/lib/invoice/webhook-payload'
+import { prisma } from '@/lib/prisma'
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
+  try {
+    await CorsMiddleware(req, res, CorsMethod)
+
+    if (req.method !== HttpMethod.POST) {
+      return res.status(405).json({ message: 'Method not allowed', result: false, data: null })
+    }
+
+    const owned = await requireAuthOrApiKey(req, res, req.body.store_id, req.body.user_id)
+    if (!owned) return
+    const { storeId } = owned
+
+    if (owned.via === 'api_key' && !apiKeyHasPermission(owned.permissions, 3)) {
+      return res.status(403).json({
+        message: 'API key lacks modify-invoice permission',
+        result: false,
+        data: null,
+      })
+    }
+
+    if (owned.via === 'session' && owned.actorUserId) {
+      const access = await getStoreAccess(owned.storeId, owned.actorUserId)
+      if (!access || !storeAccessHasPermission(access, STORE_PERMISSION.ModifyInvoices)) {
+        return forbidden(res, 'Insufficient store permission')
+      }
+    }
+
+    if (
+      !(await rateLimit(req, res, {
+        scope: `refund_invoice_escrow:${storeId}`,
+        limit: 60,
+        windowMs: 15 * 60 * 1000,
+      }))
+    ) {
+      return
+    }
+
+    const orderId = Number(req.body.order_id)
+    if (!orderId) {
+      return res.status(200).json({ message: 'Invalid order_id', result: false, data: null })
+    }
+
+    const result = await refundInvoiceEscrow({
+      storeId,
+      orderId,
+      refundId: String(req.body.refund_id || ''),
+      cryptoAmount: req.body.crypto_amount,
+      amount: req.body.amount,
+      refundAddress: req.body.refund_address,
+      createPayout: req.body.create_payout === true || req.body.create_payout === 1,
+    })
+
+    if (!result.ok) {
+      return res.status(200).json({ message: result.message, result: false, data: null })
+    }
+
+    if (!result.idempotent && result.invoice) {
+      await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.RefundCompleted)
+      if (result.full) {
+        await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.EscrowRefunded)
+      }
+      await prisma.invoice_events.create({
+        data: {
+          invoice_id: result.invoice.id,
+          order_id: result.invoice.order_id,
+          message: result.full
+            ? `Escrow fully refunded (${result.refund?.refund_id})`
+            : `Escrow partial refund (${result.refund?.refund_id}: ${result.refund?.crypto_amount})`,
+          status: 1,
+        },
+      })
+    }
+
+    return res.status(200).json({
+      message: '',
+      result: true,
+      data: {
+        orderId: result.invoice?.order_id,
+        escrowStatus: result.invoice?.escrow_status,
+        refundId: result.refund?.refund_id,
+        refundCryptoAmount: result.refund?.crypto_amount,
+        refundedCryptoAmount: result.invoice?.refunded_crypto_amount,
+        refundPayoutId: result.refund?.payout_id ?? result.invoice?.refund_payout_id,
+        full: result.full,
+        idempotent: result.idempotent,
+      },
+    })
+  } catch (e) {
+    console.error(e)
+    return res.status(500).json({
+      message: 'Internal server error',
+      result: false,
+      data: null,
+    })
+  }
+}

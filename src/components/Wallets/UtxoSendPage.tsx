@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 import { CheckCircle2, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -29,6 +30,8 @@ import {
   BigMul,
   BigSub,
   FormatCryptoAmount,
+  parseNumericInputOr,
+  toNumericInputValue,
 } from '@/utils/number'
 import { resolvePayoutSendAmount } from '@/utils/payout-send'
 import { GetImgSrcByCrypto } from '@/utils/qrcode'
@@ -86,7 +89,7 @@ const UtxoSendPage = ({
   const [balance, setBalance] = useState<CoinBalanceType>({})
   const [destinationAddress, setDestinationAddress] = useState<string>('')
   const [amount, setAmount] = useState<string>('')
-  const [feeRate, setFeeRate] = useState<number>(0)
+  const [feeRate, setFeeRate] = useState<string>('')
 
   const [networkFee, setNetworkFee] = useState<string>('0')
   const [blockExplorerLink, setBlockExplorerLink] = useState<string>('')
@@ -136,7 +139,7 @@ const UtxoSendPage = ({
       setSnackOpen(true)
       return
     }
-    setFeeRate(next)
+    setFeeRate(toNumericInputValue(next))
     setAlignment(key)
   }
 
@@ -189,14 +192,14 @@ const UtxoSendPage = ({
           minimum: toPositiveFee(response.data.minimum, DEFAULT_UTXO_FEES.minimum),
         }
         setFeeObj(next)
-        setFeeRate(next.fastest)
+        setFeeRate(toNumericInputValue(next.fastest))
         return
       }
       setFeeObj(DEFAULT_UTXO_FEES)
-      setFeeRate(DEFAULT_UTXO_FEES.fastest)
+      setFeeRate(toNumericInputValue(DEFAULT_UTXO_FEES.fastest))
     } catch (e) {
       setFeeObj(DEFAULT_UTXO_FEES)
-      setFeeRate(DEFAULT_UTXO_FEES.fastest)
+      setFeeRate(toNumericInputValue(DEFAULT_UTXO_FEES.fastest))
       setSnackSeverity('error')
       setSnackMessage(getApiErrorMessage(e) || 'Fee rate unavailable; using defaults')
       setSnackOpen(true)
@@ -300,7 +303,7 @@ const UtxoSendPage = ({
       BigGte(balance[String(coin)], BigAdd(amount, networkFee))
     )
 
-  const checkFeeRate = (): boolean => !!(feeRate && feeRate > 0)
+  const checkFeeRate = (): boolean => parseNumericInputOr(feeRate, 0) > 0
 
   const onClickSignTransaction = async () => {
     if (!coin) {
@@ -372,7 +375,7 @@ const UtxoSendPage = ({
         user_id: userId,
         value: amount,
         coin,
-        fee_rate: feeRate,
+        fee_rate: parseNumericInputOr(feeRate, 0),
       })
 
       if (response.result) {
@@ -408,10 +411,11 @@ const UtxoSendPage = ({
   }
 
   useEffect(() => {
-    if (Number.isFinite(feeRate) && feeRate > 0) {
+    const rate = parseNumericInputOr(feeRate, 0)
+    if (rate > 0) {
       setNetworkFee(
         FormatCryptoAmount(
-          BigDiv(BigMul(String(fee_byte_length), String(feeRate)), '100000000'),
+          BigDiv(BigMul(String(fee_byte_length), String(rate)), '100000000'),
           8
         )
       )
@@ -519,12 +523,11 @@ const UtxoSendPage = ({
 
             <div className="space-y-2">
               <Label>Amount</Label>
-              <Input
-                type="number"
+              <NumericInput
                 value={amount}
-                onChange={(e) => {
-                  setAmount(e.target.value)
-                  setAmountRed(BigGt(e.target.value, balance[String(coin)]))
+                onValueChange={(next) => {
+                  setAmount(next)
+                  setAmountRed(BigGt(next, balance[String(coin)]))
                 }}
                 disabled={isDisableAmount}
               />
@@ -539,21 +542,11 @@ const UtxoSendPage = ({
 
             <div className="space-y-2">
               <Label>Fee rate ({feeRateUnit} per byte)</Label>
-              <Input
-                type="number"
+              <NumericInput
                 className="w-[220px]"
-                min={0}
-                step="any"
-                value={Number.isFinite(feeRate) && feeRate > 0 ? feeRate : ''}
-                onChange={(e) => {
-                  const raw = e.target.value
-                  if (raw === '') {
-                    setFeeRate(0)
-                    return
-                  }
-                  const next = Number(raw)
-                  setFeeRate(Number.isFinite(next) ? next : 0)
-                }}
+                value={feeRate}
+                onValueChange={setFeeRate}
+                maxDecimals={8}
               />
               <p className="text-sm text-muted-foreground">
                 Network fee: {networkFee || '0'}

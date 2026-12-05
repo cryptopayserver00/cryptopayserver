@@ -119,3 +119,5 @@ every(30_000, () => trigger('schedule_webhook_retry'))
 every(60_000, () => trigger('schedule_invoice_expired'))
 every(60_000, () => trigger('schedule_pull_payment_expired'))
 every(60_000, () => trigger('schedule_payment_request_expired'))
+// EOA auto-send skeleton (no broadcast yet); keep infrequent.
+every(120_000, () => trigger('schedule_payout_auto_send'))

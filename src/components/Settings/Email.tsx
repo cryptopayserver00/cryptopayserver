@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, X, Eye, EyeOff, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -40,12 +41,13 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { IsValidEmail } from '@/utils/verify'
 import { useShallow } from 'zustand/react/shallow'
+import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 const Emails = () => {
   const [page, setPage] = useState<number>(1)
   const [id, setId] = useState<number>(0)
   const [smtpServer, setSmtpServer] = useState<string>('')
-  const [port, setPort] = useState<number>(0)
+  const [port, setPort] = useState<string>('')
   const [senderEmailAddress, setSenderEmailAddress] = useState<string>('')
   const [login, setLogin] = useState<string>('')
   const [password, setPassword] = useState<string>('')
@@ -203,7 +205,14 @@ const Emails = () => {
 
   const onClickSaveEmailServer = async () => {
     try {
-      if (!smtpServer || !port || !senderEmailAddress || !login || (!(id && id > 0) && !password)) {
+      const portNum = parseNumericInputOr(port, 0)
+      if (
+        !smtpServer ||
+        !portNum ||
+        !senderEmailAddress ||
+        !login ||
+        (!(id && id > 0) && !password)
+      ) {
         setSnackSeverity('error')
         setSnackMessage(
           id && id > 0
@@ -225,7 +234,7 @@ const Emails = () => {
         const response: any = await axios.put(Http.update_email_setting, {
           id: id,
           smtp_server: smtpServer,
-          port: port,
+          port: portNum,
           sender_email: senderEmailAddress,
           login: login,
           ...(password ? { password } : {}),
@@ -248,7 +257,7 @@ const Emails = () => {
           store_id: storeId,
           user_id: userId,
           smtp_server: smtpServer,
-          port: port,
+          port: portNum,
           sender_email: senderEmailAddress,
           login: login,
           password: password,
@@ -288,7 +297,7 @@ const Emails = () => {
         setId(response.data.id)
         setLogin(response.data.login || '')
         setPassword('')
-        setPort(response.data.port || 0)
+        setPort(toNumericInputValue(response.data.port ?? ''))
         setSenderEmailAddress(response.data.senderEmail || '')
         setShowTls(response.data.showTls === 1)
         setSmtpServer(response.data.smtpServer || '')
@@ -323,11 +332,11 @@ const Emails = () => {
 
             <div className="space-y-2">
               <Label htmlFor="port">Port</Label>
-              <Input
+              <NumericInput
                 id="port"
-                type="number"
-                value={port || ''}
-                onChange={(e) => setPort(Number(e.target.value))}
+                value={port}
+                onValueChange={setPort}
+                maxDecimals={0}
               />
             </div>
 

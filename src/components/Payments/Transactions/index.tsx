@@ -45,10 +45,10 @@ const PaymentTransactions = () => {
     <PageShell>
       <PageHeader
         title="Transactions"
-        description="On-chain activity across all wallet addresses for this store."
+        description="Deposits and sends indexed by block scanning for this store’s wallets."
       />
 
-      <div className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center">
         <div className="relative max-w-lg flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -65,10 +65,10 @@ const PaymentTransactions = () => {
             onValueChange={(val) => setTxChain((val as CHAINNAMES) || ALL_CHAINS)}
           >
             <SelectTrigger>
-              <SelectValue />
+              <SelectValue placeholder="Chain" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL_CHAINS}>All Chains</SelectItem>
+              <SelectItem value={ALL_CHAINS}>All chains</SelectItem>
               {CHAINNAMES &&
                 Object.entries(CHAINNAMES).map(([key, value]) => (
                   <SelectItem key={key} value={value}>
@@ -82,6 +82,7 @@ const PaymentTransactions = () => {
 
       <TransactionDataGrid
         source="none"
+        hideChrome
         storeId={storeId}
         chain={txChain === ALL_CHAINS ? undefined : FindChainIdsByChainNames(txChain)}
         network={network}

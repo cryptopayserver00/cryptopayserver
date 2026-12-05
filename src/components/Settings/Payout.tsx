@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -11,6 +12,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { CHAINS } from '@/packages/constants/blockchain'
 import axios from '@/utils/http/axios'
@@ -18,15 +26,20 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
+import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 const Payout = () => {
   const [id, setId] = useState<number>(0)
   const [isConfigure, setIsConfigure] = useState<boolean>(false)
   const [configureChain, setConfigureChain] = useState<CHAINS>(CHAINS.BITCOIN)
   const [showApprovePayoutProcess, setShowApprovePayoutProcess] = useState<boolean>(false)
-  const [interval, setInterval] = useState<number>(0)
-  const [feeBlockTarget, setFeeBlockTarget] = useState<number>(0)
-  const [threshold, setThreshold] = useState<number>(0)
+  const [interval, setInterval] = useState<string>('')
+  const [feeBlockTarget, setFeeBlockTarget] = useState<string>('')
+  const [threshold, setThreshold] = useState<string>('')
+  const [payoutMode, setPayoutMode] = useState<'eoa' | 'multisig'>('eoa')
+  const [multisigPermissionId, setMultisigPermissionId] = useState('2')
+  const [multisigThreshold, setMultisigThreshold] = useState('2')
+  const [multisigSigners, setMultisigSigners] = useState('')
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
     useShallow((state) => ({
@@ -44,9 +57,16 @@ const Payout = () => {
       const response: any = await axios.put(Http.update_payout_setting_by_id, {
         id: id,
         show_approve_payout_process: showApprovePayoutProcess ? 1 : 2,
-        interval: interval,
-        fee_block_target: feeBlockTarget,
-        threshold: threshold,
+        interval: parseNumericInputOr(interval, 0),
+        fee_block_target: parseNumericInputOr(feeBlockTarget, 0),
+        threshold: parseNumericInputOr(threshold, 0),
+        payout_mode: payoutMode,
+        multisig_permission_id: parseNumericInputOr(multisigPermissionId, 0),
+        multisig_threshold: parseNumericInputOr(multisigThreshold, 0),
+        multisig_signers: multisigSigners
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
       })
 
       if (response.result) {
@@ -74,9 +94,13 @@ const Payout = () => {
     setId(0)
     setConfigureChain(CHAINS.BITCOIN)
     setShowApprovePayoutProcess(false)
-    setInterval(0)
-    setFeeBlockTarget(0)
-    setThreshold(0)
+    setInterval('')
+    setFeeBlockTarget('')
+    setThreshold('')
+    setPayoutMode('eoa')
+    setMultisigPermissionId('2')
+    setMultisigThreshold('2')
+    setMultisigSigners('')
   }
 
   return (
@@ -106,6 +130,10 @@ const Payout = () => {
                 setInterval={setInterval}
                 setFeeBlockTarget={setFeeBlockTarget}
                 setThreshold={setThreshold}
+                setPayoutMode={setPayoutMode}
+                setMultisigPermissionId={setMultisigPermissionId}
+                setMultisigThreshold={setMultisigThreshold}
+                setMultisigSigners={setMultisigSigners}
               />
             </div>
           </div>
@@ -145,11 +173,11 @@ const Payout = () => {
           <div className="space-y-2 pt-2">
             <Label htmlFor="interval">Interval*</Label>
             <div className="relative w-64">
-              <Input
+              <NumericInput
                 id="interval"
-                type="number"
-                value={interval || ''}
-                onChange={(e) => setInterval(Number(e.target.value))}
+                value={interval}
+                onValueChange={setInterval}
+                maxDecimals={0}
                 className="pr-20"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
@@ -161,11 +189,11 @@ const Payout = () => {
           <div className="space-y-2 pt-2">
             <Label htmlFor="fee-block-target">Fee block target*</Label>
             <div className="relative w-64">
-              <Input
+              <NumericInput
                 id="fee-block-target"
-                type="number"
-                value={feeBlockTarget || ''}
-                onChange={(e) => setFeeBlockTarget(Number(e.target.value))}
+                value={feeBlockTarget}
+                onValueChange={setFeeBlockTarget}
+                maxDecimals={0}
                 className="pr-16"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
@@ -177,11 +205,11 @@ const Payout = () => {
           <div className="space-y-2 pt-2">
             <Label htmlFor="threshold">Threshold*</Label>
             <div className="relative w-64">
-              <Input
+              <NumericInput
                 id="threshold"
-                type="number"
-                value={threshold || ''}
-                onChange={(e) => setThreshold(Number(e.target.value))}
+                value={threshold}
+                onValueChange={setThreshold}
+                maxDecimals={2}
                 className="pr-14"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
@@ -192,6 +220,63 @@ const Payout = () => {
               Only process payouts when this payout sum is reached.
             </p>
           </div>
+
+          <div className="space-y-2 pt-4">
+            <Label>Payout execution mode</Label>
+            <Select
+              value={payoutMode}
+              onValueChange={(v) => setPayoutMode(v as 'eoa' | 'multisig')}
+            >
+              <SelectTrigger className="w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="eoa">EOA (single-key wallet send)</SelectItem>
+                <SelectItem value="multisig" disabled={configureChain !== CHAINS.TRON}>
+                  Multisig (Tron Account Permission)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              EOA keeps the current Send flow. Multisig builds unsigned transfers for threshold
+              signatures (Tron only).
+            </p>
+          </div>
+
+          {payoutMode === 'multisig' && (
+            <div className="space-y-4 rounded-md border p-4">
+              <div className="space-y-2">
+                <Label>Permission id</Label>
+                <NumericInput
+                  className="w-64"
+                  value={multisigPermissionId}
+                  onValueChange={setMultisigPermissionId}
+                  maxDecimals={0}
+                />
+                <p className="text-xs text-muted-foreground">Usually Active permission id = 2.</p>
+              </div>
+              <div className="space-y-2">
+                <Label>Signature threshold</Label>
+                <NumericInput
+                  className="w-64"
+                  value={multisigThreshold}
+                  onValueChange={setMultisigThreshold}
+                  maxDecimals={0}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Signer addresses (comma-separated)</Label>
+                <Input
+                  value={multisigSigners}
+                  onChange={(e) => setMultisigSigners(e.target.value)}
+                  placeholder="TSigner1…, TSigner2…"
+                />
+                <p className="text-xs text-muted-foreground">
+                  UI checklist only — on-chain Account Permission remains authoritative.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="pt-4">
             <Button
@@ -215,9 +300,13 @@ interface TableType {
   setIsConfigure: (value: boolean) => void
   setConfigureChain: (value: CHAINS) => void
   setShowApprovePayoutProcess: (value: boolean) => void
-  setInterval: (value: number) => void
-  setFeeBlockTarget: (value: number) => void
-  setThreshold: (value: number) => void
+  setInterval: (value: string) => void
+  setFeeBlockTarget: (value: string) => void
+  setThreshold: (value: string) => void
+  setPayoutMode: (value: 'eoa' | 'multisig') => void
+  setMultisigPermissionId: (value: string) => void
+  setMultisigThreshold: (value: string) => void
+  setMultisigSigners: (value: string) => void
 }
 
 interface RowType {
@@ -228,6 +317,10 @@ interface RowType {
   interval: number
   feeBlockTarget: number
   threshold: number
+  payoutMode: 'eoa' | 'multisig'
+  multisigPermissionId: number
+  multisigThreshold: number
+  multisigSigners: string[]
 }
 
 function StorePayoutTable(props: TableType) {
@@ -258,9 +351,13 @@ function StorePayoutTable(props: TableType) {
     props.setId(row.pid)
     props.setConfigureChain(row.chainId)
     props.setShowApprovePayoutProcess(row.showApprovePayoutProcess)
-    props.setInterval(row.interval)
-    props.setFeeBlockTarget(row.feeBlockTarget)
-    props.setThreshold(row.threshold)
+    props.setInterval(toNumericInputValue(row.interval))
+    props.setFeeBlockTarget(toNumericInputValue(row.feeBlockTarget))
+    props.setThreshold(toNumericInputValue(row.threshold))
+    props.setPayoutMode(row.payoutMode)
+    props.setMultisigPermissionId(toNumericInputValue(row.multisigPermissionId))
+    props.setMultisigThreshold(toNumericInputValue(row.multisigThreshold))
+    props.setMultisigSigners(row.multisigSigners.join(', '))
 
     props.setIsConfigure(true)
   }
@@ -284,6 +381,10 @@ function StorePayoutTable(props: TableType) {
           interval: item.interval,
           feeBlockTarget: item.feeBlockTarget,
           threshold: item.threshold,
+          payoutMode: item.payoutMode === 'multisig' ? 'multisig' : 'eoa',
+          multisigPermissionId: Number(item.multisigPermissionId ?? 2),
+          multisigThreshold: Number(item.multisigThreshold ?? 2),
+          multisigSigners: Array.isArray(item.multisigSigners) ? item.multisigSigners : [],
         }))
 
         setRows(rows)
@@ -306,6 +407,7 @@ function StorePayoutTable(props: TableType) {
         <TableHeader>
           <TableRow>
             <TableHead>Payment Method</TableHead>
+            <TableHead>Mode</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -314,6 +416,7 @@ function StorePayoutTable(props: TableType) {
             rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="font-medium">{FindChainNamesByChains(row.chainId)}</TableCell>
+                <TableCell className="uppercase text-muted-foreground">{row.payoutMode}</TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="sm" onClick={() => onClickConfigure(row)}>
                     Configure
@@ -323,7 +426,7 @@ function StorePayoutTable(props: TableType) {
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
+              <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                 No rows
               </TableCell>
             </TableRow>

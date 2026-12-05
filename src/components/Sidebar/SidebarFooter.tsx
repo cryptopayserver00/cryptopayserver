@@ -4,10 +4,11 @@ import {
   Sun,
   Moon,
   Monitor,
+  Palette,
   LogOut,
-  Settings,
-  AlertTriangle,
-  ArrowRightLeft,
+  UserCog,
+  EyeOff,
+  Languages,
   FlaskConical,
   Globe2,
 } from 'lucide-react'
@@ -40,7 +41,7 @@ import { useUserPresistStore } from '@/lib/store/user'
 import { useStorePresistStore } from '@/lib/store/store'
 import { useWalletPresistStore } from '@/lib/store/wallet'
 import { useSnackPresistStore } from '@/lib/store/snack'
-import { LANGUAGES } from '@/packages/constants'
+import { LANGUAGES, resolveLanguageCode } from '@/packages/constants'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
@@ -69,7 +70,6 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
 }) => {
   const router = useRouter()
   const { i18n } = useTranslation('')
-  const [language, setLanguage] = useState<string>('')
   const [open, setOpen] = useState(false)
   const [profileUrl, setProfileUrl] = useState('')
   const [pendingNetwork, setPendingNetwork] = useState<NetworkValue | null>(null)
@@ -174,11 +174,10 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
     }
   }
 
-  const onChangeLanguage = async (langName: string) => {
-    setLanguage(langName)
-    const code = LANGUAGES.find((item) => item.name === langName)?.code
-    setLang(code || 'en')
-    i18n.changeLanguage(code || 'en')
+  const onChangeLanguage = async (next: string) => {
+    const code = resolveLanguageCode(next)
+    setLang(code)
+    i18n.changeLanguage(code)
   }
 
   const onLogout = async () => {
@@ -198,10 +197,14 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
   }
 
   useEffect(() => {
-    if (lang != '') {
-      setLanguage(LANGUAGES.find((item) => item.code === lang)?.name || 'English')
+    if (lang === '') return
+    const code = resolveLanguageCode(lang)
+    if (code !== lang) {
+      setLang(code)
+      return
     }
-  }, [lang])
+    i18n.changeLanguage(code)
+  }, [lang, setLang, i18n])
 
   useEffect(() => {
     if (!userId) {
@@ -293,7 +296,8 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
 
           <div className="max-h-[70vh] space-y-5 overflow-y-auto px-4 py-4">
             <div className="space-y-2">
-              <Label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <Label className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <Palette className="h-3.5 w-3.5" />
                 Theme
               </Label>
               <div className="flex items-center gap-1">
@@ -341,7 +345,11 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 space-y-0.5">
-                  <Label htmlFor="hide-sensitive" className="text-sm">
+                  <Label
+                    htmlFor="hide-sensitive"
+                    className="inline-flex items-center gap-1.5 text-sm"
+                  >
+                    <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
                     Hide Sensitive Info
                   </Label>
                   <p className="text-xs text-muted-foreground">
@@ -360,7 +368,10 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Label className="text-sm">Network</Label>
+                <Label className="inline-flex items-center gap-1.5 text-sm">
+                  <Globe2 className="h-3.5 w-3.5 text-muted-foreground" />
+                  Network
+                </Label>
                 <Badge
                   variant="outline"
                   className={cn(
@@ -398,14 +409,17 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm">Language</Label>
-              <Select value={language} onValueChange={onChangeLanguage}>
+              <Label className="inline-flex items-center gap-1.5 text-sm">
+                <Languages className="h-3.5 w-3.5 text-muted-foreground" />
+                Language
+              </Label>
+              <Select value={resolveLanguageCode(lang || 'en')} onValueChange={onChangeLanguage}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select language" />
                 </SelectTrigger>
                 <SelectContent>
-                  {LANGUAGES?.map((item) => (
-                    <SelectItem key={item.code} value={item.name}>
+                  {LANGUAGES.map((item) => (
+                    <SelectItem key={item.code} value={item.code}>
                       {item.name}
                     </SelectItem>
                   ))}
@@ -425,7 +439,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                 window.location.href = '/account'
               }}
             >
-              <Settings className="h-4 w-4" />
+              <UserCog className="h-4 w-4" />
               Manage Account
             </Button>
 
@@ -495,9 +509,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
               )}
             >
               {switchingToTestnet ? (
-                <AlertTriangle className="h-5 w-5" />
+                <FlaskConical className="h-5 w-5" />
               ) : (
-                <ArrowRightLeft className="h-5 w-5" />
+                <Globe2 className="h-5 w-5" />
               )}
             </AlertDialogMedia>
             <AlertDialogTitle>

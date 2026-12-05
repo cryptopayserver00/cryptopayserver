@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Archive, ExternalLink } from 'lucide-react'
+import { Archive, ChevronLeft, ChevronRight, Copy, ExternalLink, MoreHorizontal } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,6 +10,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Table,
   TableBody,
@@ -29,7 +36,6 @@ import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface RowType {
-  id: number
   itemId: number
   paymentRequestId: number
   title: string
@@ -46,6 +52,27 @@ interface GridType {
 }
 
 const PAGE_SIZE = 10
+
+function statusBadge(status: string) {
+  const s = status?.toLowerCase() ?? ''
+  if (s.includes('settled') || s.includes('paid')) {
+    return (
+      <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200 hover:bg-emerald-500/20">
+        {status}
+      </Badge>
+    )
+  }
+  if (s.includes('pending')) {
+    return (
+      <Badge className="bg-blue-500/10 text-blue-600 border-blue-200 hover:bg-blue-500/20">
+        {status}
+      </Badge>
+    )
+  }
+  if (s.includes('archive')) return <Badge variant="secondary">{status}</Badge>
+  if (s.includes('expire') || s.includes('cancel')) return <Badge variant="destructive">{status}</Badge>
+  return <Badge variant="outline">{status}</Badge>
+}
 
 export default function PaymentRequestDataGrid(props: GridType) {
   const { source } = props
@@ -76,8 +103,27 @@ export default function PaymentRequestDataGrid(props: GridType) {
     }))
   )
 
+  const publicUrl = (row: RowType) => {
+    const path = `/payment-requests/${row.paymentRequestId}?t=${encodeURIComponent(row.accessToken || '')}`
+    if (typeof window === 'undefined') return path
+    return `${window.location.origin}${path}`
+  }
+
   const onClickView = (row: RowType) => {
-    window.location.href = `/payment-requests/${row.paymentRequestId}?t=${encodeURIComponent(row.accessToken || '')}`
+    window.location.href = publicUrl(row)
+  }
+
+  const onCopyLink = async (row: RowType) => {
+    if (!row.accessToken) {
+      setSnackSeverity('error')
+      setSnackMessage('Share link is unavailable for this request.')
+      setSnackOpen(true)
+      return
+    }
+    await navigator.clipboard.writeText(publicUrl(row))
+    setSnackSeverity('success')
+    setSnackMessage('Payment request link copied.')
+    setSnackOpen(true)
   }
 
   const onClickArchive = async (row: RowType) => {
@@ -90,7 +136,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage('Payment request archived.')
         setSnackOpen(true)
         await init(storeId, network, props.paymentRequestStatus, props.paymentRequestId)
       } else {
@@ -131,23 +177,19 @@ export default function PaymentRequestDataGrid(props: GridType) {
       })
 
       if (response.result) {
-        const rows: RowType[] = (response.data ?? []).map((item: any, index: number) => {
-          let expiry = 'No Expiry'
-          if (item.expirationAt) {
-            expiry = new Date(item.expirationAt).toLocaleString()
-          }
-          return {
-            id: index + 1,
+        setRows(
+          (response.data ?? []).map((item: any) => ({
             itemId: item.id,
             paymentRequestId: item.paymentRequestId,
-            amount: CURRENCY_SYMBOLS[item.currency] + item.amount,
+            amount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
             title: item.title,
-            expirationDate: expiry,
+            expirationDate: item.expirationAt
+              ? new Date(item.expirationAt).toLocaleString()
+              : 'No expiry',
             status: item.paymentRequestStatus,
             accessToken: item.accessToken || '',
-          }
-        })
-        setRows(rows)
+          }))
+        )
       } else {
         setSnackSeverity('error')
         setSnackMessage('Could not load data.')
@@ -169,20 +211,11 @@ export default function PaymentRequestDataGrid(props: GridType) {
   }, [storeId, network, props.paymentRequestStatus, props.paymentRequestId])
 
   const displayRows = source === 'dashboard' ? rows.slice(0, PAGE_SIZE) : rows
-
   const totalPages = Math.ceil(displayRows.length / PAGE_SIZE)
   const pagedRows =
     source === 'dashboard'
       ? displayRows
       : displayRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-
-  const statusVariant = (status: string) => {
-    const s = status?.toLowerCase() ?? ''
-    if (s.includes('archive')) return 'secondary'
-    if (s.includes('pending') || s.includes('active')) return 'default'
-    if (s.includes('expire') || s.includes('cancel')) return 'destructive'
-    return 'outline'
-  }
 
   if (loading && rows.length === 0) {
     return <LoadingBlock label="Loading payment requests…" />
@@ -194,65 +227,77 @@ export default function PaymentRequestDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[60px]">ID</TableHead>
-              <TableHead>Payment Request Id</TableHead>
-              <TableHead>Title</TableHead>
+              <TableHead>Request</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Expiry</TableHead>
+              <TableHead>Expires</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pagedRows.length > 0 ? (
               pagedRows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="font-medium">{row.id}</TableCell>
-                  <TableCell className="font-mono text-xs">{row.paymentRequestId}</TableCell>
-                  <TableCell>{row.title}</TableCell>
-                  <TableCell>{row.amount}</TableCell>
+                <TableRow key={row.paymentRequestId}>
                   <TableCell>
-                    <Badge variant={statusVariant(row.status)}>{row.status}</Badge>
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-sm">{row.title || 'Untitled'}</div>
+                      <div className="font-mono text-xs text-muted-foreground">
+                        #{row.paymentRequestId}
+                      </div>
+                    </div>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="font-medium tabular-nums">{row.amount}</TableCell>
+                  <TableCell>{statusBadge(row.status)}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                     {row.expirationDate}
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-end gap-1.5">
                       <Button
-                        variant="ghost"
                         size="sm"
-                        className="gap-1.5 h-8"
-                        onClick={(e: any) => {
-                          e.stopPropagation()
-                          onClickView(row)
-                        }}
+                        className="h-8 gap-1.5"
+                        onClick={() => onClickView(row)}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
-                        View
+                        Open
                       </Button>
-                      {row.status !== PAYMENT_REQUEST_STATUS.Archived && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5 h-8 text-muted-foreground"
-                          disabled={archivingId === row.itemId}
-                          onClick={(e: any) => {
-                            e.stopPropagation()
-                            setPendingArchive(row)
-                          }}
-                        >
-                          <Archive className="h-3.5 w-3.5" />
-                          {archivingId === row.itemId ? 'Archiving...' : 'Archive'}
-                        </Button>
-                      )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            disabled={archivingId === row.itemId}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => void onCopyLink(row)}>
+                            <Copy className="mr-2 h-3.5 w-3.5" />
+                            Copy share link
+                          </DropdownMenuItem>
+                          {row.status !== PAYMENT_REQUEST_STATUS.Archived ? (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => setPendingArchive(row)}
+                              >
+                                <Archive className="mr-2 h-3.5 w-3.5" />
+                                Archive
+                              </DropdownMenuItem>
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                   No payment requests found
                 </TableCell>
               </TableRow>
@@ -299,7 +344,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
           <AlertDialogHeader>
             <AlertDialogTitle>Archive payment request?</AlertDialogTitle>
             <AlertDialogDescription>
-              Archived payment requests stop accepting new payments. You can still view history.
+              Archived payment requests stop accepting new payments. History stays available.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -24,6 +24,7 @@ import { DecodeNonstandardCurrencyCode } from '@/utils/strings'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -36,6 +37,7 @@ import { Switch } from '@/components/ui/switch'
 import { useShallow } from 'zustand/react/shallow'
 import { XrpTrustLineType, XrpWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 const TrustLineRow = ({
   trustItem,
@@ -73,13 +75,13 @@ const XRP = () => {
   const [loading, setLoading] = useState(true)
 
   const [settingId, setSettingId] = useState<number>(0)
-  const [paymentExpire, setPaymentExpire] = useState<number>(0)
+  const [paymentExpire, setPaymentExpire] = useState<string>('')
   const [confirmBlock, setConfirmBlock] = useState<number>(0)
   const [showRecommendedFee, setShowRecommendedFee] = useState<boolean>(false)
   const [currentUsedAddressId, setCurrentUsedAddressId] = useState<number>(0)
 
   const [trustLineToken, setTrustLineToken] = useState<COINS>()
-  const [trustLineLimit, setTrustLineLimit] = useState<number>(0)
+  const [trustLineLimit, setTrustLineLimit] = useState<string>('')
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -180,7 +182,7 @@ const XRP = () => {
 
       if (response.result) {
         setSettingId(response.data.id)
-        setPaymentExpire(response.data.paymentExpire)
+        setPaymentExpire(toNumericInputValue(response.data.paymentExpire))
         setConfirmBlock(response.data.confirmBlock)
         setShowRecommendedFee(response.data.showRecommendedFee === 1)
         setCurrentUsedAddressId(
@@ -199,7 +201,7 @@ const XRP = () => {
     try {
       const response: any = await axios.put(Http.update_payment_setting_by_id, {
         id: settingId,
-        payment_expire: paymentExpire,
+        payment_expire: parseNumericInputOr(paymentExpire, 0),
         confirm_block: confirmBlock,
         show_recommended_fee: showRecommendedFee ? 1 : 2,
         current_used_address_id: currentUsedAddressId,
@@ -220,7 +222,8 @@ const XRP = () => {
         showSnack('error', 'Select a token')
         return
       }
-      if (!trustLineLimit || trustLineLimit <= 0) {
+      const limit = parseNumericInputOr(trustLineLimit, 0)
+      if (limit <= 0) {
         showSnack('error', 'Enter a valid trustline limit')
         return
       }
@@ -236,7 +239,7 @@ const XRP = () => {
         network: network === 'mainnet' ? 1 : 2,
         address: address,
         coin: trustLineToken,
-        limit: String(trustLineLimit),
+        limit: String(limit),
         wallet_password: walletPassword,
       })
 
@@ -367,10 +370,10 @@ const XRP = () => {
                   Payment invalid if the transaction fails to confirm … after invoice expiration
                 </Label>
                 <div className="relative w-[220px]">
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={paymentExpire}
-                    onChange={(e) => setPaymentExpire(Number(e.target.value))}
+                    onValueChange={setPaymentExpire}
+                    maxDecimals={0}
                     className="pr-20"
                   />
                   <span className="absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
@@ -508,10 +511,9 @@ const XRP = () => {
                             </SelectContent>
                           </Select>
 
-                          <Input
-                            type="number"
+                          <NumericInput
                             value={trustLineLimit}
-                            onChange={(e) => setTrustLineLimit(Number(e.target.value))}
+                            onValueChange={setTrustLineLimit}
                             placeholder="Limit"
                           />
                         </div>

@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { Gift, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -16,7 +17,7 @@ import { CHAINS, COIN, COINS, STABLE_COINS } from '@/packages/constants/blockcha
 import { COINGECKO_IDS } from '@/packages/constants'
 import { OmitMiddleString } from '@/utils/strings'
 import { FindChainNamesByChains } from '@/utils/web3'
-import { FormatCryptoAmount } from '@/utils/number'
+import { FormatCryptoAmount, parseNumericInput, toNumericInputValue } from '@/utils/number'
 import axios from '@/utils/http/axios'
 import { Http } from '@/utils/http/http'
 import { useStorePresistStore, useWalletPresistStore } from '@/lib/store'
@@ -46,7 +47,8 @@ interface DialogType {
 export default function CreateFreeFundsDialog(props: DialogType) {
   const [addressOptions, setAddressOptions] = useState<AddressOption[]>([])
   const [address, setAddress] = useState('')
-  const [amount, setAmount] = useState<number>(0)
+  const [amount, setAmount] = useState('')
+  const amountNumber = parseNumericInput(amount)
   const [maxAmount, setMaxAmount] = useState<number | null>(null)
   const [isClaiming, setIsClaiming] = useState(false)
   const [loadingAddresses, setLoadingAddresses] = useState(false)
@@ -66,7 +68,7 @@ export default function CreateFreeFundsDialog(props: DialogType) {
 
   const handleClose = () => {
     setAddress('')
-    setAmount(0)
+    setAmount('')
     setMaxAmount(null)
     setAddressOptions([])
     props.setOpenDialog(false)
@@ -214,7 +216,7 @@ export default function CreateFreeFundsDialog(props: DialogType) {
   useEffect(() => {
     if (!props.openDialog || !props.selectCoinItem?.chainId) return
     setAddress('')
-    setAmount(0)
+    setAmount('')
     setMaxAmount(null)
     setAddressOptions([])
     void loadAddresses(props.selectCoinItem.chainId)
@@ -359,7 +361,7 @@ export default function CreateFreeFundsDialog(props: DialogType) {
                 <button
                   type="button"
                   className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                  onClick={() => setAmount(maxAmount)}
+                  onClick={() => setAmount(toNumericInputValue(maxAmount))}
                 >
                   Max ≈ {maxAmount} (~${FREECOIN_MAX_USD})
                 </button>
@@ -367,14 +369,13 @@ export default function CreateFreeFundsDialog(props: DialogType) {
                 <span className="text-xs text-muted-foreground">Max ≈ ${FREECOIN_MAX_USD} USD</span>
               )}
             </div>
-            <Input
+            <NumericInput
               id="amount"
-              type="number"
-              value={amount || ''}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              value={amount}
+              onValueChange={setAmount}
               placeholder={maxAmount != null ? `Up to ${maxAmount}` : 'Enter your amount'}
             />
-            {maxAmount != null && amount > maxAmount ? (
+            {maxAmount != null && amountNumber != null && amountNumber > maxAmount ? (
               <p className="text-xs text-destructive">
                 Amount exceeds the ~${FREECOIN_MAX_USD} USD faucet limit for this coin.
               </p>
@@ -390,14 +391,15 @@ export default function CreateFreeFundsDialog(props: DialogType) {
             disabled={
               isClaiming ||
               !address ||
-              !amount ||
-              amount <= 0 ||
-              (maxAmount != null && amount > maxAmount)
+              amountNumber == null ||
+              amountNumber <= 0 ||
+              (maxAmount != null && amountNumber > maxAmount)
             }
             onClick={async () => {
               try {
+                if (amountNumber == null) return
                 setIsClaiming(true)
-                await props.onClickCoin(props.selectCoinItem as COIN, address, amount)
+                await props.onClickCoin(props.selectCoinItem as COIN, address, amountNumber)
                 handleClose()
               } finally {
                 setIsClaiming(false)

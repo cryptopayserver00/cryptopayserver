@@ -120,6 +120,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           toAddress: item.to_address,
           // Prisma BigInt → ms number for the client Date()
           blockTimestamp: normalizeTimestampMs(item.block_timestamp),
+          escrowStatus: item.escrow_status,
+          depositMode: item.deposit_mode,
         }
       }),
     })

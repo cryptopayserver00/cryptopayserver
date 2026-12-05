@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import {
   Table,
   TableBody,
@@ -11,29 +10,26 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
-import { CURRENCY_SYMBOLS } from '@/packages/constants'
+import { CURRENCY_SYMBOLS, ORDER_STATUS } from '@/packages/constants'
 import { CHAINNAMES } from '@/packages/constants/blockchain'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { FindChainNamesByChains } from '@/utils/web3'
-import { formatBlockchainTime } from '@/utils/invoice-format'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
-import { SensitiveValue } from '@/components/Common/SensitiveValue'
 
 interface RowType {
-  id: number
-  chain: CHAINNAMES
   orderId: number
   sourceType: string
   fiatAmount: string
   cryptoAmount: string
+  chain: CHAINNAMES
   createdDate: string
   expirationDate: string
-  blockTime: string
   orderStatus: string
+  escrowStatus: string
 }
 
 interface GridType {
@@ -46,8 +42,29 @@ interface GridType {
 const PAGE_SIZE = 10
 const DASHBOARD_PAGE_SIZE = 5
 
+function orderStatusBadge(status: string) {
+  switch (status) {
+    case ORDER_STATUS.Settled:
+      return (
+        <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200 hover:bg-emerald-500/20">
+          Settled
+        </Badge>
+      )
+    case ORDER_STATUS.Processing:
+      return (
+        <Badge className="bg-blue-500/10 text-blue-600 border-blue-200 hover:bg-blue-500/20">
+          Processing
+        </Badge>
+      )
+    case ORDER_STATUS.Expired:
+    case ORDER_STATUS.Invalid:
+      return <Badge variant="destructive">{status}</Badge>
+    default:
+      return <Badge variant="outline">{status || 'Unknown'}</Badge>
+  }
+}
+
 export default function InvoiceDataGrid(props: GridType) {
-  const { t } = useTranslation('')
   const { source } = props
   const compact = source === 'dashboard'
 
@@ -94,23 +111,22 @@ export default function InvoiceDataGrid(props: GridType) {
       })
 
       if (response.result) {
-        const rows: RowType[] = (response.data ?? []).map((item: any, index: number) => ({
-          id: index + 1,
-          orderId: item.orderId,
-          sourceType: item.sourceType,
-          // API already formats fiat/crypto at correct precision — do not re-truncate.
-          fiatAmount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
-          cryptoAmount:
-            item.cryptoAmount != null ? `${item.cryptoAmount} ${item.crypto}` : '—',
-          chain: FindChainNamesByChains(item.chainId),
-          createdDate: item.createdAt ? new Date(item.createdAt).toLocaleString() : '—',
-          expirationDate: item.expirationAt
-            ? new Date(item.expirationAt).toLocaleString()
-            : '—',
-          blockTime: formatBlockchainTime(item.blockTimestamp),
-          orderStatus: item.orderStatus,
-        }))
-        setRows(rows)
+        setRows(
+          (response.data ?? []).map((item: any) => ({
+            orderId: item.orderId,
+            sourceType: item.sourceType,
+            fiatAmount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
+            cryptoAmount:
+              item.cryptoAmount != null ? `${item.cryptoAmount} ${item.crypto}` : '—',
+            chain: FindChainNamesByChains(item.chainId),
+            createdDate: item.createdAt ? new Date(item.createdAt).toLocaleString() : '—',
+            expirationDate: item.expirationAt
+              ? new Date(item.expirationAt).toLocaleString()
+              : '—',
+            orderStatus: item.orderStatus,
+            escrowStatus: String(item.escrowStatus || 'none'),
+          }))
+        )
       } else {
         setSnackSeverity('error')
         setSnackMessage('Could not load data.')
@@ -132,19 +148,10 @@ export default function InvoiceDataGrid(props: GridType) {
   }, [network, storeId, props.orderStatus, props.orderId, props.time])
 
   const displayRows = compact ? rows.slice(0, DASHBOARD_PAGE_SIZE) : rows
-
   const totalPages = Math.ceil(displayRows.length / PAGE_SIZE)
   const pagedRows = compact
     ? displayRows
     : displayRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-
-  const statusVariant = (status: string) => {
-    const s = status?.toLowerCase() ?? ''
-    if (s.includes('paid') || s.includes('complete') || s.includes('success')) return 'default'
-    if (s.includes('pending') || s.includes('await')) return 'secondary'
-    if (s.includes('expire') || s.includes('fail') || s.includes('cancel')) return 'destructive'
-    return 'outline'
-  }
 
   if (loading && rows.length === 0) {
     return <LoadingBlock label="Loading invoices…" />
@@ -156,52 +163,70 @@ export default function InvoiceDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              {!compact ? <TableHead className="w-[60px]">ID</TableHead> : null}
-              <TableHead>{t('Order Id')}</TableHead>
-              <TableHead>{t('Fiat Amount')}</TableHead>
-              <TableHead>{t('Chain')}</TableHead>
-              <TableHead>{t('Crypto Amount')}</TableHead>
-              {!compact ? <TableHead>{t('Source Type')}</TableHead> : null}
-              <TableHead>{t('Order Status')}</TableHead>
-              <TableHead>{t('Created Date')}</TableHead>
-              {!compact ? <TableHead>{t('Expiration Date')}</TableHead> : null}
-              {!compact ? <TableHead>{t('Block Time')}</TableHead> : null}
+              <TableHead>Order</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Chain</TableHead>
+              <TableHead>Status</TableHead>
+              {!compact ? <TableHead>Created</TableHead> : null}
+              {!compact ? <TableHead>Expires</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {pagedRows.length > 0 ? (
               pagedRows.map((row) => (
                 <TableRow
-                  key={row.id}
+                  key={row.orderId}
                   className="cursor-pointer"
                   onClick={() => {
                     window.location.href = `/payments/invoices/${row.orderId}`
                   }}
                 >
-                  {!compact ? <TableCell className="font-medium">{row.id}</TableCell> : null}
-                  <TableCell className="font-mono text-xs">{row.orderId}</TableCell>
-                  <TableCell>{row.fiatAmount}</TableCell>
-                  <TableCell>{row.chain}</TableCell>
-                  <TableCell className="font-mono text-xs">{row.cryptoAmount}</TableCell>
-                  {!compact ? <TableCell>{row.sourceType}</TableCell> : null}
                   <TableCell>
-                    <Badge variant={statusVariant(row.orderStatus)}>{row.orderStatus}</Badge>
+                    <div className="space-y-0.5">
+                      <div className="font-mono text-xs font-medium">#{row.orderId}</div>
+                      {row.sourceType && row.sourceType !== 'Invoice' ? (
+                        <div className="text-xs text-muted-foreground">{row.sourceType}</div>
+                      ) : null}
+                    </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{row.createdDate}</TableCell>
+                  <TableCell>
+                    <div className="space-y-0.5">
+                      <div className="font-mono text-sm font-medium tabular-nums">
+                        {row.cryptoAmount}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{row.fiatAmount}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{row.chain}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {orderStatusBadge(row.orderStatus)}
+                      {row.escrowStatus && row.escrowStatus !== 'none' ? (
+                        <Badge
+                          variant="outline"
+                          className="capitalize font-normal border-amber-500/40 text-amber-700 dark:text-amber-400"
+                        >
+                          {row.escrowStatus}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </TableCell>
                   {!compact ? (
-                    <TableCell className="text-muted-foreground text-sm">
-                      {row.expirationDate}
+                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
+                      {row.createdDate}
                     </TableCell>
                   ) : null}
                   {!compact ? (
-                    <TableCell className="text-muted-foreground text-sm">{row.blockTime}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
+                      {row.expirationDate}
+                    </TableCell>
                   ) : null}
                 </TableRow>
               ))
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={compact ? 6 : 10}
+                  colSpan={compact ? 4 : 6}
                   className="h-24 text-center text-muted-foreground"
                 >
                   {compact ? 'No processing invoices' : 'No invoices found'}

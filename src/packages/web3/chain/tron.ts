@@ -282,49 +282,71 @@ export class TRON {
     try {
       const tronWeb = await this.getTronClient(isMainnet)
       const explorerUrl = GetBlockchainTxUrl(isMainnet, hash)
+      const chainIds = this.getChainIds(isMainnet)
 
       const [transaction, transactionInfo]: any = await Promise.all([
         tronWeb.trx.getTransaction(hash),
         tronWeb.trx.getTransactionInfo(hash),
       ])
 
-      const from = transaction.raw_data.contract[0].parameter.value.owner_address
+      if (!transaction?.raw_data?.contract?.[0] || !transaction?.ret?.[0]) {
+        throw new Error('empty tron transaction')
+      }
+
+      const contract = transaction.raw_data.contract[0]
+      const fromHex = contract.parameter?.value?.owner_address
       const status =
         transaction.ret[0].contractRet === 'SUCCESS'
           ? TRANSACTIONSTATUS.SUCCESS
-          : TRANSACTIONSTATUS.FAILED
+          : transactionInfo?.blockNumber
+            ? TRANSACTIONSTATUS.FAILED
+            : TRANSACTIONSTATUS.PENDING
 
-      const type = transaction.raw_data.contract[0].type
-      let to = transaction.raw_data.contract[0].parameter.value.to_address
-      let amount = TronWeb.fromSun(transaction.raw_data.contract[0].parameter.value.amount)
+      const type = contract.type
+      let to = ''
+      let amount = '0'
+      let asset: COINS | string = COINS.TRX
 
-      let isContract = false
+      if (type === 'TransferContract') {
+        to = await this.fromBase58Address(isMainnet, contract.parameter.value.to_address)
+        amount = String(TronWeb.fromSun(contract.parameter.value.amount ?? 0))
+        asset = COINS.TRX
+      } else if (type === 'TriggerSmartContract') {
+        const data = String(contract.parameter.value.data || '')
+        const contractHex = String(contract.parameter.value.contract_address || '')
+        const contractBase58 = await this.fromBase58Address(isMainnet, contractHex)
+        const decodeData = this.decodeTokenTransfer(data)
+        if (!decodeData) {
+          throw new Error('unsupported tron contract call (not TRC20 transfer)')
+        }
 
-      if (type == 'TriggerSmartContract') {
-        isContract = true
-        const data = transaction.raw_data.contract[0].parameter.value.data
-        const contractAddress = transaction.raw_data.contract[0].parameter.value.contract_address
-        const decodeData = await this.decodeTokenTransfer(data)
-        const { address, value } = decodeData
-
-        const decimals = await this.getTokenDecimals(isMainnet, contractAddress)
-
-        to = address
-
-        amount = ethers.formatUnits(value, decimals)
+        // AbiCoder yields 0x…; TronWeb accepts it / 41-prefixed hex for base58.
+        to = await this.fromBase58Address(isMainnet, decodeData.address)
+        const token =
+          (contractBase58 &&
+            FindTokenByChainIdsAndContractAddress(chainIds, contractBase58)) ||
+          undefined
+        const decimals =
+          token?.decimals && token.decimals > 0
+            ? token.decimals
+            : await this.getTokenDecimals(isMainnet, contractBase58 || contractHex)
+        amount = ethers.formatUnits(decodeData.value, decimals)
+        asset = token?.symbol || COINS.USDT
+      } else {
+        throw new Error(`unsupported tron contract type: ${type}`)
       }
 
       return {
-        blockNumber: transactionInfo.blockNumber,
-        blockTimestamp: transactionInfo.blockTimeStamp,
+        blockNumber: transactionInfo?.blockNumber || 0,
+        blockTimestamp: transactionInfo?.blockTimeStamp || 0,
         hash: hash,
-        from: await this.fromBase58Address(isMainnet, from),
-        to: await this.fromBase58Address(isMainnet, to),
+        from: await this.fromBase58Address(isMainnet, fromHex),
+        to,
         value: amount.toString(),
         status: status,
-        fee: TronWeb.fromSun(transactionInfo.fee).toString(),
+        fee: String(TronWeb.fromSun(transactionInfo?.fee ?? 0)),
         url: explorerUrl,
-        asset: '',
+        asset: String(asset),
       }
     } catch (e) {
       console.error(e)
@@ -472,6 +494,96 @@ export class TRON {
     } else {
       return await this.createTRXTransaction(isMainnet, request)
     }
+  }
+
+  /**
+   * Build an unsigned TRX or TRC20 transfer for Account Permission multi-sign.
+   * Does not require a private key; sets Permission_id when provided.
+   */
+  static async buildUnsignedTransfer(
+    isMainnet: boolean,
+    request: {
+      from: string
+      to: string
+      value: string
+      contractAddress?: string
+      permissionId?: number
+      feeLimit?: number
+    }
+  ): Promise<Types.Transaction> {
+    const tronWeb = await this.getTronClient(isMainnet)
+    const permissionId = Number(request.permissionId ?? 2)
+    let transaction: Types.Transaction
+
+    if (request.contractAddress) {
+      const decimals = await this.getTokenDecimals(isMainnet, request.contractAddress)
+      const value = ethers.parseUnits(request.value, decimals)
+      const options = {
+        feeLimit: request.feeLimit ?? 80_000_000,
+        callValue: 0,
+      }
+      const parameter = [
+        { type: 'address', value: request.to },
+        { type: 'uint256', value: value },
+      ]
+      const triggered = await tronWeb.transactionBuilder.triggerSmartContract(
+        request.contractAddress,
+        'transfer(address,uint256)',
+        options,
+        parameter,
+        request.from
+      )
+      if (!triggered?.transaction) {
+        throw new Error('can not build unsigned TRC20 transfer')
+      }
+      transaction = triggered.transaction
+    } else {
+      const value = ethers.parseUnits(request.value, 6)
+      const sunStr = value.toString()
+      if (BigInt(sunStr) > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new Error('TRX amount exceeds precision-safe transfer range')
+      }
+      transaction = await tronWeb.transactionBuilder.sendTrx(
+        request.to,
+        Number(sunStr),
+        request.from
+      )
+    }
+
+    if (transaction?.raw_data?.contract?.[0]) {
+      ;(transaction.raw_data.contract[0] as { Permission_id?: number }).Permission_id =
+        permissionId
+    }
+    return transaction
+  }
+
+  static async multiSignTransfer(
+    isMainnet: boolean,
+    transaction: Types.Transaction,
+    privateKey: string,
+    permissionId = 2
+  ): Promise<Types.Transaction> {
+    const tronWeb = await this.getTronClient(isMainnet)
+    tronWeb.setPrivateKey(privateKey)
+    return (await tronWeb.trx.multiSign(
+      transaction,
+      privateKey,
+      permissionId
+    )) as Types.Transaction
+  }
+
+  static async broadcastSignedTransaction(
+    isMainnet: boolean,
+    transaction: Types.Transaction
+  ): Promise<string> {
+    const tronWeb = await this.getTronClient(isMainnet)
+    const receipt = await tronWeb.trx.sendRawTransaction(transaction as Types.SignedTransaction)
+    if (receipt && receipt.result) {
+      return String(receipt.transaction?.txID || receipt.txid || '')
+    }
+    throw new Error(
+      String(receipt?.message || receipt?.code || 'can not broadcast tron transaction')
+    )
   }
 
   static async createTokenTransaction(

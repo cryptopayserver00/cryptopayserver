@@ -25,6 +25,7 @@ import { RouteType } from '@/utils/types'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { useStorePresistStore } from '@/lib/store/store'
+import { resolveLanguageCode } from '@/packages/constants'
 
 const snackIcons = {
   success: { icon: CheckCircle2, className: 'text-green-500' },
@@ -84,6 +85,12 @@ const Index = () => {
     if (lang === '') {
       setLang('en')
       i18n.changeLanguage('en')
+    } else {
+      const code = resolveLanguageCode(lang)
+      if (code !== lang) {
+        setLang(code)
+        i18n.changeLanguage(code)
+      }
     }
 
     const route = routes.find((item) => item.path === router.pathname)

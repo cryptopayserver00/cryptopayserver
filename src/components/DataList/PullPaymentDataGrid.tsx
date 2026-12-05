@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, Archive, Wallet, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  Archive,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  MoreHorizontal,
+  Wallet,
+} from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -18,9 +26,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
-import { PULL_PAYMENT_STATUS } from '@/packages/constants'
+import { CURRENCY_SYMBOLS, PULL_PAYMENT_STATUS } from '@/packages/constants'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
@@ -28,13 +44,13 @@ import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 interface RowType {
-  id: number
   pullPaymentId: number
   name: string
+  amount: string
   createdDate: string
   expirationDate: string
-  showAutoApproveClaim: string
-  refunded: number
+  autoApprove: boolean
+  claimCount: number
   accessToken: string
 }
 
@@ -71,6 +87,12 @@ export default function PullPaymentDataGrid(props: GridType) {
     }))
   )
 
+  const publicUrl = (row: RowType) => {
+    const path = `/pull-payments/${row.pullPaymentId}?t=${encodeURIComponent(row.accessToken || '')}`
+    if (typeof window === 'undefined') return path
+    return `${window.location.origin}${path}`
+  }
+
   const onClickArchive = async (id: number) => {
     try {
       setArchivingId(id)
@@ -88,7 +110,7 @@ export default function PullPaymentDataGrid(props: GridType) {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage('Pull payment archived.')
         setSnackOpen(true)
         await init(network, storeId, props.status)
       } else {
@@ -104,6 +126,19 @@ export default function PullPaymentDataGrid(props: GridType) {
     } finally {
       setArchivingId(null)
     }
+  }
+
+  const onCopyLink = async (row: RowType) => {
+    if (!row.accessToken) {
+      setSnackSeverity('error')
+      setSnackMessage('Share link is unavailable for this pull payment.')
+      setSnackOpen(true)
+      return
+    }
+    await navigator.clipboard.writeText(publicUrl(row))
+    setSnackSeverity('success')
+    setSnackMessage('Pull payment link copied.')
+    setSnackOpen(true)
   }
 
   const init = async (
@@ -127,17 +162,20 @@ export default function PullPaymentDataGrid(props: GridType) {
       })
 
       if (response.result) {
-        const rows: RowType[] = (response.data ?? []).map((item: any, index: number) => ({
-          id: index + 1,
-          pullPaymentId: item.pullPaymentId,
-          name: item.name,
-          createdDate: new Date(item.createdAt).toLocaleString(),
-          expirationDate: new Date(item.expirationAt).toLocaleString(),
-          showAutoApproveClaim: item.showAutoApproveClaim === 1 ? 'True' : 'False',
-          refunded: item.refunded,
-          accessToken: item.accessToken || '',
-        }))
-        setRows(rows)
+        setRows(
+          (response.data ?? []).map((item: any) => ({
+            pullPaymentId: item.pullPaymentId,
+            name: item.name,
+            amount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
+            createdDate: item.createdAt ? new Date(item.createdAt).toLocaleString() : '—',
+            expirationDate: item.expirationAt
+              ? new Date(item.expirationAt).toLocaleString()
+              : '—',
+            autoApprove: item.showAutoApproveClaim === 1,
+            claimCount: Number(item.refunded) || 0,
+            accessToken: item.accessToken || '',
+          }))
+        )
       } else {
         setSnackSeverity('error')
         setSnackMessage('Could not load data.')
@@ -162,75 +200,65 @@ export default function PullPaymentDataGrid(props: GridType) {
 
   const totalPages = Math.ceil(rows.length / PAGE_SIZE)
   const pagedRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const canArchive =
+    props.status === PULL_PAYMENT_STATUS.Active || props.status === PULL_PAYMENT_STATUS.Expired
 
-  const renderActions = (row: RowType) => {
-    const viewBtn = (
+  const renderActions = (row: RowType) => (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
       <Button
-        variant="ghost"
         size="sm"
         className="h-8 gap-1.5"
-        onClick={(e: any) => {
+        onClick={(e) => {
           e.stopPropagation()
-          window.location.href = `/pull-payments/${row.pullPaymentId}?t=${encodeURIComponent(row.accessToken || '')}`
+          window.location.href = publicUrl(row)
         }}
       >
         <ExternalLink className="h-3.5 w-3.5" />
-        View
+        Open
       </Button>
-    )
-
-    const archiveBtn = (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 gap-1.5 text-muted-foreground"
-        disabled={archivingId === row.pullPaymentId}
-        onClick={(e: any) => {
-          e.stopPropagation()
-          setPendingArchive(row)
-        }}
-      >
-        <Archive className="h-3.5 w-3.5" />
-        {archivingId === row.pullPaymentId ? 'Archiving...' : 'Archive'}
-      </Button>
-    )
-
-    switch (props.status) {
-      case PULL_PAYMENT_STATUS.Active:
-        return (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            {viewBtn}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5"
-              onClick={(e: any) => {
-                e.stopPropagation()
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            disabled={archivingId === row.pullPaymentId}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuItem onClick={() => void onCopyLink(row)}>
+            <Copy className="mr-2 h-3.5 w-3.5" />
+            Copy share link
+          </DropdownMenuItem>
+          {props.status === PULL_PAYMENT_STATUS.Active ? (
+            <DropdownMenuItem
+              onClick={() => {
                 window.location.href = '/payments/payouts'
               }}
             >
-              <Wallet className="h-3.5 w-3.5" />
-              Payouts
-            </Button>
-            {archiveBtn}
-          </div>
-        )
-
-      case PULL_PAYMENT_STATUS.Expired:
-        return (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            {viewBtn}
-            {archiveBtn}
-          </div>
-        )
-
-      case PULL_PAYMENT_STATUS.Archived:
-      case PULL_PAYMENT_STATUS.Settled:
-      case PULL_PAYMENT_STATUS.Future:
-      default:
-        return <div className="flex items-center justify-end gap-1">{viewBtn}</div>
-    }
-  }
+              <Wallet className="mr-2 h-3.5 w-3.5" />
+              View payouts
+            </DropdownMenuItem>
+          ) : null}
+          {canArchive ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => setPendingArchive(row)}
+              >
+                <Archive className="mr-2 h-3.5 w-3.5" />
+                Archive
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
 
   if (loading && rows.length === 0) {
     return <LoadingBlock label="Loading pull payments…" />
@@ -242,12 +270,10 @@ export default function PullPaymentDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[50px]">ID</TableHead>
-              <TableHead>Start</TableHead>
-              <TableHead>End</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Automatically Approved</TableHead>
-              <TableHead>Refunded</TableHead>
+              <TableHead>Pull payment</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Claims</TableHead>
+              <TableHead>Window</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -255,29 +281,49 @@ export default function PullPaymentDataGrid(props: GridType) {
             {pagedRows.length > 0 ? (
               pagedRows.map((row) => (
                 <TableRow
-                  key={row.id}
+                  key={row.pullPaymentId}
                   className="cursor-pointer"
                   onClick={() => {
-                    window.location.href = `/pull-payments/${row.pullPaymentId}?t=${encodeURIComponent(row.accessToken || '')}`
+                    window.location.href = publicUrl(row)
                   }}
                 >
-                  <TableCell className="font-medium">{row.id}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {row.createdDate}
+                  <TableCell>
+                    <div className="space-y-1">
+                      <div className="font-medium text-sm">{row.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs text-muted-foreground">
+                          #{row.pullPaymentId}
+                        </span>
+                        {row.autoApprove ? (
+                          <Badge variant="secondary" className="font-normal">
+                            Auto-approve
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="font-normal">
+                            Manual approve
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {row.expirationDate}
+                  <TableCell className="font-medium tabular-nums">{row.amount}</TableCell>
+                  <TableCell>
+                    <span className="tabular-nums text-sm">{row.claimCount}</span>
+                    <span className="text-xs text-muted-foreground"> payouts</span>
                   </TableCell>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell>{row.showAutoApproveClaim}</TableCell>
-                  <TableCell>{row.refunded}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    <div className="space-y-0.5 whitespace-nowrap">
+                      <div>From {row.createdDate}</div>
+                      <div>Until {row.expirationDate}</div>
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right">{renderActions(row)}</TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  No pull payments found
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                  No pull payments in this status
                 </TableCell>
               </TableRow>
             )}

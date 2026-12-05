@@ -12,7 +12,13 @@ import {
 import { createStoreNotification } from '@/lib/notifications/notify'
 import { BLOCKSCAN } from '@/packages/web3/block_scan'
 import { WEB3 } from '@/packages/web3'
-import { WEBHOOK } from '@/utils/webhook'
+import {
+  buildInvoiceWebhookData,
+  INVOICE_WEBHOOK_EVENT,
+} from '@/lib/invoice/webhook-payload'
+import { applyEscrowHoldAfterSettlement } from '@/lib/escrow/hold'
+import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
+import { ESCROW_STATUS } from '@/packages/constants'
 import { EMAIL } from '@/utils/email'
 import { CHAINS, COINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
@@ -391,51 +397,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
         switch (invoice.source_type) {
           case INVOICE_SOURCE_TYPE.Invoice:
-            const notifyBody = {
-              chain_id: invoice.chain_id,
-              network: invoice.network,
-              order_id: invoice.order_id,
-              currency: invoice.currency,
-              amount: invoice.amount,
-              crypto: invoice.crypto,
-              crypto_amount: invoice.crypto_amount,
-              rate: invoice.rate,
-              from_address: invoice.from_address ? invoice.from_address : undefined,
-              to_address: invoice.to_address ? invoice.to_address : undefined,
-              hash: invoice.hash ? invoice.hash : undefined,
-              block_timestamp: normalizeTimestampMs(invoice.block_timestamp) ?? undefined,
-              order_status: invoice.order_status,
-              lightning_invoice: invoice.lightning_invoice ? invoice.lightning_invoice : undefined,
-              lightning_url: invoice.lightning_url ? invoice.lightning_url : undefined,
-            }
-            if (invoice.notification_url && invoice.notification_url !== '') {
-              try {
-                await WEBHOOK.sendWebhook(invoice.notification_url, notifyBody, {
-                  event: 'invoice.settled',
-                  storeId: invoice.store_id,
-                  persist: true,
-                })
-              } catch (e) {
-                console.error('invoice notification_url webhook failed', e)
-              }
-            }
+            const notifyBody = buildInvoiceWebhookData(invoice)
+            await deliverInvoiceEventWebhooks(invoice, INVOICE_WEBHOOK_EVENT.Settled)
 
-            try {
-              const storeHooks = await prisma.webhook_settings.findMany({
-                where: {
-                  store_id: invoice.store_id,
-                  status: 1,
-                  enabled: 1,
-                },
+            const heldInvoice = await applyEscrowHoldAfterSettlement(invoice.id)
+            if (heldInvoice?.escrow_status === ESCROW_STATUS.Held) {
+              await deliverInvoiceEventWebhooks(heldInvoice, INVOICE_WEBHOOK_EVENT.EscrowHeld)
+              invoice_event_datas.push({
+                invoice_id: item.id,
+                order_id: item.order_id,
+                message: `Escrow held (${heldInvoice.deposit_mode || 'fixed'}; fee ${heldInvoice.platform_fee_bps ?? 0} bps)`,
+                status: 1,
               })
-              await WEBHOOK.deliverStoreWebhooks(
-                invoice.store_id,
-                notifyBody,
-                'invoice.settled',
-                storeHooks
-              )
-            } catch (e) {
-              console.error('store webhook delivery failed', e)
             }
 
             if (invoice.notification_email && invoice.notification_email !== '') {

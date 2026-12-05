@@ -7,23 +7,26 @@ import { SidebarHeader } from './SidebarHeader'
 import {
   LayoutDashboard,
   Settings,
-  DollarSign,
-  Shield,
+  UserRound,
+  Wallet,
+  Wrench,
   CreditCard,
+  ArrowLeftRight,
   FileText,
-  BarChart2,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Receipt,
-  Blocks,
+  BarChart3,
+  ClipboardList,
+  HandCoins,
+  Banknote,
+  Puzzle,
   ShoppingBag,
   Store as StoreIcon,
-  CircleDot,
-  Users,
+  MousePointerClick,
+  HeartHandshake,
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
   Network,
+  Zap,
   X,
 } from 'lucide-react'
 
@@ -81,7 +84,7 @@ const CHAIN_NAV: ChainNavItem[] = [
   {
     href: '/wallets/bitcoin/lightning',
     label: 'Lightning',
-    icon: <Image src={BitcoinSVG} alt="" width={18} height={18} className="h-5 w-5" />,
+    icon: <Zap size={18} className="text-amber-500" />,
   },
   {
     href: '/wallets/litecoin',
@@ -265,7 +268,7 @@ const HomeSidebar = ({
               />
               <NavItem
                 href="/account"
-                icon={<Settings size={18} />}
+                icon={<UserRound size={18} />}
                 label="Account Settings"
                 active={router.pathname === '/account'}
                 collapsed={iconOnly}
@@ -285,7 +288,7 @@ const HomeSidebar = ({
 
               <NavItem
                 href="/wallets/assets"
-                icon={<DollarSign size={18} />}
+                icon={<Wallet size={18} />}
                 label="My Assets"
                 active={
                   router.pathname === '/wallets/assets' ||
@@ -296,7 +299,7 @@ const HomeSidebar = ({
               />
               <NavItem
                 href="/wallets/manage"
-                icon={<Shield size={18} />}
+                icon={<Wrench size={18} />}
                 label="Wallet Management"
                 active={
                   router.pathname === '/wallets/manage' ||
@@ -399,7 +402,7 @@ const HomeSidebar = ({
                   <div className={cn('space-y-1 mt-1', !iconOnly && 'pl-4')}>
                     <NavItem
                       href="/payments/transactions"
-                      icon={<FileText size={18} />}
+                      icon={<ArrowLeftRight size={18} />}
                       label="Transactions"
                       active={router.pathname === '/payments/transactions'}
                       collapsed={iconOnly}
@@ -415,7 +418,7 @@ const HomeSidebar = ({
                     />
                     <NavItem
                       href="/payments/reporting"
-                      icon={<BarChart2 size={18} />}
+                      icon={<BarChart3 size={18} />}
                       label="Reporting"
                       active={router.pathname === '/payments/reporting'}
                       collapsed={iconOnly}
@@ -423,7 +426,7 @@ const HomeSidebar = ({
                     />
                     <NavItem
                       href="/payments/requests"
-                      icon={<ArrowDownLeft size={18} />}
+                      icon={<ClipboardList size={18} />}
                       label="Requests"
                       active={router.pathname === '/payments/requests'}
                       collapsed={iconOnly}
@@ -431,7 +434,7 @@ const HomeSidebar = ({
                     />
                     <NavItem
                       href="/payments/pullpayments"
-                      icon={<ArrowUpRight size={18} />}
+                      icon={<HandCoins size={18} />}
                       label="Pull Payments"
                       active={router.pathname === '/payments/pullpayments'}
                       collapsed={iconOnly}
@@ -439,7 +442,7 @@ const HomeSidebar = ({
                     />
                     <NavItem
                       href="/payments/payouts"
-                      icon={<Receipt size={18} />}
+                      icon={<Banknote size={18} />}
                       label="Payouts"
                       active={router.pathname === '/payments/payouts'}
                       collapsed={iconOnly}
@@ -472,7 +475,7 @@ const HomeSidebar = ({
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Blocks size={18} />
+                    <Puzzle size={18} />
                     {!iconOnly && <span>PLUGINS</span>}
                   </div>
                   {!iconOnly && (
@@ -506,7 +509,7 @@ const HomeSidebar = ({
                     />
                     <NavItem
                       href="/plugins/paybutton"
-                      icon={<CircleDot size={18} />}
+                      icon={<MousePointerClick size={18} />}
                       label="Pay Button"
                       active={router.pathname === '/plugins/paybutton'}
                       collapsed={iconOnly}
@@ -514,7 +517,7 @@ const HomeSidebar = ({
                     />
                     <NavItem
                       href="/plugins/crowdfund"
-                      icon={<Users size={18} />}
+                      icon={<HeartHandshake size={18} />}
                       label="Crowdfund"
                       active={router.pathname === '/plugins/crowdfund'}
                       collapsed={iconOnly}

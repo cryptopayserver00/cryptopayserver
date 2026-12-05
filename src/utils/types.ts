@@ -67,6 +67,25 @@ export interface OrderType {
   sourceType: string
   /** Present for authenticated merchants — use as /invoices/{id}?t=… share link. */
   accessToken?: string
+  storeId?: number
+  /** Merchant-only escrow fields from find_invoice_by_id / find_invoice_by_order_id. */
+  depositMode?: string
+  depositSalt?: string | null
+  depositFactory?: string | null
+  depositDeployed?: number
+  escrowStatus?: string
+  releaseId?: string | null
+  beneficiaryAddress?: string | null
+  platformFeeBps?: number | null
+  platformCryptoAmount?: number | string | null
+  beneficiaryCryptoAmount?: number | string | null
+  heldAt?: string | null
+  releasedAt?: string | null
+  refundedAt?: string | null
+  refundedCryptoAmount?: number | string | null
+  platformPayoutId?: number | null
+  beneficiaryPayoutId?: number | null
+  refundPayoutId?: number | null
 }
 
 export interface PaymentRequestType {

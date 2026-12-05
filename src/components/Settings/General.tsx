@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -38,6 +39,7 @@ import { CURRENCY, FILE_TYPE } from '@/packages/constants'
 import { Textarea } from '@/components/ui/textarea'
 import { getSiteOrigin } from '@/utils/seo'
 import { useShallow } from 'zustand/react/shallow'
+import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 const General = () => {
   const [storeName, setStoreName] = useState<string>('')
@@ -52,8 +54,8 @@ const General = () => {
   const [currency, setCurrency] = useState<string>(CURRENCY[0])
   const [addAdditionalFeeToInvoice, setAddAdditionalFeeToInvoice] = useState<number>(1)
   const [invoiceExpiresIfNotPaidFullAmount, setInvoiceExpiresIfNotPaidFullAmount] =
-    useState<number>(0)
-  const [invoicePaidLessThanPrecent, setInvoicePaidLessThanPrecent] = useState<number>(0)
+    useState<string>('')
+  const [invoicePaidLessThanPrecent, setInvoicePaidLessThanPrecent] = useState<string>('')
   const [storeAction, setStoreAction] = useState<'archive' | 'delete' | null>(null)
   const [storeActionBusy, setStoreActionBusy] = useState(false)
 
@@ -110,8 +112,12 @@ const General = () => {
         setStoreSlug(response.data.slug || `store-${id}`)
         setPublicPage(response.data.publicPage !== false)
         setAddAdditionalFeeToInvoice(response.data.add_additionalFeeToInvoice)
-        setInvoiceExpiresIfNotPaidFullAmount(response.data.invoice_expiresIfNotPaidFullAmount)
-        setInvoicePaidLessThanPrecent(response.data.invoicePaidLessThanPrecent)
+        setInvoiceExpiresIfNotPaidFullAmount(
+          toNumericInputValue(response.data.invoice_expiresIfNotPaidFullAmount)
+        )
+        setInvoicePaidLessThanPrecent(
+          toNumericInputValue(response.data.invoicePaidLessThanPrecent)
+        )
       }
     } catch (e) {
       setSnackSeverity('error')
@@ -156,8 +162,11 @@ const General = () => {
         public_page: publicPage ? 1 : 2,
         allow_anyone_create_invoice: 2,
         add_additional_fee_to_invoice: addAdditionalFeeToInvoice,
-        invoice_expires_if_not_paid_full_amount: invoiceExpiresIfNotPaidFullAmount,
-        invoice_paid_less_than_precent: invoicePaidLessThanPrecent,
+        invoice_expires_if_not_paid_full_amount: parseNumericInputOr(
+          invoiceExpiresIfNotPaidFullAmount,
+          0
+        ),
+        invoice_paid_less_than_precent: parseNumericInputOr(invoicePaidLessThanPrecent, 0),
       })
 
       if (response.result) {
@@ -541,11 +550,11 @@ const General = () => {
             </Button>
           </div>
           <div className="relative w-64">
-            <Input
+            <NumericInput
               id="expire-minutes"
-              type="number"
               value={invoiceExpiresIfNotPaidFullAmount}
-              onChange={(e) => setInvoiceExpiresIfNotPaidFullAmount(Number(e.target.value))}
+              onValueChange={setInvoiceExpiresIfNotPaidFullAmount}
+              maxDecimals={0}
               className="pr-16"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
@@ -571,11 +580,11 @@ const General = () => {
             </Button>
           </div>
           <div className="relative w-64">
-            <Input
+            <NumericInput
               id="paid-percent"
-              type="number"
               value={invoicePaidLessThanPrecent}
-              onChange={(e) => setInvoicePaidLessThanPrecent(Number(e.target.value))}
+              onValueChange={setInvoicePaidLessThanPrecent}
+              maxDecimals={0}
               className="pr-16"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">

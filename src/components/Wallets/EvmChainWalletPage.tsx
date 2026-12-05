@@ -3,7 +3,7 @@ import Image, { StaticImageData } from 'next/image'
 import { Copy, Settings, UserCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -29,6 +29,7 @@ import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { ChainWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 type Props = {
   chainId: CHAINS
@@ -53,7 +54,7 @@ const EvmChainWalletPage = ({
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
   const [settingId, setSettingId] = useState<number>(0)
-  const [paymentExpire, setPaymentExpire] = useState<number>(0)
+  const [paymentExpire, setPaymentExpire] = useState<string>('')
   const [confirmBlock, setConfirmBlock] = useState<number>(0)
   const [showRecommendedFee, setShowRecommendedFee] = useState<boolean>(false)
   const [currentUsedAddressId, setCurrentUsedAddressId] = useState<number>(0)
@@ -140,7 +141,7 @@ const EvmChainWalletPage = ({
 
       if (response.result) {
         setSettingId(response.data.id)
-        setPaymentExpire(response.data.paymentExpire)
+        setPaymentExpire(toNumericInputValue(response.data.paymentExpire))
         setConfirmBlock(response.data.confirmBlock)
         setShowRecommendedFee(response.data.showRecommendedFee === 1)
         setCurrentUsedAddressId(
@@ -163,7 +164,7 @@ const EvmChainWalletPage = ({
     try {
       const response: any = await axios.put(Http.update_payment_setting_by_id, {
         id: settingId,
-        payment_expire: paymentExpire,
+        payment_expire: parseNumericInputOr(paymentExpire, 0),
         confirm_block: confirmBlock,
         show_recommended_fee: showRecommendedFee ? 1 : 2,
         current_used_address_id: currentUsedAddressId,
@@ -286,10 +287,10 @@ const EvmChainWalletPage = ({
                 Payment invalid if the transaction fails to confirm … after invoice expiration
               </Label>
               <div className="relative w-[220px]">
-                <Input
-                  type="number"
+                <NumericInput
                   value={paymentExpire}
-                  onChange={(e) => setPaymentExpire(Number(e.target.value))}
+                  onValueChange={setPaymentExpire}
+                  maxDecimals={0}
                   className="pr-16"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">

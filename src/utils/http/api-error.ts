@@ -26,6 +26,12 @@ export function getApiErrorMessage(
     return 'Too many requests. Please try again later.'
   }
   if (anyErr.response?.status === 403) return 'Forbidden'
+
+  const code = String((error as { code?: string }).code || '')
+  if (code === 'ECONNABORTED' || /timeout/i.test(String(anyErr.message || ''))) {
+    return 'Request timed out. Long chain operations (like CREATE2 deploy) can take over a minute — retry once, or check Nile explorer if a tx already broadcast.'
+  }
+
   if (typeof anyErr.message === 'string' && anyErr.message && !anyErr.message.startsWith('Request failed')) {
     return anyErr.message
   }

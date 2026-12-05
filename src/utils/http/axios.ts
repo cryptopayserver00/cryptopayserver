@@ -20,7 +20,10 @@ axios.interceptors.request.use(
       config.headers.set('Accept', 'application/json')
     }
 
-    config.timeout = 50000
+    // Keep per-request timeouts (e.g. CREATE2 deploy); default otherwise.
+    if (config.timeout == null || config.timeout === 0) {
+      config.timeout = 50_000
+    }
     return config
   },
   (error) => {

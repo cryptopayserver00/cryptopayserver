@@ -6,7 +6,13 @@ import {
   GenerateOrderIDByTime,
 } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
-import { INVOICE_SOURCE_TYPE, ORDER_STATUS, PAYMENT_REQUEST_STATUS } from '@/packages/constants'
+import {
+  DEPOSIT_MODE,
+  ESCROW_STATUS,
+  INVOICE_SOURCE_TYPE,
+  ORDER_STATUS,
+  PAYMENT_REQUEST_STATUS,
+} from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/auth'
 import { resolveAndValidateInvoicePrice } from '@/lib/security/invoice-price'
@@ -231,6 +237,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         description: null,
         buyer_email: null,
         destination_address: address.address,
+        deposit_mode: DEPOSIT_MODE.Fixed,
+        escrow_status: ESCROW_STATUS.None,
         paid: paid,
         metadata: null,
         notification_url: null,

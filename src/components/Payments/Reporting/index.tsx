@@ -132,7 +132,7 @@ const Reporting = () => {
     <PageShell>
       <PageHeader
         title="Reporting"
-        description="Review store payment data and export a CSV for the selected range."
+        description="Filter settled and open invoices by date, then export a CSV for accounting."
         actions={
           <Button
             onClick={onClickExport}

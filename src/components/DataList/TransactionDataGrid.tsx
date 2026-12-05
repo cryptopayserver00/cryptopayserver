@@ -52,6 +52,8 @@ interface GridType {
   address?: string
   /** When false, empty state explains that block scanning / monitoring is off. */
   monitoringEnabled?: boolean
+  /** Hide the nested card title when the parent page already has a PageHeader. */
+  hideChrome?: boolean
 }
 
 function normalizeDirection(type?: string): 'received' | 'send' | 'other' {
@@ -203,27 +205,31 @@ export default function TransactionDataGrid(props: GridType) {
   const canFetch = Boolean(resolvedStoreId && props.network)
   const monitoringOff = props.monitoringEnabled === false
 
+  const summaryText = !canFetch
+    ? 'Select a store to load transactions'
+    : monitoringOff
+      ? 'Monitoring disabled for this network'
+      : loading && rows.length === 0
+        ? 'Loading…'
+        : rowCount > 0
+          ? `${rowCount} monitored record${rowCount === 1 ? '' : 's'}`
+          : addressFilter
+            ? 'No monitored records for this filter'
+            : 'No monitored transactions yet'
+
   return (
     <div className="w-full space-y-4">
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold">Transactions</p>
-            <p className="text-xs text-muted-foreground">
-              {!canFetch
-                ? 'Select a store to load transactions'
-                : monitoringOff
-                  ? 'Monitoring disabled for this network'
-                  : loading && rows.length === 0
-                    ? 'Loading…'
-                    : rowCount > 0
-                      ? `${rowCount} monitored record${rowCount === 1 ? '' : 's'}`
-                      : addressFilter
-                        ? 'No monitored records for this filter'
-                        : 'No monitored transactions yet'}
-            </p>
+        {!props.hideChrome ? (
+          <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold">Transactions</p>
+              <p className="text-xs text-muted-foreground">{summaryText}</p>
+            </div>
           </div>
-        </div>
+        ) : rowCount > 0 || loading ? (
+          <div className="border-b px-4 py-2.5 text-xs text-muted-foreground">{summaryText}</div>
+        ) : null}
 
         {loading && rows.length === 0 && canFetch && !monitoringOff ? (
           <LoadingBlock label="Loading transactions…" compact />
@@ -258,6 +264,12 @@ export default function TransactionDataGrid(props: GridType) {
                 row.chainId,
                 row.hash
               )
+              const counterparty =
+                direction === 'received'
+                  ? row.fromAddress
+                  : direction === 'send'
+                    ? row.toAddress
+                    : row.toAddress || row.fromAddress
 
               return (
                 <li key={`${row.hash}-${row.id}`}>
@@ -300,22 +312,28 @@ export default function TransactionDataGrid(props: GridType) {
                           </Badge>
                         </div>
 
-                        {explorerUrl ? (
-                          <Link
-                            href={explorerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-mono text-xs text-primary underline-offset-4 hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {text(row.hash, 10)}
-                            <ExternalLink className="h-3 w-3 shrink-0" />
-                          </Link>
-                        ) : (
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {text(row.hash, 10)}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          {explorerUrl ? (
+                            <Link
+                              href={explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-primary underline-offset-4 hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {text(row.hash, 10)}
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                            </Link>
+                          ) : (
+                            <span className="font-mono">{text(row.hash, 10)}</span>
+                          )}
+                          {counterparty ? (
+                            <span className="font-mono">
+                              {direction === 'received' ? 'from ' : direction === 'send' ? 'to ' : ''}
+                              {text(counterparty, 8)}
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
 

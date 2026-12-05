@@ -9,6 +9,9 @@ import {
   STORE_PERMISSION,
   storeAccessHasPermission,
 } from '@/lib/auth'
+import { normalizePayoutMode } from '@/lib/payout/executor'
+import { PAYOUT_MODE } from '@/packages/constants'
+import { CHAINS } from '@/packages/constants/blockchain/chain'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -63,6 +66,70 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
     if (req.body.threshold !== undefined && req.body.threshold !== null && req.body.threshold !== '') {
       updateData.threshold = Number(req.body.threshold)
+    }
+    if (req.body.payout_mode !== undefined && req.body.payout_mode !== null) {
+      const mode = normalizePayoutMode(req.body.payout_mode)
+      updateData.payout_mode = mode
+    }
+    if (
+      req.body.multisig_permission_id !== undefined &&
+      req.body.multisig_permission_id !== null &&
+      req.body.multisig_permission_id !== ''
+    ) {
+      updateData.multisig_permission_id = Number(req.body.multisig_permission_id)
+    }
+    if (
+      req.body.multisig_threshold !== undefined &&
+      req.body.multisig_threshold !== null &&
+      req.body.multisig_threshold !== ''
+    ) {
+      const threshold = Number(req.body.multisig_threshold)
+      if (!Number.isFinite(threshold) || threshold < 1) {
+        return res.status(200).json({
+          message: 'multisig_threshold must be >= 1',
+          result: false,
+          data: null,
+        })
+      }
+      updateData.multisig_threshold = threshold
+    }
+    if (req.body.multisig_signers !== undefined && req.body.multisig_signers !== null) {
+      let signers: string[] = []
+      if (Array.isArray(req.body.multisig_signers)) {
+        signers = req.body.multisig_signers.map((s: unknown) => String(s || '').trim()).filter(Boolean)
+      } else if (typeof req.body.multisig_signers === 'string') {
+        try {
+          const parsed = JSON.parse(req.body.multisig_signers)
+          if (Array.isArray(parsed)) {
+            signers = parsed.map((s) => String(s || '').trim()).filter(Boolean)
+          } else {
+            signers = String(req.body.multisig_signers)
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          }
+        } catch {
+          signers = String(req.body.multisig_signers)
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        }
+      }
+      updateData.multisig_signers = JSON.stringify(signers)
+    }
+
+    if (updateData.payout_mode === PAYOUT_MODE.Multisig) {
+      const current = await prisma.payout_settings.findFirst({
+        where: { id: owned.id, status: 1 },
+        select: { chain_id: true },
+      })
+      if (current && Number(current.chain_id) !== CHAINS.TRON) {
+        return res.status(200).json({
+          message: 'Multisig mode is currently supported for Tron only',
+          result: false,
+          data: null,
+        })
+      }
     }
 
     await prisma.payout_settings.update({

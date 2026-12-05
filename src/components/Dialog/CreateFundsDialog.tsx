@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import {
   Dialog,
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { CHAINS, COIN } from '@/packages/constants/blockchain'
 import { FindChainNamesByChains } from '@/utils/web3'
+import { parseNumericInput } from '@/utils/number'
 
 interface DialogType {
   currency: string
@@ -24,14 +26,15 @@ interface DialogType {
 
 export default function CreateFundsDialog(props: DialogType) {
   const [address, setAddress] = useState('')
-  const [amount, setAmount] = useState<number>(0)
+  const [amount, setAmount] = useState('')
   const [isClaiming, setIsClaiming] = useState(false)
   const maxAmount =
     props.maxAmount != null && Number.isFinite(props.maxAmount) ? Number(props.maxAmount) : undefined
+  const amountNumber = parseNumericInput(amount)
 
   const handleClose = () => {
     setAddress('')
-    setAmount(0)
+    setAmount('')
     props.setOpenDialog(false)
   }
 
@@ -67,13 +70,10 @@ export default function CreateFundsDialog(props: DialogType) {
           <div className="space-y-2">
             <Label htmlFor="claim-amount">Amount</Label>
             <div className="relative">
-              <Input
+              <NumericInput
                 id="claim-amount"
-                type="number"
-                min={0}
-                max={maxAmount}
-                value={amount || ''}
-                onChange={(e) => setAmount(Number(e.target.value))}
+                value={amount}
+                onValueChange={setAmount}
                 placeholder="Enter your amount"
                 className="pr-16"
               />
@@ -97,15 +97,16 @@ export default function CreateFundsDialog(props: DialogType) {
             disabled={
               isClaiming ||
               !address ||
-              !amount ||
-              amount <= 0 ||
-              (maxAmount != null && amount > maxAmount + 1e-12)
+              amountNumber == null ||
+              amountNumber <= 0 ||
+              (maxAmount != null && amountNumber > maxAmount + 1e-12)
             }
             onClick={async () => {
               try {
-                if (maxAmount != null && amount > maxAmount + 1e-12) return
+                if (amountNumber == null) return
+                if (maxAmount != null && amountNumber > maxAmount + 1e-12) return
                 setIsClaiming(true)
-                await props.onClickCoin(props.selectCoinItem as COIN, address, amount)
+                await props.onClickCoin(props.selectCoinItem as COIN, address, amountNumber)
                 handleClose()
               } finally {
                 setIsClaiming(false)

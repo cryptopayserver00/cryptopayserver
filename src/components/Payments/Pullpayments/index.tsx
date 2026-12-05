@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -22,13 +23,14 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import PullPaymentDataGrid from '@/components/DataList/PullPaymentDataGrid'
+import { parseNumericInput } from '@/utils/number'
 import { useShallow } from 'zustand/react/shallow'
 
 const Pullpayments = () => {
   const [openCreatePullPayment, setOpenCreatePullPayment] = useState<boolean>(false)
 
   const [name, setName] = useState<string>('')
-  const [amount, setAmount] = useState<number>(0)
+  const [amount, setAmount] = useState<string>('')
   const [currency, setCurrency] = useState<string>('')
   const [showAutoApproveClaim, setShowAutoApproveClaim] = useState<boolean>(true)
   const [description, setDescription] = useState<string>('')
@@ -76,7 +78,7 @@ const Pullpayments = () => {
 
   const clearData = () => {
     setName('')
-    setAmount(0)
+    setAmount('')
     setCurrency(defaultCurrency)
     setShowAutoApproveClaim(false)
     setDescription('')
@@ -93,8 +95,10 @@ const Pullpayments = () => {
     return false
   }
 
+  const amountNumber = parseNumericInput(amount)
+
   const checkAmount = (): boolean => {
-    if (amount && amount > 0) {
+    if (amountNumber != null && amountNumber > 0) {
       setShowAmountAlert(false)
       return true
     }
@@ -124,7 +128,7 @@ const Pullpayments = () => {
         store_id: storeId,
         network: network === 'mainnet' ? 1 : 2,
         name: name,
-        amount: amount,
+        amount: amountNumber,
         currency: currency,
         show_auto_approve_claim: showAutoApproveClaim ? 1 : 2,
         description: description,
@@ -197,13 +201,14 @@ const Pullpayments = () => {
                   <Label className="flex items-center gap-0.5">
                     Amount <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={amount}
-                    onChange={(e) => {
-                      setAmount(Number(e.target.value))
-                      if (showAmountAlert && Number(e.target.value) > 0) setShowAmountAlert(false)
+                    onValueChange={(next) => {
+                      setAmount(next)
+                      const n = parseNumericInput(next)
+                      if (showAmountAlert && n != null && n > 0) setShowAmountAlert(false)
                     }}
+                    maxDecimals={2}
                     placeholder="0.00"
                   />
                   {showAmountAlert && (
@@ -261,7 +266,7 @@ const Pullpayments = () => {
         <div className="space-y-6">
           <PageHeader
             title="Pull Payments"
-            description="Receivers claim funds from your wallet; approved claims are released as payouts."
+            description="Let receivers claim against a budget. Approved claims show up under Payouts to send."
             actions={
               <Button onClick={() => setOpenCreatePullPayment(true)} className="gap-1.5">
                 <Plus className="h-4 w-4" />

@@ -24,6 +24,7 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { InvoiceEventDataTab } from '../../DataList/InvoiceEventDataTab'
+import InvoiceEscrowPanel from './InvoiceEscrowPanel'
 import {
   FindChainNamesByChains,
   GetBlockchainAddressUrlByChainIds,
@@ -260,7 +261,23 @@ const PaymentInvoiceDetails = () => {
                 value={<span className="font-mono font-medium">{order.orderId}</span>}
               />
               <DetailRow label="Source Type" value={order.sourceType} />
-              <DetailRow label="State" value={renderStatusBadge(order.orderStatus)} />
+              <DetailRow
+                label="State"
+                value={
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {renderStatusBadge(order.orderStatus)}
+                    {order.escrowStatus &&
+                    String(order.escrowStatus).toLowerCase() !== 'none' ? (
+                      <Badge
+                        variant="outline"
+                        className="font-normal capitalize border-amber-500/40 text-amber-700 dark:text-amber-400"
+                      >
+                        Escrow {order.escrowStatus}
+                      </Badge>
+                    ) : null}
+                  </div>
+                }
+              />
               <DetailRow
                 label="Created Date"
                 value={order.createdAt ? new Date(order.createdAt).toLocaleString() : '-'}
@@ -328,6 +345,8 @@ const PaymentInvoiceDetails = () => {
               </CardContent>
             </Card>
           </div>
+
+          <InvoiceEscrowPanel order={order} onUpdated={() => init(id)} />
         </div>
 
         <div className="lg:col-span-1 space-y-6">

@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Check, X, Send, Ban, CircleCheck, ChevronLeft, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
+import {
+  Ban,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  ExternalLink,
+  MoreHorizontal,
+  Send,
+  X,
+} from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -18,15 +29,37 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
-import { CURRENCY_SYMBOLS, PAYOUT_STATUS } from '@/packages/constants'
+import { CURRENCY_SYMBOLS, PAYOUT_SOURCE_TYPE, PAYOUT_STATUS } from '@/packages/constants'
 import { CHAINS } from '@/packages/constants/blockchain'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { BigIsPositive } from '@/utils/number'
-import { FindChainNamesByChains } from '@/utils/web3'
+import {
+  FindChainNamesByChains,
+  GetBlockchainTxUrlByChainIds,
+} from '@/utils/web3'
+import { OmitMiddleString } from '@/utils/strings'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { SensitiveValue } from '@/components/Common/SensitiveValue'
@@ -34,17 +67,17 @@ import { SensitiveValue } from '@/components/Common/SensitiveValue'
 interface RowType {
   id: number
   chainId: number
+  network: number
   payoutId: number
   address: string
   createdDate: string
   crypto: string
   cryptoAmount: string | null
-  refunded: string
+  fiatAmount: string
   sourceType: string
   externalPaymentId: number
   chainName: string
   transaction: string
-  url: string
 }
 
 interface GridType {
@@ -52,6 +85,27 @@ interface GridType {
 }
 
 const PAGE_SIZE = 10
+
+const ESCROW_SOURCES = new Set<string>([
+  PAYOUT_SOURCE_TYPE.EscrowPlatform,
+  PAYOUT_SOURCE_TYPE.EscrowBeneficiary,
+  PAYOUT_SOURCE_TYPE.EscrowRefund,
+])
+
+function sourceLabel(sourceType: string) {
+  switch (sourceType) {
+    case PAYOUT_SOURCE_TYPE.EscrowPlatform:
+      return 'Escrow · platform'
+    case PAYOUT_SOURCE_TYPE.EscrowBeneficiary:
+      return 'Escrow · beneficiary'
+    case PAYOUT_SOURCE_TYPE.EscrowRefund:
+      return 'Escrow · refund'
+    case PAYOUT_SOURCE_TYPE.PullPayment:
+      return 'Pull payment'
+    default:
+      return sourceType || '—'
+  }
+}
 
 export default function PayoutDataGrid(props: GridType) {
   const { network } = useUserPresistStore(
@@ -79,9 +133,12 @@ export default function PayoutDataGrid(props: GridType) {
   const [loading, setLoading] = useState(true)
   const [loadingId, setLoadingId] = useState<number | null>(null)
   const [pendingCancel, setPendingCancel] = useState<RowType | null>(null)
-  const [pendingMarkPaid, setPendingMarkPaid] = useState<RowType | null>(null)
   const [pendingApprove, setPendingApprove] = useState<RowType | null>(null)
   const [pendingReject, setPendingReject] = useState<RowType | null>(null)
+  const [markPaidRow, setMarkPaidRow] = useState<RowType | null>(null)
+  const [markPaidTx, setMarkPaidTx] = useState('')
+  const [markPaidAmount, setMarkPaidAmount] = useState('')
+  const [tronMultisigMode, setTronMultisigMode] = useState(false)
 
   const updateStatus = async (
     payoutId: number,
@@ -96,7 +153,6 @@ export default function PayoutDataGrid(props: GridType) {
         payout_status,
         ...(extras?.account_password ? { account_password: extras.account_password } : {}),
         ...(extras?.tx ? { tx: extras.tx } : {}),
-        // Keep as string to avoid Number() float precision loss before server rounding.
         ...(extras?.crypto_amount != null ? { crypto_amount: String(extras.crypto_amount) } : {}),
       })
       if (response.result) {
@@ -104,28 +160,27 @@ export default function PayoutDataGrid(props: GridType) {
         setSnackMessage(successMsg)
         setSnackOpen(true)
         await init(network, storeId, props.status)
-      } else {
-        setSnackSeverity('error')
-        setSnackMessage(response.message || 'Update failed!')
-        setSnackOpen(true)
+        return true
       }
+
+      setSnackSeverity('error')
+      setSnackMessage(response.message || 'Update failed!')
+      setSnackOpen(true)
+      // Verification soft-fail moves the row to In Progress — refresh so it leaves this tab.
+      if (String(response.message || '').includes('In Progress')) {
+        await init(network, storeId, props.status)
+      }
+      return false
     } catch (e) {
       setSnackSeverity('error')
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+      return false
     } finally {
       setLoadingId(null)
     }
   }
-
-  const onClickApprove = (row: RowType) => setPendingApprove(row)
-
-  const onClickReject = (row: RowType) => setPendingReject(row)
-
-  const onClickCancel = (row: RowType) => setPendingCancel(row)
-
-  const onClickMarkPaid = (row: RowType) => setPendingMarkPaid(row)
 
   const onClickSend = (row: RowType) => {
     switch (row.chainId) {
@@ -167,6 +222,71 @@ export default function PayoutDataGrid(props: GridType) {
     }
   }
 
+  const onClickProposeMultisig = async (row: RowType) => {
+    try {
+      setLoadingId(row.payoutId)
+      const response: any = await axios.post(Http.propose_multisig_payout, {
+        store_id: storeId,
+        id: row.id,
+        network: network === 'mainnet' ? 1 : 2,
+      })
+      if (response.result) {
+        setSnackSeverity('success')
+        setSnackMessage(
+          `Multisig proposal #${response.data?.id} created (${response.data?.proposalStatus})`
+        )
+        setSnackOpen(true)
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(response.message || 'Could not create multisig proposal')
+        setSnackOpen(true)
+      }
+    } catch (e) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
+  const openMarkPaid = (row: RowType) => {
+    setMarkPaidRow(row)
+    setMarkPaidTx(String(row.transaction || '').trim())
+    setMarkPaidAmount(row.cryptoAmount != null ? String(row.cryptoAmount) : '')
+  }
+
+  const submitMarkPaid = async () => {
+    if (!markPaidRow) return
+    const tx = markPaidTx.trim()
+    const amount = markPaidAmount.trim()
+    if (!tx) {
+      setSnackSeverity('error')
+      setSnackMessage('Paste the on-chain transaction hash.')
+      setSnackOpen(true)
+      return
+    }
+    if (!amount || !BigIsPositive(amount)) {
+      setSnackSeverity('error')
+      setSnackMessage('Enter a valid crypto amount.')
+      setSnackOpen(true)
+      return
+    }
+
+    const { promptAccountPassword } = await import('@/utils/wallet-password')
+    const accountPassword = await promptAccountPassword(
+      'Enter your account password to mark payout as paid'
+    )
+    if (accountPassword === null) return
+
+    const ok = await updateStatus(markPaidRow.payoutId, PAYOUT_STATUS.Completed, 'Marked as paid', {
+      account_password: accountPassword,
+      tx,
+      crypto_amount: amount,
+    })
+    if (ok) setMarkPaidRow(null)
+  }
+
   const init = async (
     currentNetwork: string,
     currentStoreId: number,
@@ -188,26 +308,25 @@ export default function PayoutDataGrid(props: GridType) {
       })
 
       if (response.result) {
-        const rows: RowType[] = (response.data ?? []).map((item: any, index: number) => ({
-          id: index + 1,
+        const nextRows: RowType[] = (response.data ?? []).map((item: any, index: number) => ({
+          id: item.id ?? index + 1,
           payoutId: item.payoutId,
           chainId: item.chainId,
+          network: Number(item.network) || (currentNetwork === 'mainnet' ? 1 : 2),
           address: item.address,
           createdDate: new Date(item.createdAt).toLocaleString(),
-          refunded: CURRENCY_SYMBOLS[item.currency] + item.amount,
+          fiatAmount: `${CURRENCY_SYMBOLS[item.currency] ?? ''}${item.amount}`,
           crypto: item.crypto,
           cryptoAmount:
             item.cryptoAmount != null && BigIsPositive(item.cryptoAmount)
-              ? // API already formats at token decimals when available.
-                String(item.cryptoAmount)
+              ? String(item.cryptoAmount)
               : null,
           sourceType: item.sourceType,
           externalPaymentId: item.externalPaymentId,
           chainName: FindChainNamesByChains(item.chainId),
-          transaction: item.tx,
-          url: '',
+          transaction: item.tx || '',
         }))
-        setRows(rows)
+        setRows(nextRows)
       } else {
         setSnackSeverity('error')
         setSnackMessage('Could not load data.')
@@ -230,114 +349,188 @@ export default function PayoutDataGrid(props: GridType) {
     }
   }, [network, storeId, props.status])
 
+  useEffect(() => {
+    let cancelled = false
+    const loadMode = async () => {
+      try {
+        const networkId = network === 'mainnet' ? 1 : 2
+        const response: any = await axios.get(Http.find_payout_setting, {
+          params: {
+            store_id: storeId,
+            network: networkId,
+          },
+        })
+        if (cancelled || !response.result || !Array.isArray(response.data)) return
+        const tron = response.data.find(
+          (row: { chainId?: number; network?: number; payoutMode?: string }) =>
+            Number(row.chainId) === CHAINS.TRON &&
+            (row.network == null || Number(row.network) === networkId)
+        )
+        setTronMultisigMode(tron?.payoutMode === 'multisig')
+      } catch {
+        if (!cancelled) setTronMultisigMode(false)
+      }
+    }
+    if (storeId) void loadMode()
+    return () => {
+      cancelled = true
+    }
+  }, [network, storeId])
+
   const totalPages = Math.ceil(rows.length / PAGE_SIZE)
   const pagedRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const showActions =
+    props.status === PAYOUT_STATUS.AwaitingApproval ||
+    props.status === PAYOUT_STATUS.AwaitingPayment ||
+    props.status === PAYOUT_STATUS.InProgress
+
+  const renderSource = (row: RowType) => {
+    const label = sourceLabel(row.sourceType)
+    const isEscrow = ESCROW_SOURCES.has(row.sourceType)
+    const orderId = Number(row.externalPaymentId)
+    return (
+      <div className="space-y-1">
+        <Badge
+          variant="outline"
+          className={`font-normal ${
+            isEscrow ? 'border-amber-500/40 text-amber-700 dark:text-amber-400' : ''
+          }`}
+        >
+          {label}
+        </Badge>
+        {isEscrow && orderId > 0 ? (
+          <div>
+            <Link
+              href={`/payments/invoices/${orderId}`}
+              className="text-xs text-primary hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              Invoice #{orderId}
+            </Link>
+          </div>
+        ) : orderId > 0 ? (
+          <div className="text-xs text-muted-foreground">Ref #{orderId}</div>
+        ) : null}
+      </div>
+    )
+  }
 
   const renderActions = (row: RowType) => {
     const busy = loadingId === row.payoutId
 
-    switch (props.status) {
-      case PAYOUT_STATUS.AwaitingApproval:
-        return (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5"
-              disabled={busy}
-              onClick={() => onClickApprove(row)}
-            >
-              <Check className="h-3.5 w-3.5" />
-              Approve
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5 text-destructive hover:text-destructive"
-              disabled={busy}
-              onClick={() => onClickCancel(row)}
-            >
-              <X className="h-3.5 w-3.5" />
-              Cancel
-            </Button>
-          </div>
-        )
-
-      case PAYOUT_STATUS.AwaitingPayment:
-        return (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5"
-              disabled={busy}
-              onClick={() => onClickReject(row)}
-            >
-              <Ban className="h-3.5 w-3.5" />
-              Return for approval
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5"
-              disabled={busy}
-              onClick={() => onClickSend(row)}
-            >
-              <Send className="h-3.5 w-3.5" />
-              Send
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5 text-destructive hover:text-destructive"
-              disabled={busy}
-              onClick={() => onClickCancel(row)}
-            >
-              <X className="h-3.5 w-3.5" />
-              Cancel
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5"
-              disabled={busy}
-              onClick={() => onClickMarkPaid(row)}
-            >
-              <CircleCheck className="h-3.5 w-3.5" />
-              Mark paid
-            </Button>
-          </div>
-        )
-
-      case PAYOUT_STATUS.InProgress:
-        return (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5 text-destructive hover:text-destructive"
-              disabled={busy}
-              onClick={() => onClickCancel(row)}
-            >
-              <X className="h-3.5 w-3.5" />
-              Cancel
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5"
-              disabled={busy}
-              onClick={() => onClickMarkPaid(row)}
-            >
-              <CircleCheck className="h-3.5 w-3.5" />
-              Mark paid
-            </Button>
-          </div>
-        )
-
-      default:
-        return null
+    if (props.status === PAYOUT_STATUS.AwaitingApproval) {
+      return (
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button size="sm" className="h-8 gap-1.5" disabled={busy} onClick={() => setPendingApprove(row)}>
+            <Check className="h-3.5 w-3.5" />
+            Approve
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-8 w-8" disabled={busy}>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => setPendingCancel(row)}
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel payout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )
     }
+
+    if (props.status === PAYOUT_STATUS.AwaitingPayment) {
+      const primarySend =
+        row.chainId === CHAINS.TRON && tronMultisigMode ? (
+          <Button
+            size="sm"
+            className="h-8 gap-1.5"
+            disabled={busy}
+            onClick={() => void onClickProposeMultisig(row)}
+          >
+            <Send className="h-3.5 w-3.5" />
+            Propose multisig
+          </Button>
+        ) : (
+          <Button size="sm" className="h-8 gap-1.5" disabled={busy} onClick={() => onClickSend(row)}>
+            <Send className="h-3.5 w-3.5" />
+            Send
+          </Button>
+        )
+
+      return (
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {primarySend}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-8 w-8" disabled={busy}>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => openMarkPaid(row)}>
+                <CircleCheck className="mr-2 h-3.5 w-3.5" />
+                Mark paid with tx hash
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPendingReject(row)}>
+                <Ban className="mr-2 h-3.5 w-3.5" />
+                Return for approval
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => setPendingCancel(row)}
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel payout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )
+    }
+
+    if (props.status === PAYOUT_STATUS.InProgress) {
+      return (
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <Button size="sm" className="h-8 gap-1.5" disabled={busy} onClick={() => openMarkPaid(row)}>
+            <CircleCheck className="h-3.5 w-3.5" />
+            Confirm paid
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-8 w-8" disabled={busy}>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {!tronMultisigMode || row.chainId !== CHAINS.TRON ? (
+                <DropdownMenuItem onClick={() => onClickSend(row)}>
+                  <Send className="mr-2 h-3.5 w-3.5" />
+                  Open send again
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => setPendingCancel(row)}
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel payout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )
+    }
+
+    return null
   }
 
   if (loading && rows.length === 0) {
@@ -350,52 +543,89 @@ export default function PayoutDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[50px]">ID</TableHead>
+              <TableHead>Amount</TableHead>
               <TableHead>Chain</TableHead>
-              <TableHead>Crypto</TableHead>
-              <TableHead>Refunded</TableHead>
-              <TableHead>Address</TableHead>
-              <TableHead>Source Type</TableHead>
-              <TableHead>External Payment Id</TableHead>
+              <TableHead>Destination</TableHead>
+              <TableHead>Source</TableHead>
               <TableHead>Transaction</TableHead>
-              <TableHead>Start</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>Created</TableHead>
+              {showActions ? <TableHead className="text-right">Actions</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {pagedRows.length > 0 ? (
-              pagedRows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className={row.url ? 'cursor-pointer' : undefined}
-                  onClick={() => {
-                    if (row.url) window.location.href = row.url
-                  }}
-                >
-                  <TableCell className="font-medium">{row.id}</TableCell>
-                  <TableCell>{row.chainName}</TableCell>
-                  <TableCell>{row.crypto}</TableCell>
-                  <TableCell>
-                    <SensitiveValue kind="amount" value={row.refunded} />
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    <SensitiveValue kind="address" value={row.address} visibleChars={10} />
-                  </TableCell>
-                  <TableCell>{row.sourceType}</TableCell>
-                  <TableCell>{row.externalPaymentId}</TableCell>
-                  <TableCell className="font-mono text-xs">
-                    <SensitiveValue kind="text" value={row.transaction} visibleChars={10} />
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {row.createdDate}
-                  </TableCell>
-                  <TableCell className="text-right">{renderActions(row)}</TableCell>
-                </TableRow>
-              ))
+              pagedRows.map((row) => {
+                const txUrl =
+                  row.transaction &&
+                  GetBlockchainTxUrlByChainIds(row.network === 1, row.chainId as CHAINS, row.transaction)
+                return (
+                  <TableRow key={row.payoutId}>
+                    <TableCell>
+                      <div className="space-y-0.5">
+                        <div
+                          className="font-mono text-sm font-medium tabular-nums"
+                          title={
+                            row.cryptoAmount != null
+                              ? `${row.cryptoAmount} ${row.crypto}`
+                              : undefined
+                          }
+                        >
+                          {row.cryptoAmount != null ? (
+                            <>
+                              {row.cryptoAmount} {row.crypto}
+                            </>
+                          ) : (
+                            <span className="text-muted-foreground">— {row.crypto}</span>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          <SensitiveValue kind="amount" value={row.fiatAmount} />
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{row.chainName}</TableCell>
+                    <TableCell className="font-mono text-xs max-w-[180px]">
+                      <SensitiveValue kind="address" value={row.address} visibleChars={10} />
+                    </TableCell>
+                    <TableCell>{renderSource(row)}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {row.transaction ? (
+                        <div className="flex items-center gap-1">
+                          {txUrl ? (
+                            <Link
+                              href={txUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-primary hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {OmitMiddleString(row.transaction, 8)}
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                            </Link>
+                          ) : (
+                            <SensitiveValue kind="text" value={row.transaction} visibleChars={10} />
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                      {row.createdDate}
+                    </TableCell>
+                    {showActions ? (
+                      <TableCell className="text-right">{renderActions(row)}</TableCell>
+                    ) : null}
+                  </TableRow>
+                )
+              })
             ) : (
               <TableRow>
-                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
-                  No payouts found
+                <TableCell
+                  colSpan={showActions ? 7 : 6}
+                  className="h-24 text-center text-muted-foreground"
+                >
+                  No payouts in this status
                 </TableCell>
               </TableRow>
             )}
@@ -441,7 +671,7 @@ export default function PayoutDataGrid(props: GridType) {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel payout?</AlertDialogTitle>
             <AlertDialogDescription>
-              This marks the payout as cancelled. You can create a new payout later if needed.
+              This marks the payout as cancelled. On-chain sends already broadcast are not reversed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -474,7 +704,7 @@ export default function PayoutDataGrid(props: GridType) {
           <AlertDialogHeader>
             <AlertDialogTitle>Approve payout?</AlertDialogTitle>
             <AlertDialogDescription>
-              This moves the payout to awaiting payment so it can be sent on-chain.
+              Moves the payout to Awaiting Payment so you can send on-chain.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -508,7 +738,7 @@ export default function PayoutDataGrid(props: GridType) {
           <AlertDialogHeader>
             <AlertDialogTitle>Return payout for approval?</AlertDialogTitle>
             <AlertDialogDescription>
-              This sends the payout back to awaiting approval. No on-chain payment will be made.
+              Sends the payout back to Awaiting Approval. No on-chain payment will be made.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -532,67 +762,68 @@ export default function PayoutDataGrid(props: GridType) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog
-        open={pendingMarkPaid !== null}
+      <Dialog
+        open={markPaidRow !== null}
         onOpenChange={(open) => {
-          if (!open && loadingId === null) setPendingMarkPaid(null)
+          if (!open && loadingId === null) setMarkPaidRow(null)
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Mark payout as paid?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Only do this if the on-chain payment already succeeded. A transaction hash, crypto
-              amount, and your account password are required.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={loadingId !== null}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {props.status === PAYOUT_STATUS.InProgress ? 'Confirm paid' : 'Mark paid with tx hash'}
+            </DialogTitle>
+            <DialogDescription>
+              We verify destination, asset, and amount on-chain before completing. If the tx is not
+              confirmed yet, the payout stays In Progress so you can retry.
+            </DialogDescription>
+          </DialogHeader>
+          {markPaidRow ? (
+            <div className="space-y-4 py-1">
+              <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                <div className="font-medium">
+                  {markPaidAmount || markPaidRow.cryptoAmount || '—'} {markPaidRow.crypto}
+                </div>
+                <div className="mt-1 font-mono text-xs text-muted-foreground break-all">
+                  → {markPaidRow.address}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mark-paid-tx">Transaction hash</Label>
+                <Input
+                  id="mark-paid-tx"
+                  value={markPaidTx}
+                  onChange={(e) => setMarkPaidTx(e.target.value)}
+                  placeholder="Paste tx hash"
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mark-paid-amount">Crypto amount</Label>
+                <Input
+                  id="mark-paid-amount"
+                  value={markPaidAmount}
+                  onChange={(e) => setMarkPaidAmount(e.target.value)}
+                  placeholder={`${markPaidRow.crypto} amount`}
+                  className="font-mono text-xs"
+                />
+              </div>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button
+              variant="outline"
               disabled={loadingId !== null}
-              onClick={(e) => {
-                e.preventDefault()
-                if (!pendingMarkPaid) return
-                const row = pendingMarkPaid
-                void (async () => {
-                  if (!row.transaction) {
-                    setSnackSeverity('error')
-                    setSnackMessage('Transaction hash required to mark as paid')
-                    setSnackOpen(true)
-                    setPendingMarkPaid(null)
-                    return
-                  }
-                  if (row.cryptoAmount == null) {
-                    setSnackSeverity('error')
-                    setSnackMessage(
-                      'Crypto amount missing. Complete via Send first, or ensure the payout has a crypto amount.'
-                    )
-                    setSnackOpen(true)
-                    setPendingMarkPaid(null)
-                    return
-                  }
-                  const { promptAccountPassword } = await import('@/utils/wallet-password')
-                  const accountPassword = await promptAccountPassword(
-                    'Enter your account password to mark payout as paid'
-                  )
-                  if (accountPassword === null) {
-                    setPendingMarkPaid(null)
-                    return
-                  }
-                  await updateStatus(row.payoutId, PAYOUT_STATUS.Completed, 'Marked as paid', {
-                    account_password: accountPassword,
-                    tx: row.transaction,
-                    crypto_amount: String(row.cryptoAmount),
-                  })
-                  setPendingMarkPaid(null)
-                })()
-              }}
+              onClick={() => setMarkPaidRow(null)}
             >
-              {loadingId !== null ? 'Updating...' : 'Mark as paid'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              Cancel
+            </Button>
+            <Button disabled={loadingId !== null} onClick={() => void submitMarkPaid()}>
+              {loadingId !== null ? 'Verifying…' : 'Confirm paid'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

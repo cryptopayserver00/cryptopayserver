@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 import { CheckCircle2, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -439,12 +440,11 @@ const BitcoinCashSend = () => {
 
             <div className="space-y-2">
               <Label>Amount</Label>
-              <Input
-                type="number"
+              <NumericInput
                 value={amount}
-                onChange={(e) => {
-                  setAmount(e.target.value)
-                  setAmountRed(BigGt(e.target.value, balance[String(coin)]))
+                onValueChange={(next) => {
+                  setAmount(next)
+                  setAmountRed(BigGt(next, balance[String(coin)]))
                 }}
                 disabled={isDisableAmount}
               />

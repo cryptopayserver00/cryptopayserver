@@ -143,6 +143,31 @@ model invoices {
   order_status        String
   payment_method      String?
   destination_address String
+  /// fixed | create2 — how the deposit address was chosen
+  deposit_mode        String   @default("fixed") @db.VarChar(32)
+  /// CREATE2 salt (0x-prefixed bytes32) when deposit_mode=create2
+  deposit_salt        String?  @db.VarChar(66)
+  /// Factory used to predict/deploy the deposit
+  deposit_factory     String?  @db.VarChar(256)
+  /// 1 = clone deployed on-chain, 2 = counterfactual / not deployed yet
+  deposit_deployed    Int      @default(2)
+  /// none | held | released | refunded
+  escrow_status       String   @default("none") @db.VarChar(32)
+  /// Merchant idempotency key for release
+  release_id          String?  @db.VarChar(128)
+  beneficiary_address String?  @db.VarChar(256)
+  /// Snapshot of platform fee in basis points at hold/release (2000 = 20%)
+  platform_fee_bps    Int?
+  platform_crypto_amount     Float?
+  beneficiary_crypto_amount  Float?
+  held_at             DateTime?
+  released_at         DateTime?
+  refunded_at         DateTime?
+  /// Cumulative crypto already refunded while held (partial refunds)
+  refunded_crypto_amount  Float?
+  platform_payout_id      BigInt?
+  beneficiary_payout_id   BigInt?
+  refund_payout_id        BigInt?
   paid                Int
   metadata            String?  @db.LongText
   notification_url    String?
@@ -163,6 +188,85 @@ model invoices {
   @@index([store_id, status])
   @@index([user_id, store_id])
   @@index([expiration_at, order_status, status])
+  @@index([store_id, escrow_status, status])
+  @@index([destination_address, status])
+  @@unique([store_id, release_id])
+  /// CREATE2 salts must not collide across invoices (NULLs allowed for fixed mode)
+  @@unique([deposit_salt])
+}
+
+model escrow_settings {
+  id                           Int      @id @default(autoincrement())
+  user_id                      Int
+  store_id                     Int      @unique
+  /// 1 = escrow enabled after settlement, 2 = disabled
+  enabled                      Int      @default(2)
+  /// fixed | create2
+  deposit_mode                 String   @default("fixed") @db.VarChar(32)
+  /// Platform share in basis points (2000 = 20%)
+  platform_fee_bps             Int      @default(2000)
+  platform_address             String   @default("") @db.VarChar(256)
+  /// 1 = allow wallet sends before release, 2 = treat held funds as frozen (policy flag)
+  allow_payout_before_release  Int      @default(2)
+  /// CREATE2 DepositFactory address (Base58 on Tron, 0x on EVM)
+  create2_factory_address         String @default("") @db.VarChar(256)
+  /// DepositReceiver implementation used by EIP-1167 clones
+  create2_implementation_address  String @default("") @db.VarChar(256)
+  /// Treasury that may sweep deposits (also initializes clones)
+  create2_treasury_address        String @default("") @db.VarChar(256)
+  /// JSON array of allowed beneficiary / school payout addresses
+  beneficiary_allowlist           String @default("[]") @db.LongText
+  /// 1 = release/create must use an allowlisted beneficiary, 2 = off
+  require_beneficiary_allowlist   Int    @default(2)
+  /// 1 = emergency pause for escrow-related payout sends, 2 = normal
+  payouts_paused                  Int    @default(2)
+  status                       Int
+  created_at                   DateTime @default(now())
+  updated_at                   DateTime @updatedAt
+
+  @@index([user_id, status])
+}
+
+/// Idempotent escrow refund ledger (supports partial refunds while held).
+model invoice_escrow_refunds {
+  id             Int      @id @default(autoincrement())
+  store_id       Int
+  invoice_id     Int
+  order_id       BigInt
+  refund_id      String   @db.VarChar(128)
+  crypto_amount  String   @db.VarChar(64)
+  amount         Float?
+  refund_address String?  @db.VarChar(256)
+  payout_id      BigInt?
+  status         Int
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@unique([store_id, refund_id])
+  @@index([invoice_id, status])
+}
+
+/// Sweep / deploy jobs for CREATE2 deposits (Phase 2 ops queue).
+model deposit_sweep_jobs {
+  id              Int      @id @default(autoincrement())
+  store_id        Int
+  invoice_id      Int
+  order_id        BigInt
+  chain_id        Int
+  network         Int
+  deposit_address String   @db.VarChar(256)
+  deposit_salt    String   @db.VarChar(66)
+  token_symbol    String   @db.VarChar(32)
+  /// pending | deploy_required | sweeping | completed | failed
+  job_status      String   @db.VarChar(32)
+  tx_hash         String?  @db.VarChar(128)
+  last_error      String?  @db.LongText
+  status          Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([store_id, job_status, status])
+  @@index([order_id, status])
 }
 
 model notification_settings {
@@ -251,6 +355,14 @@ model payout_settings {
   fee_block_target            Int
   threshold                   Int
   network                     Int
+  /// eoa | multisig
+  payout_mode                 String   @default("eoa") @db.VarChar(32)
+  /// Tron Account Permission id used for multiSign (commonly Active = 2)
+  multisig_permission_id      Int      @default(2)
+  /// Required signature weight / count for broadcast
+  multisig_threshold          Int      @default(2)
+  /// JSON array of signer addresses for UI (on-chain permission is source of truth)
+  multisig_signers            String   @default("[]") @db.LongText
   status                      Int
   created_at                  DateTime @default(now())
   updated_at                  DateTime @updatedAt
@@ -275,6 +387,36 @@ model payouts {
   status              Int
   created_at          DateTime @default(now())
   updated_at          DateTime @updatedAt
+}
+
+/// Multisig payout transaction proposals (Tron Account Permission first).
+model payout_tx_proposals {
+  id               Int      @id @default(autoincrement())
+  store_id         Int
+  user_id          Int
+  payout_id        BigInt
+  chain_id         Int
+  network          Int
+  from_address     String   @db.VarChar(256)
+  to_address       String   @db.VarChar(256)
+  crypto           String   @db.VarChar(32)
+  crypto_amount    String   @db.VarChar(64)
+  permission_id    Int
+  threshold        Int
+  /// Unsigned / partially signed Tron transaction JSON
+  unsigned_tx      String   @db.LongText
+  /// JSON array: [{ address, signature, signed_at }]
+  signatures       String   @default("[]") @db.LongText
+  /// PendingSignatures | Ready | Broadcast | Failed | Cancelled
+  proposal_status  String   @db.VarChar(32)
+  tx               String?  @db.VarChar(128)
+  last_error       String?  @db.LongText
+  status           Int
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@index([store_id, proposal_status, status])
+  @@index([payout_id, status])
 }
 
 model point_of_sales {

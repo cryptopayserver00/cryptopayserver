@@ -148,6 +148,20 @@ export const ORDER_STATUS = {
   Invalid: 'Invalid',
 };
 
+/** How an invoice deposit address is produced. */
+export const DEPOSIT_MODE = {
+  Fixed: 'fixed',
+  Create2: 'create2',
+} as const;
+
+/** Application-level escrow lifecycle (orthogonal to order_status). */
+export const ESCROW_STATUS = {
+  None: 'none',
+  Held: 'held',
+  Released: 'released',
+  Refunded: 'refunded',
+} as const;
+
 export const INVOICE_SOURCE_TYPE = {
   Invoice: 'Invoice',
   PaymentRequest: 'Payment Request',
@@ -159,6 +173,9 @@ export const INVOICE_SOURCE_TYPE = {
 
 export const PAYOUT_SOURCE_TYPE = {
   PullPayment: 'PullPayment',
+  EscrowPlatform: 'EscrowPlatform',
+  EscrowBeneficiary: 'EscrowBeneficiary',
+  EscrowRefund: 'EscrowRefund',
 };
 
 export const PAYMENT_REQUEST_STATUS = {
@@ -184,6 +201,20 @@ export const PAYOUT_STATUS = {
   Completed: 'Completed',
   Cancelled: 'Cancelled',
 };
+
+/** How approved payouts are executed on-chain. */
+export const PAYOUT_MODE = {
+  Eoa: 'eoa',
+  Multisig: 'multisig',
+} as const;
+
+export const PAYOUT_PROPOSAL_STATUS = {
+  PendingSignatures: 'PendingSignatures',
+  Ready: 'Ready',
+  Broadcast: 'Broadcast',
+  Failed: 'Failed',
+  Cancelled: 'Cancelled',
+} as const;
 
 export const ORDER_TIME = {
   AllTime: 'All Time',
@@ -256,200 +287,51 @@ type Language = {
 };
 
 export const LANGUAGES: Language[] = [
-  { code: 'aa', name: 'Afar' },
-  { code: 'ab', name: 'Abkhazian' },
-  { code: 'ae', name: 'Avestan' },
-  { code: 'af', name: 'Afrikaans' },
-  { code: 'ak', name: 'Akan' },
-  { code: 'am', name: 'Amharic' },
-  { code: 'an', name: 'Aragonese' },
-  { code: 'ar', name: 'Arabic' },
-  { code: 'as', name: 'Assamese' },
-  { code: 'av', name: 'Avaric' },
-  { code: 'ay', name: 'Aymara' },
-  { code: 'az', name: 'Azerbaijani' },
-  { code: 'ba', name: 'Bashkir' },
-  { code: 'be', name: 'Belarusian' },
-  { code: 'bg', name: 'Bulgarian' },
-  { code: 'bh', name: 'Bihari languages' },
-  { code: 'bi', name: 'Bislama' },
-  { code: 'bm', name: 'Bambara' },
-  { code: 'bn', name: 'Bengali' },
-  { code: 'bo', name: 'Tibetan' },
-  { code: 'br', name: 'Breton' },
-  { code: 'bs', name: 'Bosnian' },
-  { code: 'ca', name: 'Catalan; Valencian' },
-  { code: 'ce', name: 'Chechen' },
-  { code: 'ch', name: 'Chamorro' },
-  { code: 'co', name: 'Corsican' },
-  { code: 'cr', name: 'Cree' },
-  { code: 'cs', name: 'Czech' },
-  {
-    code: 'cu',
-    name: 'Church Slavic; Old Slavonic; Church Slavonic; Old Bulgarian; Old Church Slavonic',
-  },
-  { code: 'cv', name: 'Chuvash' },
-  { code: 'cy', name: 'Welsh' },
-  { code: 'da', name: 'Danish' },
-  { code: 'de', name: 'German' },
-  { code: 'dv', name: 'Divehi; Dhivehi; Maldivian' },
-  { code: 'dz', name: 'Dzongkha' },
-  { code: 'ee', name: 'Ewe' },
-  { code: 'el', name: 'Greek, Modern (1453-)' },
   { code: 'en', name: 'English' },
-  { code: 'eo', name: 'Esperanto' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'et', name: 'Estonian' },
-  { code: 'eu', name: 'Basque' },
-  { code: 'fa', name: 'Persian' },
-  { code: 'ff', name: 'Fulah' },
-  { code: 'fi', name: 'Finnish' },
-  { code: 'fj', name: 'Fijian' },
-  { code: 'fo', name: 'Faroese' },
-  { code: 'fr', name: 'French' },
-  { code: 'fy', name: 'Western Frisian' },
-  { code: 'ga', name: 'Irish' },
-  { code: 'gd', name: 'Gaelic; Scomttish Gaelic' },
-  { code: 'gl', name: 'Galician' },
-  { code: 'gn', name: 'Guarani' },
-  { code: 'gu', name: 'Gujarati' },
-  { code: 'gv', name: 'Manx' },
-  { code: 'ha', name: 'Hausa' },
-  { code: 'he', name: 'Hebrew' },
-  { code: 'hi', name: 'Hindi' },
-  { code: 'ho', name: 'Hiri Motu' },
-  { code: 'hr', name: 'Croatian' },
-  { code: 'ht', name: 'Haitian; Haitian Creole' },
-  { code: 'hu', name: 'Hungarian' },
-  { code: 'hy', name: 'Armenian' },
-  { code: 'hz', name: 'Herero' },
-  {
-    code: 'ia',
-    name: 'Interlingua (International Auxiliary Language Association)',
-  },
-  { code: 'id', name: 'Indonesian' },
-  { code: 'ie', name: 'Interlingue; Occidental' },
-  { code: 'ig', name: 'Igbo' },
-  { code: 'ii', name: 'Sichuan Yi; Nuosu' },
-  { code: 'ik', name: 'Inupiaq' },
-  { code: 'io', name: 'Ido' },
-  { code: 'is', name: 'Icelandic' },
-  { code: 'it', name: 'Italian' },
-  { code: 'iu', name: 'Inuktitut' },
-  { code: 'ja', name: 'Japanese' },
-  { code: 'jv', name: 'Javanese' },
-  { code: 'ka', name: 'Georgian' },
-  { code: 'kg', name: 'Kongo' },
-  { code: 'ki', name: 'Kikuyu; Gikuyu' },
-  { code: 'kj', name: 'Kuanyama; Kwanyama' },
-  { code: 'kk', name: 'Kazakh' },
-  { code: 'kl', name: 'Kalaallisut; Greenlandic' },
-  { code: 'km', name: 'Central Khmer' },
-  { code: 'kn', name: 'Kannada' },
-  { code: 'ko', name: 'Korean' },
-  { code: 'kr', name: 'Kanuri' },
-  { code: 'ks', name: 'Kashmiri' },
-  { code: 'ku', name: 'Kurdish' },
-  { code: 'kv', name: 'Komi' },
-  { code: 'kw', name: 'Cornish' },
-  { code: 'ky', name: 'Kirghiz; Kyrgyz' },
-  { code: 'la', name: 'Latin' },
-  { code: 'lb', name: 'Luxembourgish; Letzeburgesch' },
-  { code: 'lg', name: 'Ganda' },
-  { code: 'li', name: 'Limburgan; Limburger; Limburgish' },
-  { code: 'ln', name: 'Lingala' },
-  { code: 'lo', name: 'Lao' },
-  { code: 'lt', name: 'Lithuanian' },
-  { code: 'lu', name: 'Luba-Katanga' },
-  { code: 'lv', name: 'Latvian' },
-  { code: 'mg', name: 'Malagasy' },
-  { code: 'mh', name: 'Marshallese' },
-  { code: 'mi', name: 'Maori' },
-  { code: 'mk', name: 'Macedonian' },
-  { code: 'ml', name: 'Malayalam' },
-  { code: 'mn', name: 'Mongolian' },
-  { code: 'mr', name: 'Marathi' },
-  { code: 'ms', name: 'Malay' },
-  { code: 'mt', name: 'Maltese' },
-  { code: 'my', name: 'Burmese' },
-  { code: 'na', name: 'Nauru' },
-  {
-    code: 'nb',
-    name: 'Bokmål, Norwegian; Norwegian Bokmål',
-  },
-  { code: 'nd', name: 'Ndebele, North; North Ndebele' },
-  { code: 'ne', name: 'Nepali' },
-  { code: 'ng', name: 'Ndonga' },
-  { code: 'nl', name: 'Dutch; Flemish' },
-  { code: 'nn', name: 'Norwegian Nynorsk; Nynorsk, Norwegian' },
-  { code: 'no', name: 'Norwegian' },
-  { code: 'nr', name: 'Ndebele, South; South Ndebele' },
-  { code: 'nv', name: 'Navajo; Navaho' },
-  { code: 'ny', name: 'Chichewa; Chewa; Nyanja' },
-  { code: 'oc', name: 'Occitan (post 1500)' },
-  { code: 'oj', name: 'Ojibwa' },
-  { code: 'om', name: 'Oromo' },
-  { code: 'or', name: 'Oriya' },
-  { code: 'os', name: 'Ossetian; Ossetic' },
-  { code: 'pa', name: 'Panjabi; Punjabi' },
-  { code: 'pi', name: 'Pali' },
-  { code: 'pl', name: 'Polish' },
-  { code: 'ps', name: 'Pushto; Pashto' },
-  { code: 'pt', name: 'Portuguese' },
-  { code: 'qu', name: 'Quechua' },
-  { code: 'rm', name: 'Romansh' },
-  { code: 'rn', name: 'Rundi' },
-  { code: 'ro', name: 'Romanian; Moldavian; Moldovan' },
-  { code: 'ru', name: 'Russian' },
-  { code: 'rw', name: 'Kinyarwanda' },
-  { code: 'sa', name: 'Sanskrit' },
-  { code: 'sc', name: 'Sardinian' },
-  { code: 'sd', name: 'Sindhi' },
-  { code: 'se', name: 'Northern Sami' },
-  { code: 'sg', name: 'Sango' },
-  { code: 'si', name: 'Sinhala; Sinhalese' },
-  { code: 'sk', name: 'Slovak' },
-  { code: 'sl', name: 'Slovenian' },
-  { code: 'sm', name: 'Samoan' },
-  { code: 'sn', name: 'Shona' },
-  { code: 'so', name: 'Somali' },
-  { code: 'sq', name: 'Albanian' },
-  { code: 'sr', name: 'Serbian' },
-  { code: 'ss', name: 'Swati' },
-  { code: 'st', name: 'Sotho, Southern' },
-  { code: 'su', name: 'Sundanese' },
-  { code: 'sv', name: 'Swedish' },
-  { code: 'sw', name: 'Swahili' },
-  { code: 'ta', name: 'Tamil' },
-  { code: 'te', name: 'Telugu' },
-  { code: 'tg', name: 'Tajik' },
-  { code: 'th', name: 'Thai' },
-  { code: 'ti', name: 'Tigrinya' },
-  { code: 'tk', name: 'Turkmen' },
-  { code: 'tl', name: 'Tagalog' },
-  { code: 'tn', name: 'Tswana' },
-  { code: 'to', name: 'Tonga (Tonga Islands)' },
-  { code: 'tr', name: 'Turkish' },
-  { code: 'ts', name: 'Tsonga' },
-  { code: 'tt', name: 'Tatar' },
-  { code: 'tw', name: 'Twi' },
-  { code: 'ty', name: 'Tahitian' },
-  { code: 'ug', name: 'Uighur; Uyghur' },
-  { code: 'uk', name: 'Ukrainian' },
-  { code: 'ur', name: 'Urdu' },
-  { code: 'uz', name: 'Uzbek' },
-  { code: 've', name: 'Venda' },
-  { code: 'vi', name: 'Vietnamese' },
-  { code: 'vo', name: 'Volapük' },
-  { code: 'wa', name: 'Walloon' },
-  { code: 'wo', name: 'Wolof' },
-  { code: 'xh', name: 'Xhosa' },
-  { code: 'yi', name: 'Yiddish' },
-  { code: 'yo', name: 'Yoruba' },
-  { code: 'za', name: 'Zhuang; Chuang' },
-  { code: 'zh', name: 'Chinese' },
-  { code: 'zu', name: 'Zulu' },
+  { code: 'zh', name: '中文' },
+  { code: 'ja', name: '日本語' },
+  { code: 'ko', name: '한국어' },
+  { code: 'es', name: 'Español' },
+  { code: 'fr', name: 'Français' },
+  { code: 'pt', name: 'Português' },
+  { code: 'ru', name: 'Русский' },
+  { code: 'hi', name: 'हिन्दी' },
 ];
+
+/** ISO codes that have locale packs under `public/locales`. */
+export const LANGUAGE_CODES = LANGUAGES.map((item) => item.code) as readonly string[]
+
+/** Older checkout / UI values stored the English display name. */
+const LEGACY_LANGUAGE_NAMES: Record<string, string> = {
+  English: 'en',
+  Chinese: 'zh',
+  Japanese: 'ja',
+  Korean: 'ko',
+  Spanish: 'es',
+  French: 'fr',
+  Portuguese: 'pt',
+  Russian: 'ru',
+  Hindi: 'hi',
+}
+
+/** Normalize a stored code or legacy name to a supported language code. */
+export function resolveLanguageCode(value: string | null | undefined): string {
+  const raw = String(value || '').trim()
+  if (!raw) return 'en'
+  if ((LANGUAGE_CODES as readonly string[]).includes(raw)) return raw
+  const byName = LANGUAGES.find((item) => item.name === raw)
+  if (byName) return byName.code
+  const legacy = LEGACY_LANGUAGE_NAMES[raw]
+  if (legacy) return legacy
+  const base = raw.split(/[-_]/)[0]?.toLowerCase()
+  if (base && (LANGUAGE_CODES as readonly string[]).includes(base)) return base
+  return 'en'
+}
+
+export function languageDisplayName(codeOrName: string | null | undefined): string {
+  const code = resolveLanguageCode(codeOrName)
+  return LANGUAGES.find((item) => item.code === code)?.name || 'English'
+}
 
 export type APIKEYPERMISSION = {
   id: number;
@@ -793,12 +675,12 @@ export const SETTING_TAB_DATAS: TAB_DATA[] = [
   },
   {
     id: 2,
-    title: 'Checkout Appearance',
+    title: 'Checkout',
     tabId: 'checkoutappearance',
   },
   {
     id: 3,
-    title: 'Access Tokens',
+    title: 'Access tokens',
     tabId: 'accesstokens',
   },
   {
@@ -818,7 +700,7 @@ export const SETTING_TAB_DATAS: TAB_DATA[] = [
   },
   {
     id: 7,
-    title: 'Payout Processors',
+    title: 'Payouts',
     tabId: 'payoutprocessors',
   },
   {
@@ -831,12 +713,25 @@ export const SETTING_TAB_DATAS: TAB_DATA[] = [
     title: 'Forms',
     tabId: 'forms',
   },
+  {
+    id: 10,
+    title: 'Escrow',
+    tabId: 'escrow',
+  },
+];
+
+/** Grouped nav for Settings sidebar (ids match SETTING_TAB_DATAS). */
+export const SETTING_TAB_GROUPS: { label: string; tabIds: number[] }[] = [
+  { label: 'Store', tabIds: [0, 1, 2, 9] },
+  { label: 'Team & access', tabIds: [3, 4, 5] },
+  { label: 'Payments', tabIds: [7, 10] },
+  { label: 'Notifications', tabIds: [6, 8] },
 ];
 
 export const ACCOUNT_TAB_DATAS: TAB_DATA[] = [
   {
     id: 0,
-    title: 'Account',
+    title: 'Profile',
     tabId: 'account',
   },
   {
@@ -846,12 +741,12 @@ export const ACCOUNT_TAB_DATAS: TAB_DATA[] = [
   },
   {
     id: 2,
-    title: 'Two-Factor Authentication',
+    title: 'Two-factor',
     tabId: 'tfauthentication',
   },
   {
     id: 3,
-    title: 'API Keys',
+    title: 'API keys',
     tabId: 'apikeys',
   },
   {
@@ -861,9 +756,17 @@ export const ACCOUNT_TAB_DATAS: TAB_DATA[] = [
   },
   {
     id: 5,
-    title: 'Login Codes',
+    title: 'Login codes',
     tabId: 'logincodes',
   },
+];
+
+/** Grouped nav for Account sidebar (ids match ACCOUNT_TAB_DATAS). */
+export const ACCOUNT_TAB_GROUPS: { label: string; tabIds: number[] }[] = [
+  { label: 'Profile', tabIds: [0] },
+  { label: 'Security', tabIds: [1, 2, 5] },
+  { label: 'Developer', tabIds: [3] },
+  { label: 'Preferences', tabIds: [4] },
 ];
 
 export const STORE_STAT_TIME_TYPE = {

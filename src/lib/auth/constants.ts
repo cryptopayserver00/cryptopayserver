@@ -68,4 +68,9 @@ export const SCHEDULE_API_PREFIX = '/api/schedule/'
  */
 export const API_KEY_API_PATHS = new Set([
   '/api/invoice/create_invoice',
+  '/api/invoice/find_invoice_by_order_id',
+  '/api/invoice/release_invoice_escrow',
+  '/api/invoice/refund_invoice_escrow',
+  '/api/invoice/create_deposit_sweep_job',
+  '/api/invoice/find_escrow_reconciliation',
 ])

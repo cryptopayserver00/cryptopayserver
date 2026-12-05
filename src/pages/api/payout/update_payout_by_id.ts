@@ -19,6 +19,9 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { verifyPayoutOnChain } from '@/lib/payout/verify-on-chain'
+import { assertPayoutAllowedUnderEscrowPolicy } from '@/lib/escrow/policy'
+import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
+import { INVOICE_WEBHOOK_EVENT } from '@/lib/invoice/webhook-payload'
 import { BigAdd, BigGte, BigIsPositive, RoundToTokenDecimals } from '@/utils/number'
 import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
 import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
@@ -128,6 +131,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
       if (priced.ok) {
         updateData.crypto_amount = Number(priced.cryptoAmount)
+      }
+    }
+
+    if (
+      statusAfter === PAYOUT_STATUS.InProgress ||
+      statusAfter === PAYOUT_STATUS.Completed
+    ) {
+      const policy = await assertPayoutAllowedUnderEscrowPolicy({
+        storeId: owned.store_id,
+        userId: access.ownerUserId,
+        sourceType: owned.source_type,
+        externalPaymentId: owned.external_payment_id,
+      })
+      if (!policy.ok) {
+        return res.status(200).json({ message: policy.message, result: false, data: null })
       }
     }
 
@@ -346,6 +364,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           label: NOTIFICATION_TYPE.Payouts,
           message: `Payout #${payout.payout_id} is now ${payout.payout_status}.`,
           url: '/payments/payouts',
+        })
+      }
+    }
+
+    if (
+      payout.payout_status === PAYOUT_STATUS.Completed &&
+      owned.payout_status !== PAYOUT_STATUS.Completed &&
+      (payout.source_type === PAYOUT_SOURCE_TYPE.EscrowPlatform ||
+        payout.source_type === PAYOUT_SOURCE_TYPE.EscrowBeneficiary ||
+        payout.source_type === PAYOUT_SOURCE_TYPE.EscrowRefund)
+    ) {
+      const invoice = await prisma.invoices.findFirst({
+        where: {
+          store_id: payout.store_id,
+          order_id: payout.external_payment_id,
+          status: 1,
+        },
+      })
+      if (invoice) {
+        await deliverInvoiceEventWebhooks(invoice, INVOICE_WEBHOOK_EVENT.PayoutCompleted, {
+          payout_id: payout.payout_id,
+          payout_source_type: payout.source_type,
+          payout_tx: payout.tx,
+          payout_crypto_amount: payout.crypto_amount,
+          payout_address: payout.address,
         })
       }
     }

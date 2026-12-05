@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumericInput } from '@/components/ui/numeric-input'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -24,6 +25,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import PaymentRequestDataGrid from '@/components/DataList/PaymentRequestDataGrid'
 import { IsValidEmail } from '@/utils/verify'
+import { parseNumericInput } from '@/utils/number'
 import { useShallow } from 'zustand/react/shallow'
 
 const formatForDateTimeInput = (date?: Date | dayjs.Dayjs) => {
@@ -35,7 +37,7 @@ const Requests = () => {
   const [openCreateRequest, setOpenCreateRequest] = useState<boolean>(false)
 
   const [title, setTitle] = useState<string>('')
-  const [amount, setAmount] = useState<number>(0)
+  const [amount, setAmount] = useState<string>('')
   const [currency, setCurrency] = useState<string>('')
   const [showAllowCustomAmount, setShowAllowCustomAmount] = useState<boolean>(false)
   const [expirationDateStr, setExpirationDateStr] = useState<string>(
@@ -86,7 +88,7 @@ const Requests = () => {
 
   const clearData = () => {
     setTitle('')
-    setAmount(0)
+    setAmount('')
     setCurrency(defaultCurrency)
     setShowAllowCustomAmount(false)
     setExpirationDateStr(formatForDateTimeInput(dayjs().add(7, 'day')))
@@ -107,8 +109,10 @@ const Requests = () => {
     return false
   }
 
+  const amountNumber = parseNumericInput(amount)
+
   const checkAmount = (): boolean => {
-    if (amount && amount > 0) {
+    if (amountNumber != null && amountNumber > 0) {
       setShowAmountAlert(false)
       return true
     }
@@ -169,7 +173,7 @@ const Requests = () => {
         store_id: storeId,
         network: network === 'mainnet' ? 1 : 2,
         title: title,
-        amount: amount,
+        amount: amountNumber,
         currency: currency,
         show_allow_custom_amount: showAllowCustomAmount ? 1 : 2,
         expiration_date: expire,
@@ -245,13 +249,14 @@ const Requests = () => {
                   <Label className="flex items-center gap-0.5">
                     Amount <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={amount}
-                    onChange={(e) => {
-                      setAmount(Number(e.target.value))
-                      if (showAmountAlert && Number(e.target.value) > 0) setShowAmountAlert(false)
+                    onValueChange={(next) => {
+                      setAmount(next)
+                      const n = parseNumericInput(next)
+                      if (showAmountAlert && n != null && n > 0) setShowAmountAlert(false)
                     }}
+                    maxDecimals={2}
                     placeholder="0.00"
                   />
                   {showAmountAlert && (
@@ -370,7 +375,7 @@ const Requests = () => {
         <div className="space-y-6">
           <PageHeader
             title="Payment Requests"
-            description="Shareable pages paid at the current rate. Partial payments stay open until expiry or full settlement."
+            description="Shareable request pages at the live rate. Copy the link, or archive when you no longer want payments."
             actions={
               <Button onClick={() => setOpenCreateRequest(true)} className="gap-1.5">
                 <Plus className="h-4 w-4" />

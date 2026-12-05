@@ -310,6 +310,7 @@ export function SanitizeAmountInput(raw: string, maxDecimals = 18): string {
   if (!raw) return ''
   let v = String(raw).replace(/[^\d.]/g, '')
   if (maxDecimals <= 0) {
+    // Allow empty while editing; strip dots for integers.
     return v.replace(/\./g, '')
   }
   const firstDot = v.indexOf('.')
@@ -318,9 +319,33 @@ export function SanitizeAmountInput(raw: string, maxDecimals = 18): string {
   }
   const [intPart, decPart] = v.split('.')
   if (decPart !== undefined) {
+    // Keep trailing "." (e.g. "12.") so decimals are easy to type.
     return `${intPart || '0'}.${decPart.slice(0, maxDecimals)}`
   }
   return intPart
+}
+
+/** Convert API / number state into an editable input string. */
+export function toNumericInputValue(value: string | number | null | undefined): string {
+  if (value == null || value === '') return ''
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return ''
+    return String(value)
+  }
+  return SanitizeAmountInput(String(value))
+}
+
+/** Parse a sanitized numeric input; empty / "." → null. */
+export function parseNumericInput(raw: string): number | null {
+  const s = String(raw ?? '').trim()
+  if (!s || s === '.') return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Parse or fall back (for save handlers that need a concrete number). */
+export function parseNumericInputOr(raw: string, fallback = 0): number {
+  return parseNumericInput(raw) ?? fallback
 }
 
 export function BtcToSatoshis(btc: string | number): number {
