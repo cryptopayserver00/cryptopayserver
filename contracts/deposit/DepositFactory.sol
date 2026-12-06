@@ -8,6 +8,13 @@ import {DepositReceiver} from "./DepositReceiver.sol";
  * @notice Deploys EIP-1167 minimal proxies of DepositReceiver with CREATE2.
  *         Salt is typically keccak256(storeId, orderId). Predict addresses off-chain
  *         with the same implementation + salt before the clone exists (counterfactual deposits).
+ *
+ * @dev CREATE2 address prefix differs by VM:
+ *      - Ethereum / EVM: 0xff (EIP-1014)
+ *      - Tron / TVM:     0x41 (TIP-26)
+ *      This factory is for CryptoPayServer Tron deposits and MUST use 0x41 so
+ *      predictDeposit matches the TVM create2 opcode. Do not deploy this bytecode on EVM
+ *      without switching the prefix back to 0xff.
  */
 contract DepositFactory {
     address public immutable implementation;
@@ -32,9 +39,10 @@ contract DepositFactory {
 
     function predictDeposit(bytes32 salt) public view returns (address predicted) {
         bytes20 targetBytes = bytes20(implementation);
+        // Tron TVM CREATE2 preimage uses 0x41 (not Ethereum's 0xff). See TIP-26.
         bytes32 hash = keccak256(
             abi.encodePacked(
-                bytes1(0xff),
+                bytes1(0x41),
                 address(this),
                 salt,
                 keccak256(

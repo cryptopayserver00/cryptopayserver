@@ -1,8 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { rateLimit, requireStorePermission, STORE_PERMISSION } from '@/lib/auth'
-import { getOrCreateEscrowSettings, serializeEscrowSettings } from '@/lib/escrow/settings'
+import {
+  getOrCreateEscrowSettings,
+  serializeEscrowSettings,
+  withCreate2ForNetwork,
+} from '@/lib/escrow/settings'
 import { isCreate2Configured } from '@/lib/create2/address'
+import { parseCpsNetworkId } from '@/lib/network'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -31,14 +36,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return
     }
 
+    const network = parseCpsNetworkId(req.query.network) ?? 1
     const settings = await getOrCreateEscrowSettings(access.storeId, access.userId)
+    const scoped = withCreate2ForNetwork(settings, network)
 
     return res.status(200).json({
       message: '',
       result: true,
       data: {
-        ...serializeEscrowSettings(settings),
-        create2Configured: isCreate2Configured(settings),
+        ...serializeEscrowSettings(settings, network),
+        create2Configured: isCreate2Configured(scoped),
       },
     })
   } catch (e) {

@@ -7,14 +7,17 @@ import {
 } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import {
+  buildCreate2ByNetworkUpdate,
   getOrCreateEscrowSettings,
   normalizeDepositMode,
   normalizePlatformFeeBps,
   serializeEscrowSettings,
+  withCreate2ForNetwork,
 } from '@/lib/escrow/settings'
 import { parseBeneficiaryAllowlist } from '@/lib/escrow/allowlist'
 import { DEPOSIT_MODE } from '@/packages/constants'
 import { isCreate2Configured } from '@/lib/create2/address'
+import { parseCpsNetworkId } from '@/lib/network'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -43,6 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return
     }
 
+    const network = parseCpsNetworkId(req.body.network) ?? 1
     const current = await getOrCreateEscrowSettings(access.storeId, access.userId)
     const data: {
       enabled?: number
@@ -53,9 +57,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       create2_factory_address?: string
       create2_implementation_address?: string
       create2_treasury_address?: string
+      create2_by_network?: string
       beneficiary_allowlist?: string
       require_beneficiary_allowlist?: number
       payouts_paused?: number
+      auto_sweep?: number
     } = {}
 
     if (req.body.enabled !== undefined && req.body.enabled !== null && req.body.enabled !== '') {
@@ -95,22 +101,33 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         Number(req.body.allow_payout_before_release) === 1 ? 1 : 2
     }
 
-    if (req.body.create2_factory_address !== undefined && req.body.create2_factory_address !== null) {
-      data.create2_factory_address = String(req.body.create2_factory_address).trim()
-    }
-    if (
-      req.body.create2_implementation_address !== undefined &&
-      req.body.create2_implementation_address !== null
-    ) {
-      data.create2_implementation_address = String(
-        req.body.create2_implementation_address
-      ).trim()
-    }
-    if (
-      req.body.create2_treasury_address !== undefined &&
-      req.body.create2_treasury_address !== null
-    ) {
-      data.create2_treasury_address = String(req.body.create2_treasury_address).trim()
+    const touchingCreate2 =
+      req.body.create2_factory_address !== undefined ||
+      req.body.create2_implementation_address !== undefined ||
+      req.body.create2_treasury_address !== undefined
+    if (touchingCreate2) {
+      Object.assign(
+        data,
+        buildCreate2ByNetworkUpdate({
+          current,
+          network,
+          factory:
+            req.body.create2_factory_address !== undefined &&
+            req.body.create2_factory_address !== null
+              ? String(req.body.create2_factory_address).trim()
+              : undefined,
+          implementation:
+            req.body.create2_implementation_address !== undefined &&
+            req.body.create2_implementation_address !== null
+              ? String(req.body.create2_implementation_address).trim()
+              : undefined,
+          treasury:
+            req.body.create2_treasury_address !== undefined &&
+            req.body.create2_treasury_address !== null
+              ? String(req.body.create2_treasury_address).trim()
+              : undefined,
+        })
+      )
     }
 
     if (req.body.beneficiary_allowlist !== undefined && req.body.beneficiary_allowlist !== null) {
@@ -148,12 +165,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data.payouts_paused = Number(req.body.payouts_paused) === 1 ? 1 : 2
     }
 
+    if (
+      req.body.auto_sweep !== undefined &&
+      req.body.auto_sweep !== null &&
+      req.body.auto_sweep !== ''
+    ) {
+      data.auto_sweep = Number(req.body.auto_sweep) === 1 ? 1 : 2
+    }
+
     if (data.deposit_mode === DEPOSIT_MODE.Create2) {
-      const merged = { ...current, ...data }
+      const merged = withCreate2ForNetwork({ ...current, ...data } as typeof current, network)
       if (!isCreate2Configured(merged)) {
         return res.status(200).json({
           message:
-            'CREATE2 mode requires factory, implementation, and treasury addresses',
+            'CREATE2 mode requires factory, implementation, and treasury addresses for this network',
           result: false,
           data: null,
         })
@@ -164,13 +189,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       where: { id: current.id },
       data,
     })
+    const scoped = withCreate2ForNetwork(updated as typeof current, network)
 
     return res.status(200).json({
       message: '',
       result: true,
       data: {
-        ...serializeEscrowSettings(updated),
-        create2Configured: isCreate2Configured(updated),
+        ...serializeEscrowSettings(updated as typeof current, network),
+        create2Configured: isCreate2Configured(scoped),
       },
     })
   } catch (e) {

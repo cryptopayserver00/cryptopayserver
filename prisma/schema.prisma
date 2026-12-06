@@ -214,12 +214,17 @@ model escrow_settings {
   create2_implementation_address  String @default("") @db.VarChar(256)
   /// Treasury that may sweep deposits (also initializes clones)
   create2_treasury_address        String @default("") @db.VarChar(256)
+  /// Per-network CREATE2 addresses: {"1":{factory,implementation,treasury},"2":{...}}
+  /// Flat create2_* columns remain legacy mirrors of network 1 (mainnet).
+  create2_by_network              String @default("{}") @db.LongText
   /// JSON array of allowed beneficiary / school payout addresses
   beneficiary_allowlist           String @default("[]") @db.LongText
   /// 1 = release/create must use an allowlisted beneficiary, 2 = off
   require_beneficiary_allowlist   Int    @default(2)
   /// 1 = emergency pause for escrow-related payout sends, 2 = normal
   payouts_paused                  Int    @default(2)
+  /// 1 = cron may broadcast CREATE2 deployDeposit/sweepToken when treasury == store Tron hot wallet
+  auto_sweep                      Int    @default(2)
   status                       Int
   created_at                   DateTime @default(now())
   updated_at                   DateTime @updatedAt
@@ -238,12 +243,15 @@ model invoice_escrow_refunds {
   amount         Float?
   refund_address String?  @db.VarChar(256)
   payout_id      BigInt?
+  /// held | post_release — when the refund was recorded relative to escrow release
+  phase          String   @default("held") @db.VarChar(32)
   status         Int
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
   @@unique([store_id, refund_id])
   @@index([invoice_id, status])
+  @@index([store_id, phase, status])
 }
 
 /// Sweep / deploy jobs for CREATE2 deposits (Phase 2 ops queue).
@@ -266,6 +274,39 @@ model deposit_sweep_jobs {
   updated_at      DateTime @updatedAt
 
   @@index([store_id, job_status, status])
+  @@index([order_id, status])
+}
+
+/// Multisig proposals for CREATE2 deployDeposit / sweepToken (Tron Account Permission).
+model deposit_sweep_proposals {
+  id              Int      @id @default(autoincrement())
+  store_id        Int
+  user_id         Int
+  sweep_job_id    Int
+  order_id        BigInt
+  chain_id        Int
+  network         Int
+  /// deploy | sweep
+  step            String   @db.VarChar(16)
+  from_address    String   @db.VarChar(256)
+  contract_address String  @db.VarChar(256)
+  function_selector String @db.VarChar(128)
+  permission_id   Int
+  threshold       Int
+  /// Unsigned / partially signed Tron transaction JSON
+  unsigned_tx     String   @db.LongText
+  /// JSON array: [{ address, signature, signedAt }]
+  signatures      String   @default("[]") @db.LongText
+  /// PendingSignatures | Ready | Broadcast | Failed | Cancelled
+  proposal_status String   @db.VarChar(32)
+  tx              String?  @db.VarChar(128)
+  last_error      String?  @db.LongText
+  status          Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([store_id, proposal_status, status])
+  @@index([sweep_job_id, step, status])
   @@index([order_id, status])
 }
 
@@ -363,6 +404,8 @@ model payout_settings {
   multisig_threshold          Int      @default(2)
   /// JSON array of signer addresses for UI (on-chain permission is source of truth)
   multisig_signers            String   @default("[]") @db.LongText
+  /// 1 = cron may broadcast EOA AwaitingPayment payouts from the store hot wallet
+  auto_send                   Int      @default(2)
   status                      Int
   created_at                  DateTime @default(now())
   updated_at                  DateTime @updatedAt
@@ -602,6 +645,8 @@ model wallet_lightning_networks {
   id             Int      @id @default(autoincrement())
   user_id        Int
   store_id       Int
+  /// 1 = mainnet, 2 = testnet — nodes must not be shared across networks
+  network        Int      @default(1)
   kind           String
   server         String   @db.LongText
   access_token   String?   @db.LongText
@@ -616,6 +661,7 @@ model wallet_lightning_networks {
 
   @@index([store_id, status])
   @@index([store_id, enabled, status])
+  @@index([store_id, network, status])
 }
 
 model wallet_lightning_network_settings {

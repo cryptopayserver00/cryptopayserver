@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 
@@ -6,6 +7,11 @@ import MultisigProposals from './MultisigProposals'
 import { PAYOUT_STATUS } from '@/packages/constants'
 
 const Payouts = () => {
+  const [proposalsTick, setProposalsTick] = useState(0)
+  const bumpProposals = useCallback(() => {
+    setProposalsTick((n) => n + 1)
+  }, [])
+
   const tabList = [
     {
       key: 'awaitingPayment',
@@ -34,7 +40,7 @@ const Payouts = () => {
       />
 
       <div className="space-y-6">
-        <MultisigProposals />
+        <MultisigProposals refreshToken={proposalsTick} />
 
         <Tabs defaultValue="awaitingPayment" className="w-full space-y-4">
           <div className="overflow-x-auto pb-1">
@@ -53,7 +59,7 @@ const Payouts = () => {
 
           {tabList.map((tab) => (
             <TabsContent key={tab.key} value={tab.key} className="focus-visible:outline-none">
-              <PayoutDataGrid status={tab.status} />
+              <PayoutDataGrid status={tab.status} onMultisigProposed={bumpProposals} />
             </TabsContent>
           ))}
         </Tabs>

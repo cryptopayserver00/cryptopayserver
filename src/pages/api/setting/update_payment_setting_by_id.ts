@@ -31,7 +31,7 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
     }
     const owned = await prisma.payment_settings.findFirst({
       where: { id, status: 1 },
-      select: { id: true, store_id: true },
+      select: { id: true, store_id: true, network: true, chain_id: true },
     })
     if (!owned) {
       return forbidden(res)
@@ -59,11 +59,35 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
         return res.status(200).json({ message: 'Invalid address id', result: false, data: null })
       }
       const address = await prisma.addresses.findFirst({
-        where: { id: addressId, user_id: access.ownerUserId, status: 1 },
-        select: { id: true },
+        where: {
+          id: addressId,
+          user_id: access.ownerUserId,
+          network: owned.network,
+          status: 1,
+        },
+        select: { id: true, chain_id: true, network: true, wallet_id: true },
       })
       if (!address) {
-        return forbidden(res, 'Address not owned by store')
+        return forbidden(res, 'Address not owned by store on this network')
+      }
+      if (Number(address.network) !== Number(owned.network)) {
+        return res.status(200).json({
+          message: 'Address network does not match payment setting network',
+          result: false,
+          data: null,
+        })
+      }
+      const wallet = await prisma.wallets.findFirst({
+        where: {
+          id: address.wallet_id,
+          user_id: access.ownerUserId,
+          store_id: owned.store_id,
+          status: 1,
+        },
+        select: { id: true },
+      })
+      if (!wallet) {
+        return forbidden(res, 'Address wallet is not part of this store')
       }
       updateData.current_used_address_id = addressId
     }

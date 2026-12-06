@@ -17,7 +17,7 @@ export async function buildEscrowReconciliation(params: {
     return { ok: false as const, message: 'Invoice not found' }
   }
 
-  const [sweepJobs, refunds, events, payouts] = await Promise.all([
+  const [sweepJobs, refunds, events, payouts, sweepProposals] = await Promise.all([
     prisma.deposit_sweep_jobs.findMany({
       where: { store_id: params.storeId, order_id: invoice.order_id, status: 1 },
       orderBy: { id: 'asc' },
@@ -43,6 +43,14 @@ export async function buildEscrowReconciliation(params: {
             PAYOUT_SOURCE_TYPE.EscrowRefund,
           ],
         },
+      },
+      orderBy: { id: 'asc' },
+    }),
+    prisma.deposit_sweep_proposals.findMany({
+      where: {
+        store_id: params.storeId,
+        order_id: invoice.order_id,
+        status: 1,
       },
       orderBy: { id: 'asc' },
     }),
@@ -102,6 +110,7 @@ export async function buildEscrowReconciliation(params: {
         rows: refunds.map((row) => ({
           id: row.id,
           refundId: row.refund_id,
+          phase: row.phase,
           cryptoAmount: row.crypto_amount,
           amount: row.amount,
           refundAddress: row.refund_address,
@@ -118,6 +127,18 @@ export async function buildEscrowReconciliation(params: {
         lastError: job.last_error,
         createdAt: job.created_at,
         updatedAt: job.updated_at,
+      })),
+      sweepProposals: sweepProposals.map((row) => ({
+        id: row.id,
+        sweepJobId: row.sweep_job_id,
+        step: row.step,
+        proposalStatus: row.proposal_status,
+        threshold: row.threshold,
+        fromAddress: row.from_address,
+        functionSelector: row.function_selector,
+        tx: row.tx,
+        lastError: row.last_error,
+        createdAt: row.created_at,
       })),
       payouts: payouts.map((p) => ({
         payoutId: p.payout_id,

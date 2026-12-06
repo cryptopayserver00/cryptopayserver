@@ -36,6 +36,7 @@ export function serializePayoutSetting(item: {
   multisig_permission_id?: number | null
   multisig_threshold?: number | null
   multisig_signers?: string | null
+  auto_send?: number | null
 }) {
   const mode = normalizePayoutMode(item.payout_mode || PAYOUT_MODE.Eoa)
   return {
@@ -55,5 +56,6 @@ export function serializePayoutSetting(item: {
     multisigPermissionId: Number(item.multisig_permission_id ?? 2),
     multisigThreshold: Number(item.multisig_threshold ?? 2),
     multisigSigners: parseMultisigSigners(item.multisig_signers || '[]'),
+    autoSend: item.auto_send ?? 2,
   }
 }

@@ -1,4 +1,10 @@
-import { getCreate2Address, keccak256, solidityPackedKeccak256, zeroPadValue } from 'ethers'
+import {
+  concat,
+  getCreate2Address,
+  keccak256,
+  solidityPackedKeccak256,
+  zeroPadValue,
+} from 'ethers'
 import { TronWeb } from 'tronweb'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
 
@@ -13,6 +19,23 @@ export function minimalProxyBytecode(implementationEth: string): string {
 
 export function minimalProxyInitCodeHash(implementationEth: string): string {
   return keccak256(minimalProxyBytecode(implementationEth))
+}
+
+/**
+ * Tron TVM CREATE2 (TIP-26): keccak256(0x41 ‖ address(20) ‖ salt ‖ initCodeHash)[12:]
+ * Ethereum uses 0xff (EIP-1014) via ethers getCreate2Address.
+ */
+export function tronCreate2Address(
+  factoryEth: string,
+  salt: string,
+  initCodeHash: string
+): string {
+  const factory = toEthFormAddress(factoryEth)
+  const saltBytes32 = salt.startsWith('0x')
+    ? salt
+    : zeroPadValue(`0x${salt.replace(/^0x/i, '')}`, 32)
+  const hash = keccak256(concat(['0x41', factory, saltBytes32, initCodeHash]))
+  return `0x${hash.slice(-40)}`.toLowerCase()
 }
 
 /** Convert Tron Base58 / 41-hex to 0x-prefixed 20-byte Ethereum-form address. */
@@ -56,7 +79,8 @@ export type PredictCreate2Result = {
 
 /**
  * Predict the CREATE2 deposit address for an EIP-1167 clone of DepositReceiver.
- * Tron uses the same 20-byte CREATE2 math; display address is Base58 `T…`.
+ * - Tron (CHAINS.TRON): TVM prefix 0x41 (TIP-26); display as Base58 `T…`
+ * - Other chains: Ethereum EIP-1014 prefix 0xff via ethers getCreate2Address
  */
 export function predictCreate2DepositAddress(input: PredictCreate2Input): PredictCreate2Result {
   const factoryEth = toEthFormAddress(input.factoryAddress)
@@ -65,9 +89,10 @@ export function predictCreate2DepositAddress(input: PredictCreate2Input): Predic
     ? input.salt
     : zeroPadValue(`0x${input.salt.replace(/^0x/i, '')}`, 32)
   const initCodeHash = minimalProxyInitCodeHash(implementationEth)
-  const ethAddress = getCreate2Address(factoryEth, salt, initCodeHash).toLowerCase()
-
   const isTron = Number(input.chainId) === CHAINS.TRON
+  const ethAddress = isTron
+    ? tronCreate2Address(factoryEth, salt, initCodeHash)
+    : getCreate2Address(factoryEth, salt, initCodeHash).toLowerCase()
   const displayAddress = isTron ? ethFormToTronBase58(ethAddress) : ethAddress
 
   return {

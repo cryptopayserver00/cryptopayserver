@@ -126,13 +126,28 @@ async function waitForDeployReceipt(params: {
   )
 }
 
+/**
+ * Full deploys expose bytecode; CREATE2 clones on Tron often only expose code_hash /
+ * account.type === Contract. Accept any of those as "code present".
+ */
 async function contractHasBytecode(tronWeb: TronWeb, address: string): Promise<boolean> {
   try {
-    const contract = await tronWeb.trx.getContract(address)
-    return String(contract?.bytecode || '').trim().length > 0
+    const contract = (await tronWeb.trx.getContract(address)) as {
+      bytecode?: string
+      code_hash?: string
+    } | null
+    if (String(contract?.bytecode || '').trim().length > 0) return true
+    if (String(contract?.code_hash || '').trim().length > 0) return true
   } catch {
-    return false
+    // fall through
   }
+  try {
+    const account = (await tronWeb.trx.getAccount(address)) as { type?: string } | null
+    if (String(account?.type || '') === 'Contract') return true
+  } catch {
+    // ignore
+  }
+  return false
 }
 
 async function deployContract(params: {

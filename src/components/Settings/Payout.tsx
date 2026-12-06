@@ -33,6 +33,7 @@ const Payout = () => {
   const [isConfigure, setIsConfigure] = useState<boolean>(false)
   const [configureChain, setConfigureChain] = useState<CHAINS>(CHAINS.BITCOIN)
   const [showApprovePayoutProcess, setShowApprovePayoutProcess] = useState<boolean>(false)
+  const [autoSend, setAutoSend] = useState<boolean>(false)
   const [interval, setInterval] = useState<string>('')
   const [feeBlockTarget, setFeeBlockTarget] = useState<string>('')
   const [threshold, setThreshold] = useState<string>('')
@@ -48,6 +49,33 @@ const Payout = () => {
       setSnackOpen: state.setSnackOpen,
     }))
   )
+  const { network } = useUserPresistStore(
+    useShallow((state) => ({
+      network: state.network,
+    }))
+  )
+
+  const clearData = () => {
+    setId(0)
+    setConfigureChain(CHAINS.BITCOIN)
+    setShowApprovePayoutProcess(false)
+    setAutoSend(false)
+    setInterval('')
+    setFeeBlockTarget('')
+    setThreshold('')
+    setPayoutMode('eoa')
+    setMultisigPermissionId('2')
+    setMultisigThreshold('2')
+    setMultisigSigners('')
+  }
+
+  useEffect(() => {
+    // Leaving configure mode when the global network toggles avoids editing the wrong row.
+    setIsConfigure(false)
+    clearData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [network])
+
   const onClickSave = async () => {
     try {
       if (!id) {
@@ -56,7 +84,9 @@ const Payout = () => {
 
       const response: any = await axios.put(Http.update_payout_setting_by_id, {
         id: id,
+        network: network === 'mainnet' ? 1 : 2,
         show_approve_payout_process: showApprovePayoutProcess ? 1 : 2,
+        auto_send: autoSend && payoutMode === 'eoa' ? 1 : 2,
         interval: parseNumericInputOr(interval, 0),
         fee_block_target: parseNumericInputOr(feeBlockTarget, 0),
         threshold: parseNumericInputOr(threshold, 0),
@@ -77,7 +107,7 @@ const Payout = () => {
         setIsConfigure(false)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed!')
+        setSnackMessage(response.message || 'Update failed!')
         setSnackOpen(true)
       }
     } catch (e) {
@@ -88,19 +118,6 @@ const Payout = () => {
     } finally {
       clearData()
     }
-  }
-
-  const clearData = () => {
-    setId(0)
-    setConfigureChain(CHAINS.BITCOIN)
-    setShowApprovePayoutProcess(false)
-    setInterval('')
-    setFeeBlockTarget('')
-    setThreshold('')
-    setPayoutMode('eoa')
-    setMultisigPermissionId('2')
-    setMultisigThreshold('2')
-    setMultisigSigners('')
   }
 
   return (
@@ -127,6 +144,7 @@ const Payout = () => {
                 setIsConfigure={setIsConfigure}
                 setConfigureChain={setConfigureChain}
                 setShowApprovePayoutProcess={setShowApprovePayoutProcess}
+                setAutoSend={setAutoSend}
                 setInterval={setInterval}
                 setFeeBlockTarget={setFeeBlockTarget}
                 setThreshold={setThreshold}
@@ -168,6 +186,26 @@ const Payout = () => {
             <Label htmlFor="instant-payouts" className="cursor-pointer">
               Process approved payouts instantly
             </Label>
+          </div>
+
+          <div className="flex items-start space-x-3 pt-2">
+            <Switch
+              id="auto-send"
+              checked={autoSend && payoutMode === 'eoa'}
+              disabled={payoutMode !== 'eoa'}
+              onCheckedChange={setAutoSend}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="auto-send" className="cursor-pointer">
+                Enable EOA auto-send (broadcast)
+              </Label>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Cron sends Awaiting Payment payouts from the store payment hot wallet when mode is
+                EOA. Requires <code className="text-[11px]">crypto_amount</code> on each payout.
+                Escrow emergency pause still blocks escrow sources. Multisig stays manual.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-2 pt-2">
@@ -217,7 +255,7 @@ const Payout = () => {
               </span>
             </div>
             <p className="text-xs text-muted-foreground pt-1">
-              Only process payouts when this payout sum is reached.
+              Auto-send only includes payouts whose fiat amount is ≥ this USD threshold (0 = all).
             </p>
           </div>
 
@@ -225,7 +263,11 @@ const Payout = () => {
             <Label>Payout execution mode</Label>
             <Select
               value={payoutMode}
-              onValueChange={(v) => setPayoutMode(v as 'eoa' | 'multisig')}
+              onValueChange={(v) => {
+                const mode = v as 'eoa' | 'multisig'
+                setPayoutMode(mode)
+                if (mode !== 'eoa') setAutoSend(false)
+              }}
             >
               <SelectTrigger className="w-64">
                 <SelectValue />
@@ -300,6 +342,7 @@ interface TableType {
   setIsConfigure: (value: boolean) => void
   setConfigureChain: (value: CHAINS) => void
   setShowApprovePayoutProcess: (value: boolean) => void
+  setAutoSend: (value: boolean) => void
   setInterval: (value: string) => void
   setFeeBlockTarget: (value: string) => void
   setThreshold: (value: string) => void
@@ -314,6 +357,7 @@ interface RowType {
   pid: number
   chainId: CHAINS
   showApprovePayoutProcess: boolean
+  autoSend: boolean
   interval: number
   feeBlockTarget: number
   threshold: number
@@ -351,6 +395,7 @@ function StorePayoutTable(props: TableType) {
     props.setId(row.pid)
     props.setConfigureChain(row.chainId)
     props.setShowApprovePayoutProcess(row.showApprovePayoutProcess)
+    props.setAutoSend(row.autoSend)
     props.setInterval(toNumericInputValue(row.interval))
     props.setFeeBlockTarget(toNumericInputValue(row.feeBlockTarget))
     props.setThreshold(toNumericInputValue(row.threshold))
@@ -378,6 +423,7 @@ function StorePayoutTable(props: TableType) {
           pid: item.id,
           chainId: item.chainId,
           showApprovePayoutProcess: item.showApprovePayoutProcess === 1,
+          autoSend: item.autoSend === 1,
           interval: item.interval,
           feeBlockTarget: item.feeBlockTarget,
           threshold: item.threshold,
@@ -408,6 +454,7 @@ function StorePayoutTable(props: TableType) {
           <TableRow>
             <TableHead>Payment Method</TableHead>
             <TableHead>Mode</TableHead>
+            <TableHead>Auto-send</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -417,6 +464,9 @@ function StorePayoutTable(props: TableType) {
               <TableRow key={row.id}>
                 <TableCell className="font-medium">{FindChainNamesByChains(row.chainId)}</TableCell>
                 <TableCell className="uppercase text-muted-foreground">{row.payoutMode}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {row.autoSend && row.payoutMode === 'eoa' ? 'On' : 'Off'}
+                </TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="sm" onClick={() => onClickConfigure(row)}>
                     Configure
@@ -426,7 +476,7 @@ function StorePayoutTable(props: TableType) {
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+              <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
                 No rows
               </TableCell>
             </TableRow>

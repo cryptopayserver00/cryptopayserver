@@ -260,7 +260,8 @@ export default function TransactionDataGrid(props: GridType) {
             {rows.map((row) => {
               const direction = normalizeDirection(row.transactionType)
               const explorerUrl = GetBlockchainTxUrlByChainIds(
-                props.network === 'mainnet' || network === 'mainnet',
+                // Prefer the grid's own network prop; do not let global mainnet override a testnet grid.
+                (props.network || network) === 'mainnet',
                 row.chainId,
                 row.hash
               )

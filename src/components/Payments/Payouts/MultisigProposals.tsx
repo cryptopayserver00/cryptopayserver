@@ -32,7 +32,7 @@ type ProposalRow = {
   lastError: string | null
 }
 
-export default function MultisigProposals() {
+export default function MultisigProposals(props: { refreshToken?: number }) {
   const [rows, setRows] = useState<ProposalRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -81,7 +81,22 @@ export default function MultisigProposals() {
 
   useEffect(() => {
     if (storeId) void load()
-  }, [storeId, load])
+  }, [storeId, load, props.refreshToken])
+
+  useEffect(() => {
+    if (!props.refreshToken || loading) return
+    const openCount = rows.filter(
+      (row) =>
+        row.proposalStatus === PAYOUT_PROPOSAL_STATUS.PendingSignatures ||
+        row.proposalStatus === PAYOUT_PROPOSAL_STATUS.Ready ||
+        row.proposalStatus === PAYOUT_PROPOSAL_STATUS.Failed
+    ).length
+    if (openCount === 0) return
+    document.getElementById('tron-multisig-proposals')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }, [props.refreshToken, loading, rows])
 
   const onSign = async (row: ProposalRow) => {
     const signer = String(signerById[row.id] || '').trim()
@@ -185,7 +200,7 @@ export default function MultisigProposals() {
   }
 
   return (
-    <div className="space-y-3 rounded-md border p-4">
+    <div id="tron-multisig-proposals" className="space-y-3 rounded-md border p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold">Tron multisig proposals</h3>

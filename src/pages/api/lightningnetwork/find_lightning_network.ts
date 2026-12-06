@@ -40,7 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const network = Number(req.query.network)
-    if (!network) {
+    if (network !== 1 && network !== 2) {
       return res.status(200).json({ message: 'Invalid network', result: false, data: null })
     }
 
@@ -48,6 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       where: {
         user_id: userId,
         store_id: storeId,
+        network,
         status: 1,
       },
     })

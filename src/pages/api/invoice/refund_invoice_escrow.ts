@@ -56,6 +56,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid order_id', result: false, data: null })
     }
 
+    const allowPostRelease =
+      req.body.allow_post_release === true || req.body.allow_post_release === 1
+    const createPayoutExplicit =
+      req.body.create_payout === true ||
+      req.body.create_payout === 1 ||
+      req.body.create_payout === false ||
+      req.body.create_payout === 2
     const result = await refundInvoiceEscrow({
       storeId,
       orderId,
@@ -63,14 +70,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       cryptoAmount: req.body.crypto_amount,
       amount: req.body.amount,
       refundAddress: req.body.refund_address,
-      createPayout: req.body.create_payout === true || req.body.create_payout === 1,
+      // Post-release defaults to creating an EscrowRefund payout unless explicitly disabled.
+      createPayout: createPayoutExplicit
+        ? req.body.create_payout === true || req.body.create_payout === 1
+        : allowPostRelease
+          ? true
+          : false,
+      allowPostRelease,
+      cancelUnpaidSplitPayouts:
+        req.body.cancel_unpaid_split_payouts !== false &&
+        req.body.cancel_unpaid_split_payouts !== 2,
     })
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })
     }
 
-    if (!result.idempotent && result.invoice) {
+    if (!result.idempotent && result.invoice && result.phase !== 'post_release') {
       await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.RefundCompleted)
       if (result.full) {
         await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.EscrowRefunded)
@@ -85,6 +101,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           status: 1,
         },
       })
+    } else if (!result.idempotent && result.invoice && result.phase === 'post_release') {
+      await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.RefundCompleted)
     }
 
     return res.status(200).json({
@@ -99,6 +117,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         refundPayoutId: result.refund?.payout_id ?? result.invoice?.refund_payout_id,
         full: result.full,
         idempotent: result.idempotent,
+        phase: result.phase,
       },
     })
   } catch (e) {

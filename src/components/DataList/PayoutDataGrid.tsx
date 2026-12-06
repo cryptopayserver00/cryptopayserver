@@ -82,6 +82,8 @@ interface RowType {
 
 interface GridType {
   status: (typeof PAYOUT_STATUS)[keyof typeof PAYOUT_STATUS]
+  /** Called after a Tron multisig proposal is created so the page can refresh the proposals panel. */
+  onMultisigProposed?: () => void
 }
 
 const PAGE_SIZE = 10
@@ -233,9 +235,11 @@ export default function PayoutDataGrid(props: GridType) {
       if (response.result) {
         setSnackSeverity('success')
         setSnackMessage(
-          `Multisig proposal #${response.data?.id} created (${response.data?.proposalStatus})`
+          `Multisig proposal #${response.data?.id} created (${response.data?.proposalStatus}). Sign it in the panel above.`
         )
         setSnackOpen(true)
+        props.onMultisigProposed?.()
+        await init(network, storeId, props.status)
       } else {
         setSnackSeverity('error')
         setSnackMessage(response.message || 'Could not create multisig proposal')

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Loader2, Shield, Unlock, Undo2 } from 'lucide-react'
+import { FileSignature, Loader2, Shield, Unlock, Undo2, Wand2 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,14 +17,30 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NumericInput } from '@/components/ui/numeric-input'
-import { DEPOSIT_MODE, ESCROW_STATUS, ORDER_STATUS } from '@/packages/constants'
+import {
+  DEPOSIT_MODE,
+  ESCROW_STATUS,
+  ORDER_STATUS,
+  PAYOUT_PROPOSAL_STATUS,
+} from '@/packages/constants'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { OmitMiddleString } from '@/utils/strings'
 import type { OrderType } from '@/utils/types'
+import { promptAccountPassword, promptWalletPasswordIfNeeded } from '@/utils/wallet-password'
 import { useShallow } from 'zustand/react/shallow'
+
+type SweepProposalRow = {
+  id: number
+  step: string
+  proposalStatus: string
+  threshold: number
+  signatureCount: number
+  tx: string | null
+  lastError: string | null
+}
 
 type Props = {
   order: OrderType
@@ -105,6 +121,9 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
   const [refundAmount, setRefundAmount] = useState('')
   const [refundAddress, setRefundAddress] = useState('')
   const [createRefundPayout, setCreateRefundPayout] = useState(false)
+  const [postReleaseRefund, setPostReleaseRefund] = useState(false)
+  const [sweepProposals, setSweepProposals] = useState<SweepProposalRow[]>([])
+  const [signerByProposal, setSignerByProposal] = useState<Record<number, string>>({})
 
   const feeLabel = useMemo(() => {
     const bps = Number(order.platformFeeBps)
@@ -114,10 +133,35 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
     return `${bps} bps (${platform}% / ${beneficiary}%)`
   }, [order.platformFeeBps])
 
+  const depositMode = String(order.depositMode || DEPOSIT_MODE.Fixed).toLowerCase()
+  const networkId = Number(order.network) === 1 ? 1 : 2
+
+  const loadSweepProposals = useCallback(async () => {
+    if (depositMode !== DEPOSIT_MODE.Create2 || !order.orderId) return
+    try {
+      const response: any = await axios.get(Http.find_multisig_deposit_sweep_proposals, {
+        params: {
+          store_id: order.storeId || storeId,
+          order_id: order.orderId,
+          network: networkId,
+        },
+      })
+      if (response.result) {
+        setSweepProposals((response.data || []) as SweepProposalRow[])
+      }
+    } catch {
+      // non-blocking
+    }
+  }, [depositMode, networkId, order.orderId, order.storeId, storeId])
+
+  useEffect(() => {
+    if (showPanel) void loadSweepProposals()
+  }, [showPanel, loadSweepProposals])
+
   if (!showPanel) return null
 
   const canAct = status === ESCROW_STATUS.Held && isSettled
-  const depositMode = String(order.depositMode || DEPOSIT_MODE.Fixed).toLowerCase()
+  const canPostReleaseRefund = status === ESCROW_STATUS.Released && isSettled
 
   const openRelease = () => {
     setReleaseId(newOpId('rel'))
@@ -127,12 +171,192 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
     setReleaseOpen(true)
   }
 
-  const openRefund = () => {
-    setRefundId(newOpId('ref'))
+  const openRefund = (opts?: { postRelease?: boolean }) => {
+    setPostReleaseRefund(!!opts?.postRelease)
+    setRefundId(newOpId(opts?.postRelease ? 'prref' : 'ref'))
     setRefundAmount('')
     setRefundAddress(String(order.fromAddress || '').trim())
-    setCreateRefundPayout(false)
+    setCreateRefundPayout(!!opts?.postRelease)
     setRefundOpen(true)
+  }
+
+  const onProposeMultisigSweep = async () => {
+    try {
+      setSubmitting(true)
+      const response: any = await axios.post(Http.propose_multisig_deposit_sweep, {
+        store_id: order.storeId || storeId,
+        user_id: userId,
+        order_id: order.orderId,
+      })
+      if (response.result) {
+        setSnackSeverity('success')
+        setSnackMessage(
+          response.data?.completed
+            ? 'CREATE2 sweep already completed.'
+            : `Multisig ${response.data?.step || 'sweep'} proposal #${response.data?.proposalId} ready for signatures`
+        )
+        setSnackOpen(true)
+        await loadSweepProposals()
+        await onUpdated()
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(response.message || 'Propose failed.')
+        setSnackOpen(true)
+      }
+    } catch (e) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const onSignSweepProposal = async (row: SweepProposalRow) => {
+    const signer = String(signerByProposal[row.id] || '').trim()
+    if (!signer) {
+      setSnackSeverity('error')
+      setSnackMessage('Enter a signer address that exists in your wallets')
+      setSnackOpen(true)
+      return
+    }
+    try {
+      setSubmitting(true)
+      const accountPassword = await promptAccountPassword(
+        'Account password required to sign CREATE2 multisig sweep'
+      )
+      if (accountPassword === null) return
+
+      let response: any = await axios.post(Http.sign_multisig_deposit_sweep, {
+        store_id: order.storeId || storeId,
+        proposal_id: row.id,
+        signer_address: signer,
+        account_password: accountPassword,
+      })
+      if (!response.result && response.data?.needsWalletPassword && response.data?.walletId) {
+        const walletPassword = await promptWalletPasswordIfNeeded(Number(response.data.walletId))
+        if (walletPassword === null) return
+        response = await axios.post(Http.sign_multisig_deposit_sweep, {
+          store_id: order.storeId || storeId,
+          proposal_id: row.id,
+          signer_address: signer,
+          account_password: accountPassword,
+          wallet_password: walletPassword,
+        })
+      }
+      if (response.result) {
+        setSnackSeverity('success')
+        setSnackMessage(
+          `Signed proposal #${row.id} (${response.data?.signatureCount}/${response.data?.threshold})`
+        )
+        setSnackOpen(true)
+        await loadSweepProposals()
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(response.message || 'Sign failed')
+        setSnackOpen(true)
+      }
+    } catch (e) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const onBroadcastSweepProposal = async (row: SweepProposalRow) => {
+    try {
+      setSubmitting(true)
+      const response: any = await axios.post(Http.broadcast_multisig_deposit_sweep, {
+        store_id: order.storeId || storeId,
+        proposal_id: row.id,
+      })
+      if (response.result) {
+        setSnackSeverity('success')
+        setSnackMessage(
+          response.data?.nextStep
+            ? `Deploy broadcast (${response.data?.txHash}). Propose the sweep step next.`
+            : `Sweep broadcast ${response.data?.txHash || ''}`
+        )
+        setSnackOpen(true)
+        await loadSweepProposals()
+        await onUpdated()
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(response.message || 'Broadcast failed')
+        setSnackOpen(true)
+      }
+    } catch (e) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const onBroadcastSweep = async () => {
+    try {
+      setSubmitting(true)
+      const preview: any = await axios.get(Http.preview_create2_deploy, {
+        params: {
+          store_id: order.storeId || storeId,
+          user_id: userId,
+          network: networkId,
+        },
+      })
+      const walletId = Number(preview?.data?.walletId || 0)
+      if (!preview?.result || !walletId) {
+        setSnackSeverity('error')
+        setSnackMessage(preview?.message || 'Could not resolve store Tron treasury wallet')
+        setSnackOpen(true)
+        return
+      }
+
+      const accountPassword = await promptAccountPassword(
+        'Account password required to broadcast CREATE2 deployDeposit / sweepToken'
+      )
+      if (accountPassword === null) return
+
+      const walletPassword = await promptWalletPasswordIfNeeded(walletId)
+      if (walletPassword === null) return
+
+      const response: any = await axios.post(
+        Http.execute_deposit_sweep_job,
+        {
+          store_id: order.storeId || storeId,
+          user_id: userId,
+          order_id: order.orderId,
+          network: networkId,
+          account_password: accountPassword,
+          wallet_password: walletPassword,
+        },
+        { timeout: 180_000 }
+      )
+      if (response.result) {
+        setSnackSeverity('success')
+        setSnackMessage(
+          response.data?.skippedEmpty
+            ? 'Deposit deployed; token balance was empty.'
+            : `CREATE2 sweep completed${
+                response.data?.sweepTxId ? ` (${response.data.sweepTxId})` : ''
+              }`
+        )
+        setSnackOpen(true)
+        await onUpdated()
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(response.message || 'Sweep broadcast failed.')
+        setSnackOpen(true)
+      }
+    } catch (e) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const onRelease = async () => {
@@ -200,8 +424,9 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         user_id: userId,
         order_id: order.orderId,
         refund_id: refundId.trim(),
-        create_payout: createRefundPayout ? 1 : 2,
+        create_payout: postReleaseRefund || createRefundPayout ? 1 : 2,
       }
+      if (postReleaseRefund) body.allow_post_release = 1
       if (refundAmount.trim()) body.crypto_amount = refundAmount.trim()
       if (refundAddress.trim()) body.refund_address = refundAddress.trim()
 
@@ -211,9 +436,13 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         setSnackMessage(
           response.data?.idempotent
             ? 'Refund already recorded (idempotent).'
-            : response.data?.full
-              ? 'Escrow fully refunded.'
-              : 'Partial escrow refund recorded.'
+            : response.data?.phase === 'post_release'
+              ? response.data?.full
+                ? 'Post-release refund recorded (full). Unpaid split payouts cancelled when pending.'
+                : 'Post-release refund recorded — send the EscrowRefund payout from treasury.'
+              : response.data?.full
+                ? 'Escrow fully refunded.'
+                : 'Partial escrow refund recorded.'
         )
         setSnackOpen(true)
         setRefundOpen(false)
@@ -340,19 +569,145 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             )}
           </div>
 
-          {canAct ? (
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button onClick={openRelease} className="gap-1.5">
-                <Unlock className="h-4 w-4" />
-                Release escrow
-              </Button>
-              <Button variant="outline" onClick={openRefund} className="gap-1.5">
+          <div className="flex flex-wrap gap-2 pt-1">
+            {canAct ? (
+              <>
+                <Button onClick={openRelease} className="gap-1.5" disabled={submitting}>
+                  <Unlock className="h-4 w-4" />
+                  Release escrow
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => openRefund()}
+                  className="gap-1.5"
+                  disabled={submitting}
+                >
+                  <Undo2 className="h-4 w-4" />
+                  Refund
+                </Button>
+              </>
+            ) : null}
+            {canPostReleaseRefund ? (
+              <Button
+                variant="outline"
+                onClick={() => openRefund({ postRelease: true })}
+                className="gap-1.5"
+                disabled={submitting}
+              >
                 <Undo2 className="h-4 w-4" />
-                Refund
+                Post-release refund
               </Button>
-              <Button variant="ghost" asChild className="text-muted-foreground">
-                <Link href="/settings?tab=escrow">Escrow settings</Link>
-              </Button>
+            ) : null}
+            {depositMode === DEPOSIT_MODE.Create2 ? (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={onBroadcastSweep}
+                  className="gap-1.5"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Wand2 className="h-4 w-4" />
+                  )}
+                  Broadcast CREATE2 sweep
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={onProposeMultisigSweep}
+                  className="gap-1.5"
+                  disabled={submitting}
+                >
+                  <FileSignature className="h-4 w-4" />
+                  Propose multisig sweep
+                </Button>
+              </>
+            ) : null}
+            <Button variant="ghost" asChild className="text-muted-foreground">
+              <Link href="/settings?tab=escrow">Escrow settings</Link>
+            </Button>
+          </div>
+
+          {depositMode === DEPOSIT_MODE.Create2 &&
+          sweepProposals.some(
+            (row) =>
+              row.proposalStatus === PAYOUT_PROPOSAL_STATUS.PendingSignatures ||
+              row.proposalStatus === PAYOUT_PROPOSAL_STATUS.Ready ||
+              row.proposalStatus === PAYOUT_PROPOSAL_STATUS.Failed
+          ) ? (
+            <div className="rounded-md border p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">CREATE2 multisig proposals</p>
+                  <p className="text-xs text-muted-foreground">
+                    Sign with treasury Account Permission keys, then broadcast. Deploy first, then
+                    propose sweep.
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => void loadSweepProposals()}
+                >
+                  Refresh
+                </Button>
+              </div>
+              {sweepProposals
+                .filter(
+                  (row) =>
+                    row.proposalStatus === PAYOUT_PROPOSAL_STATUS.PendingSignatures ||
+                    row.proposalStatus === PAYOUT_PROPOSAL_STATUS.Ready ||
+                    row.proposalStatus === PAYOUT_PROPOSAL_STATUS.Failed
+                )
+                .map((row) => (
+                  <div
+                    key={row.id}
+                    className="flex flex-col gap-2 border-t pt-2 first:border-t-0 first:pt-0 sm:flex-row sm:items-end sm:justify-between"
+                  >
+                    <div className="text-xs space-y-1">
+                      <div>
+                        #{row.id} · {row.step} · {row.proposalStatus} ·{' '}
+                        {row.signatureCount}/{row.threshold}
+                      </div>
+                      {row.lastError ? (
+                        <div className="text-destructive break-all">{row.lastError}</div>
+                      ) : null}
+                      <Input
+                        placeholder="Signer address"
+                        className="font-mono text-xs h-8 max-w-sm"
+                        value={signerByProposal[row.id] || ''}
+                        onChange={(e) =>
+                          setSignerByProposal((prev) => ({
+                            ...prev,
+                            [row.id]: e.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={submitting}
+                        onClick={() => void onSignSweepProposal(row)}
+                      >
+                        Sign
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={
+                          submitting ||
+                          row.proposalStatus === PAYOUT_PROPOSAL_STATUS.PendingSignatures
+                        }
+                        onClick={() => void onBroadcastSweepProposal(row)}
+                      >
+                        Broadcast
+                      </Button>
+                    </div>
+                  </div>
+                ))}
             </div>
           ) : null}
         </CardContent>
@@ -422,7 +777,8 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                     Queue CREATE2 deposit sweep
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Operators still broadcast deployDeposit / sweepToken on-chain.
+                    Queues a sweep job. Use “Broadcast CREATE2 sweep” (or auto_sweep cron) to
+                    deployDeposit + sweepToken on-chain.
                   </p>
                 </div>
               </div>
@@ -448,9 +804,13 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Refund escrow</DialogTitle>
+            <DialogTitle>
+              {postReleaseRefund ? 'Post-release refund' : 'Refund escrow'}
+            </DialogTitle>
             <DialogDescription>
-              Refund from Held before release. Leave amount empty for the full remaining balance.
+              {postReleaseRefund
+                ? 'Creates an EscrowRefund payout from treasury to the buyer. Escrow stays Released; unpaid platform/beneficiary payouts are cancelled on a full clawback.'
+                : 'Refund from Held before release. Leave amount empty for the full remaining balance.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-1">
@@ -486,7 +846,8 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             <div className="flex items-start gap-2">
               <Checkbox
                 id="create-refund-payout"
-                checked={createRefundPayout}
+                checked={postReleaseRefund ? true : createRefundPayout}
+                disabled={postReleaseRefund}
                 onCheckedChange={(v) => setCreateRefundPayout(!!v)}
               />
               <div className="space-y-0.5">
@@ -494,7 +855,9 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   Create refund payout
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Off by default — turn on to queue an Awaiting Payment refund send.
+                  {postReleaseRefund
+                    ? 'Required for post-release — treasury must send EscrowRefund to the buyer.'
+                    : 'Off by default — turn on to queue an Awaiting Payment refund send.'}
                 </p>
               </div>
             </div>

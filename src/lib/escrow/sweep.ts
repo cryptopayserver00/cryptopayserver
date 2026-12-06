@@ -37,23 +37,49 @@ export async function queueDepositSweepJob(params: {
     return { ok: false, message: 'Invoice is missing deposit_salt', skipped: true }
   }
 
-  const existing = await prisma.deposit_sweep_jobs.findFirst({
+  const existingOpen = await prisma.deposit_sweep_jobs.findFirst({
     where: {
       store_id: params.storeId,
       order_id: invoice.order_id,
       status: 1,
-      job_status: { in: ['pending', 'deploy_required', 'sweeping'] },
+      job_status: { in: ['pending', 'deploy_required', 'sweeping', 'failed'] },
     },
+    orderBy: { id: 'desc' },
   })
-  if (existing) {
+  if (existingOpen) {
     return {
       ok: true,
       idempotent: true,
       job: {
-        id: existing.id,
-        job_status: existing.job_status,
-        deposit_address: existing.deposit_address,
-        deposit_salt: existing.deposit_salt,
+        id: existingOpen.id,
+        job_status: existingOpen.job_status,
+        deposit_address: existingOpen.deposit_address,
+        deposit_salt: existingOpen.deposit_salt,
+      },
+    }
+  }
+
+  // Already swept once — reuse the completed row so re-clicks are idempotent.
+  // A fresh job is only created when ops explicitly need another sweep (e.g. late top-up);
+  // execute_deposit_sweep_job will short-circuit completed jobs before broadcasting.
+  const existingCompleted = await prisma.deposit_sweep_jobs.findFirst({
+    where: {
+      store_id: params.storeId,
+      order_id: invoice.order_id,
+      status: 1,
+      job_status: 'completed',
+    },
+    orderBy: { id: 'desc' },
+  })
+  if (existingCompleted) {
+    return {
+      ok: true,
+      idempotent: true,
+      job: {
+        id: existingCompleted.id,
+        job_status: existingCompleted.job_status,
+        deposit_address: existingCompleted.deposit_address,
+        deposit_salt: existingCompleted.deposit_salt,
       },
     }
   }

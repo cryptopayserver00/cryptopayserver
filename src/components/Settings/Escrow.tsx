@@ -96,6 +96,7 @@ const Escrow = () => {
   const [requireAllowlist, setRequireAllowlist] = useState(false)
   const [beneficiaryAllowlist, setBeneficiaryAllowlist] = useState('')
   const [payoutsPaused, setPayoutsPaused] = useState(false)
+  const [autoSweep, setAutoSweep] = useState(false)
   const [factoryAddress, setFactoryAddress] = useState('')
   const [implementationAddress, setImplementationAddress] = useState('')
   const [treasuryAddress, setTreasuryAddress] = useState('')
@@ -141,7 +142,11 @@ const Escrow = () => {
     try {
       setLoading(true)
       const response: any = await axios.get(Http.find_escrow_setting, {
-        params: { store_id: storeId, user_id: userId },
+        params: {
+          store_id: storeId,
+          user_id: userId,
+          network: network === 'mainnet' ? 1 : 2,
+        },
       })
       if (!response.result || !response.data) return
       setEnabled(response.data.enabled === 1)
@@ -156,6 +161,7 @@ const Escrow = () => {
           : ''
       )
       setPayoutsPaused(response.data.payoutsPaused === 1)
+      setAutoSweep(response.data.autoSweep === 1)
       setFactoryAddress(String(response.data.create2FactoryAddress || ''))
       setImplementationAddress(String(response.data.create2ImplementationAddress || ''))
       setTreasuryAddress(String(response.data.create2TreasuryAddress || ''))
@@ -170,7 +176,7 @@ const Escrow = () => {
   useEffect(() => {
     if (storeId && userId) void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, userId])
+  }, [storeId, userId, network])
 
   const parseAllowlist = () =>
     beneficiaryAllowlist
@@ -189,6 +195,7 @@ const Escrow = () => {
       const response: any = await axios.put(Http.update_escrow_setting, {
         store_id: storeId,
         user_id: userId,
+        network: network === 'mainnet' ? 1 : 2,
         enabled: enabled ? 1 : 2,
         deposit_mode: depositMode,
         platform_fee_bps: feeBps,
@@ -197,6 +204,7 @@ const Escrow = () => {
         require_beneficiary_allowlist: requireAllowlist ? 1 : 2,
         beneficiary_allowlist: parseAllowlist(),
         payouts_paused: payoutsPaused ? 1 : 2,
+        auto_sweep: autoSweep ? 1 : 2,
         create2_factory_address: factoryAddress,
         create2_implementation_address: implementationAddress,
         create2_treasury_address: treasuryAddress,
@@ -517,7 +525,7 @@ const Escrow = () => {
           <CardTitle className="text-base">Safety</CardTitle>
           <CardDescription>Operational freeze without disabling invoice holds.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <SettingSwitchRow
             id="payouts-paused"
             label="Emergency pause escrow payouts"
@@ -525,6 +533,13 @@ const Escrow = () => {
             checked={payoutsPaused}
             onCheckedChange={setPayoutsPaused}
             tone="danger"
+          />
+          <SettingSwitchRow
+            id="auto-sweep"
+            label="Auto-sweep CREATE2 deposits"
+            description="Cron broadcasts deployDeposit + sweepToken when treasury equals the store Tron payment wallet. Leave off for multisig treasury — use Propose multisig sweep on the invoice instead."
+            checked={autoSweep}
+            onCheckedChange={setAutoSweep}
           />
         </CardContent>
       </Card>

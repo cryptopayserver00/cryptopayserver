@@ -12,6 +12,7 @@ import {
 import { normalizePayoutMode } from '@/lib/payout/executor'
 import { PAYOUT_MODE } from '@/packages/constants'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
+import { parseCpsNetworkId } from '@/lib/network'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -34,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
     const owned = await prisma.payout_settings.findFirst({
       where: { id, status: 1 },
-      select: { id: true, store_id: true },
+      select: { id: true, store_id: true, network: true, chain_id: true },
     })
     if (!owned) {
       return forbidden(res)
@@ -43,6 +44,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const access = await getStoreAccess(owned.store_id, session.userId)
     if (!access || !storeAccessHasPermission(access, STORE_PERMISSION.ModifyStores)) {
       return forbidden(res, 'Insufficient store permission')
+    }
+
+    const expectedNetwork = parseCpsNetworkId(req.body.network)
+    if (expectedNetwork && Number(owned.network) !== expectedNetwork) {
+      return res.status(200).json({
+        message: `Payout setting belongs to network=${owned.network}, but request sent network=${expectedNetwork}. Switch network in the UI and reopen the row.`,
+        result: false,
+        data: null,
+      })
     }
 
     let updateData: { [key: string]: any } = {}
@@ -66,6 +76,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
     if (req.body.threshold !== undefined && req.body.threshold !== null && req.body.threshold !== '') {
       updateData.threshold = Number(req.body.threshold)
+    }
+    if (
+      req.body.auto_send !== undefined &&
+      req.body.auto_send !== null &&
+      req.body.auto_send !== ''
+    ) {
+      updateData.auto_send = Number(req.body.auto_send) === 1 ? 1 : 2
     }
     if (req.body.payout_mode !== undefined && req.body.payout_mode !== null) {
       const mode = normalizePayoutMode(req.body.payout_mode)
@@ -126,6 +143,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (current && Number(current.chain_id) !== CHAINS.TRON) {
         return res.status(200).json({
           message: 'Multisig mode is currently supported for Tron only',
+          result: false,
+          data: null,
+        })
+      }
+      // Multisig cannot use hot-wallet auto-send.
+      if (updateData.auto_send === 1) {
+        return res.status(200).json({
+          message: 'Auto-send is only available in EOA mode',
+          result: false,
+          data: null,
+        })
+      }
+      updateData.auto_send = 2
+    }
+
+    if (updateData.auto_send === 1) {
+      const current = await prisma.payout_settings.findFirst({
+        where: { id: owned.id, status: 1 },
+        select: { payout_mode: true },
+      })
+      const mode = normalizePayoutMode(
+        updateData.payout_mode ?? current?.payout_mode ?? PAYOUT_MODE.Eoa
+      )
+      if (mode !== PAYOUT_MODE.Eoa) {
+        return res.status(200).json({
+          message: 'Auto-send is only available in EOA mode',
           result: false,
           data: null,
         })

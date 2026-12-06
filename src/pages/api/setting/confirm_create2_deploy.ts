@@ -10,9 +10,15 @@ import {
 import { prisma } from '@/lib/prisma'
 import { deployCreate2StackOnTron } from '@/lib/create2/deploy-tron'
 import { loadStoreTronDeployWallet } from '@/lib/create2/store-tron-wallet'
-import { getOrCreateEscrowSettings, serializeEscrowSettings } from '@/lib/escrow/settings'
+import {
+  buildCreate2ByNetworkUpdate,
+  getOrCreateEscrowSettings,
+  serializeEscrowSettings,
+  withCreate2ForNetwork,
+} from '@/lib/escrow/settings'
 import { DEPOSIT_MODE } from '@/packages/constants'
 import { isCreate2Configured } from '@/lib/create2/address'
+import type { CpsNetworkId } from '@/lib/network'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -90,16 +96,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const enableCreate2Mode = req.body.enable_create2_mode !== false && req.body.enable_create2_mode !== 2
     const forceRedeploy = req.body.force_redeploy === true || req.body.force_redeploy === 1
 
+    const networkId = network as CpsNetworkId
     const current = await getOrCreateEscrowSettings(access.storeId, access.userId)
-    if (isCreate2Configured(current) && !forceRedeploy) {
+    const scopedCurrent = withCreate2ForNetwork(current, networkId)
+    if (isCreate2Configured(scopedCurrent) && !forceRedeploy) {
       return res.status(200).json({
         message:
-          'CREATE2 factory is already configured for this store. Pass force_redeploy=true only if you intentionally want new contracts (old invoices keep the previous factory).',
+          'CREATE2 factory is already configured for this network. Pass force_redeploy=true only if you intentionally want new contracts (old invoices keep the previous factory).',
         result: false,
         data: {
           alreadyConfigured: true,
           currentSettings: {
-            ...serializeEscrowSettings(current),
+            ...serializeEscrowSettings(current, networkId),
             create2Configured: true,
           },
         },
@@ -122,15 +130,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
     }
 
+    const create2Update = buildCreate2ByNetworkUpdate({
+      current,
+      network: networkId,
+      factory: deployed.factoryAddress,
+      implementation: deployed.implementationAddress,
+      treasury: deployed.treasuryAddress,
+    })
     const updated = await prisma.escrow_settings.update({
       where: { id: current.id },
       data: {
-        create2_factory_address: deployed.factoryAddress,
-        create2_implementation_address: deployed.implementationAddress,
-        create2_treasury_address: deployed.treasuryAddress,
+        ...create2Update,
         ...(enableCreate2Mode ? { deposit_mode: DEPOSIT_MODE.Create2 } : {}),
       },
     })
+    const scoped = withCreate2ForNetwork(updated as typeof current, networkId)
 
     return res.status(200).json({
       message: '',
@@ -138,8 +152,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data: {
         deployment: deployed,
         settings: {
-          ...serializeEscrowSettings(updated),
-          create2Configured: isCreate2Configured(updated),
+          ...serializeEscrowSettings(updated as typeof current, networkId),
+          create2Configured: isCreate2Configured(scoped),
         },
       },
     })

@@ -497,6 +497,49 @@ export class TRON {
   }
 
   /**
+   * Build an unsigned smart-contract call for Account Permission multi-sign.
+   * Used by CREATE2 multisig sweep (`deployDeposit` / `sweepToken`).
+   */
+  static async buildUnsignedContractCall(
+    isMainnet: boolean,
+    request: {
+      from: string
+      contractAddress: string
+      functionSelector: string
+      parameter: Array<{ type: string; value: string | number }>
+      permissionId?: number
+      feeLimit?: number
+      callValue?: number
+    }
+  ): Promise<Types.Transaction> {
+    const tronWeb = await this.getTronClient(isMainnet)
+    const permissionId = Number(request.permissionId ?? 2)
+    const triggered = await tronWeb.transactionBuilder.triggerSmartContract(
+      request.contractAddress,
+      request.functionSelector,
+      {
+        feeLimit: request.feeLimit ?? 100_000_000,
+        callValue: request.callValue ?? 0,
+      },
+      request.parameter,
+      request.from
+    )
+    if (!triggered?.result?.result || !triggered.transaction) {
+      const msg =
+        triggered?.result?.message ||
+        (triggered as { message?: string })?.message ||
+        'can not build unsigned contract call'
+      throw new Error(String(msg))
+    }
+    const transaction = triggered.transaction as Types.Transaction
+    if (transaction?.raw_data?.contract?.[0]) {
+      ;(transaction.raw_data.contract[0] as { Permission_id?: number }).Permission_id =
+        permissionId
+    }
+    return transaction
+  }
+
+  /**
    * Build an unsigned TRX or TRC20 transfer for Account Permission multi-sign.
    * Does not require a private key; sets Permission_id when provided.
    */
@@ -579,7 +622,11 @@ export class TRON {
     const tronWeb = await this.getTronClient(isMainnet)
     const receipt = await tronWeb.trx.sendRawTransaction(transaction as Types.SignedTransaction)
     if (receipt && receipt.result) {
-      return String(receipt.transaction?.txID || receipt.txid || '')
+      const meta = receipt as {
+        transaction?: { txID?: string }
+        txid?: string
+      }
+      return String(meta.transaction?.txID || meta.txid || '')
     }
     throw new Error(
       String(receipt?.message || receipt?.code || 'can not broadcast tron transaction')

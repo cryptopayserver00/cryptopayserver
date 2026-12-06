@@ -163,6 +163,14 @@ export class Http {
   static refund_invoice_escrow = this.baseApiPath + '/invoice/refund_invoice_escrow'
   static find_escrow_reconciliation = this.baseApiPath + '/invoice/find_escrow_reconciliation'
   static create_deposit_sweep_job = this.baseApiPath + '/invoice/create_deposit_sweep_job'
+  static execute_deposit_sweep_job = this.baseApiPath + '/invoice/execute_deposit_sweep_job'
+  static propose_multisig_deposit_sweep =
+    this.baseApiPath + '/invoice/propose_multisig_deposit_sweep'
+  static sign_multisig_deposit_sweep = this.baseApiPath + '/invoice/sign_multisig_deposit_sweep'
+  static broadcast_multisig_deposit_sweep =
+    this.baseApiPath + '/invoice/broadcast_multisig_deposit_sweep'
+  static find_multisig_deposit_sweep_proposals =
+    this.baseApiPath + '/invoice/find_multisig_deposit_sweep_proposals'
   static find_invoice_by_store_id = this.baseApiPath + '/invoice/find_invoice_by_store_id'
   static update_invoice_order_status_by_order_id =
     this.baseApiPath + '/invoice/update_invoice_order_status_by_order_id'

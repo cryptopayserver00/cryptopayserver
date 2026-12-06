@@ -7,7 +7,8 @@ import {
   isCreate2Configured,
   predictCreate2DepositAddress,
 } from '@/lib/create2/address'
-import type { EscrowSettingsRow } from '@/lib/escrow/settings'
+import { withCreate2ForNetwork, type EscrowSettingsRow } from '@/lib/escrow/settings'
+import type { CpsNetworkId } from '@/lib/network'
 
 export type FixedDepositSource = {
   address: string
@@ -37,6 +38,8 @@ export async function resolveInvoiceDepositAddress(params: {
   fixedAddress: FixedDepositSource
 }): Promise<ResolvedDeposit> {
   const mode = String(params.escrowSettings.deposit_mode || DEPOSIT_MODE.Fixed).toLowerCase()
+  const network = (params.network === 1 ? 1 : 2) as CpsNetworkId
+  const create2 = withCreate2ForNetwork(params.escrowSettings, network)
   const fixed: ResolvedDeposit = {
     depositMode: DEPOSIT_MODE.Fixed,
     destinationAddress: params.fixedAddress.address,
@@ -50,11 +53,11 @@ export async function resolveInvoiceDepositAddress(params: {
     return fixed
   }
 
-  if (!isCreate2Configured(params.escrowSettings)) {
+  if (!isCreate2Configured(create2)) {
     return {
       ...fixed,
       fellBackToFixed: true,
-      fallbackReason: 'create2 addresses are not configured on escrow settings',
+      fallbackReason: `create2 addresses are not configured for network=${network}`,
     }
   }
 
@@ -70,8 +73,8 @@ export async function resolveInvoiceDepositAddress(params: {
   try {
     const salt = buildDepositSalt(params.storeId, params.orderId)
     const predicted = predictCreate2DepositAddress({
-      factoryAddress: params.escrowSettings.create2_factory_address,
-      implementationAddress: params.escrowSettings.create2_implementation_address,
+      factoryAddress: create2.create2_factory_address,
+      implementationAddress: create2.create2_implementation_address,
       salt,
       chainId: params.chainId,
     })
@@ -104,7 +107,7 @@ export async function resolveInvoiceDepositAddress(params: {
       depositMode: DEPOSIT_MODE.Create2,
       destinationAddress: predicted.displayAddress,
       depositSalt: predicted.salt,
-      depositFactory: String(params.escrowSettings.create2_factory_address).trim(),
+      depositFactory: String(create2.create2_factory_address).trim(),
       depositDeployed: 2,
       fellBackToFixed: false,
     }

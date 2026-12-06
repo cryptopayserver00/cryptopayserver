@@ -84,7 +84,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         depositSalt: queued.job.deposit_salt,
         depositFactory: invoice.deposit_factory,
         note:
-          'Job queued. Run DepositFactory.deployDeposit(salt) then DepositReceiver.sweepToken from the treasury/multisig executor.',
+          'Job queued. Broadcast via invoice Escrow panel (execute_deposit_sweep_job) or enable Auto-sweep when treasury is the store Tron hot wallet.',
         idempotent: queued.idempotent,
       },
     })

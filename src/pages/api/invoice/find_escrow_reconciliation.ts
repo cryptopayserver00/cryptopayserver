@@ -40,7 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       const access = await getStoreAccess(owned.storeId, owned.actorUserId)
       if (
         !access ||
-        (!storeAccessHasPermission(access, STORE_PERMISSION.ViewInvoices) &&
+        (!storeAccessHasPermission(access, STORE_PERMISSION.ModifyInvoices) &&
           !storeAccessHasPermission(access, STORE_PERMISSION.ManagePayouts))
       ) {
         return forbidden(res, 'Insufficient store permission')
