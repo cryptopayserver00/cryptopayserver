@@ -11,6 +11,7 @@ import {
   validatePasswordStrength,
   verifyPassword,
 } from '@/lib/auth'
+import { notifyAccountSecurity } from '@/lib/notifications/notify'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -69,6 +70,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     // Invalidate other sessions (pwdv changes) and re-issue cookie for this client.
     clearPending2faCookie(res)
     await setSessionCookie(res, userId, newCryptoPassword)
+    await notifyAccountSecurity(
+      userId,
+      `Account password changed: ${new Date().toLocaleString()}`,
+      '/account?tab=password'
+    )
 
     return res.status(200).json({ message: '', result: true, data: null })
   } catch (e) {

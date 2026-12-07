@@ -86,8 +86,13 @@ const ImportPrivateKey = () => {
       })
 
       if (response.result) {
-        showSnack('success', 'Private key imported')
-        router.push('/dashboard')
+        showSnack(
+          'success',
+          response.data?.walletId
+            ? `Private key imported (wallet #${response.data.walletId})`
+            : 'Private key imported'
+        )
+        router.push('/wallets/manage')
       } else {
         showSnack('error', response.message || 'Import failed')
       }

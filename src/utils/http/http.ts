@@ -70,6 +70,10 @@ export class Http {
   static create_webhook_setting = this.baseApiPath + '/setting/create_webhook_setting'
   static delete_webhook_setting_by_id = this.baseApiPath + '/setting/delete_webhook_setting_by_id'
   static test_webhook_setting = this.baseApiPath + '/setting/test_webhook_setting'
+  static find_webhook_deliveries = this.baseApiPath + '/setting/find_webhook_deliveries'
+  static find_webhook_delivery_by_id = this.baseApiPath + '/setting/find_webhook_delivery_by_id'
+  static retry_webhook_delivery = this.baseApiPath + '/setting/retry_webhook_delivery'
+  static find_operation_audit_logs = this.baseApiPath + '/setting/find_operation_audit_logs'
 
   // payout setting of store
   static find_payout_setting = this.baseApiPath + '/setting/find_payout_setting'
@@ -123,6 +127,10 @@ export class Http {
     this.baseApiPath + '/wallet/update_wallet_coin_enable_by_id'
   static find_wallet_manage_by_network = this.baseApiPath + '/wallet/find_wallet_manage_by_network'
   static revoke_wallet_by_id = this.baseApiPath + '/wallet/revoke_wallet_by_id'
+  static find_wallet_nfts = this.baseApiPath + '/wallet/find_wallet_nfts'
+  static find_wallet_defi_positions = this.baseApiPath + '/wallet/find_wallet_defi_positions'
+  static find_token_allowances = this.baseApiPath + '/wallet/find_token_allowances'
+  static revoke_token_allowance = this.baseApiPath + '/wallet/revoke_token_allowance'
 
   // lightning network
   static find_lightning_network = this.baseApiPath + '/lightningnetwork/find_lightning_network'
@@ -188,6 +196,27 @@ export class Http {
   static find_shopify_setting = this.baseApiPath + '/shopify/find_shopify_setting'
   static update_shopify_setting = this.baseApiPath + '/shopify/update_shopify_setting'
   static create_shopify_setting = this.baseApiPath + '/shopify/create_shopify_setting'
+  static test_shopify_connection = this.baseApiPath + '/shopify/test_shopify_connection'
+  static register_shopify_webhooks = this.baseApiPath + '/shopify/register_shopify_webhooks'
+  static find_shopify_order_links = this.baseApiPath + '/shopify/find_shopify_order_links'
+
+  // plugins: pay button / POS / crowdfund
+  static find_pay_buttons = this.baseApiPath + '/paybutton/find_pay_buttons'
+  static create_pay_button = this.baseApiPath + '/paybutton/create_pay_button'
+  static update_pay_button = this.baseApiPath + '/paybutton/update_pay_button'
+  static create_pay_button_invoice = this.baseApiPath + '/paybutton/create_pay_button_invoice'
+
+  static find_point_of_sales = this.baseApiPath + '/pointofsale/find_point_of_sales'
+  static create_point_of_sale = this.baseApiPath + '/pointofsale/create_point_of_sale'
+  static update_point_of_sale = this.baseApiPath + '/pointofsale/update_point_of_sale'
+  static create_point_of_sale_invoice =
+    this.baseApiPath + '/pointofsale/create_point_of_sale_invoice'
+
+  static find_crowdfunds = this.baseApiPath + '/crowdfund/find_crowdfunds'
+  static create_crowdfund = this.baseApiPath + '/crowdfund/create_crowdfund'
+  static update_crowdfund = this.baseApiPath + '/crowdfund/update_crowdfund'
+  static create_crowdfund_invoice = this.baseApiPath + '/crowdfund/create_crowdfund_invoice'
+  static find_crowdfund_public = this.baseApiPath + '/crowdfund/find_crowdfund_public'
 
   // payment request
   static create_payment_request = this.baseApiPath + '/paymentrequest/create_payment_request'

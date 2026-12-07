@@ -41,6 +41,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { IsValidEmail } from '@/utils/verify'
 import { useShallow } from 'zustand/react/shallow'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 export const Users = () => {
   const [email, setEmail] = useState<string>('')
@@ -142,6 +143,35 @@ export const Users = () => {
 
   return (
     <div className="space-y-6">
+      <GuideChecklist
+        guideId="settings-users"
+        storeId={storeId}
+        title="Team access guide"
+        description="Invitees must already have a CPS account with that email."
+        steps={[
+          {
+            id: 'roles',
+            title: 'Review Roles permissions',
+            description: 'Owner / Manager / Employee / Guest or a custom role.',
+            href: '/settings?tab=roles',
+            markable: true,
+          },
+          {
+            id: 'invite',
+            title: 'Invite by email with the least privilege needed',
+            description: 'They get a Team invite in-app notification when enabled.',
+            markable: true,
+          },
+          {
+            id: '2fa',
+            title: 'Ask signers to enable 2FA',
+            description: 'Anyone who can approve payouts or broadcast should harden login.',
+            href: '/account?tab=tfauthentication',
+            markable: true,
+          },
+        ]}
+      />
+
       <div className="space-y-2">
         <h3 className="text-xl font-semibold tracking-tight text-foreground">Store Users</h3>
         <p className="text-sm text-muted-foreground">

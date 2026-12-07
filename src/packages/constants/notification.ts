@@ -19,17 +19,34 @@ export const NOTIFICATION_SETTING_ID = {
   PAYOUT_UPDATES: 10,
   PAYOUT_APPROVAL: 11,
   WALLET_TRANSACTIONS: 12,
+  ESCROW_UPDATES: 13,
+  DEPOSIT_SWEEP: 14,
+  MULTISIG_SIGNATURES: 15,
 } as const
 
 export type NotificationSettingId =
   (typeof NOTIFICATION_SETTING_ID)[keyof typeof NOTIFICATION_SETTING_ID]
+
+/** IDs that existed before escrow/sweep/multisig toggles (used to migrate “enable all”). */
+export const LEGACY_NOTIFICATION_SETTING_IDS: readonly number[] = [
+  NOTIFICATION_SETTING_ID.ACCOUNT_SECURITY,
+  NOTIFICATION_SETTING_ID.TEAM_INVITES,
+  NOTIFICATION_SETTING_ID.INVOICE_CREATED,
+  NOTIFICATION_SETTING_ID.INVOICE_LATE_PAYMENT,
+  NOTIFICATION_SETTING_ID.INVOICE_EXPIRED,
+  NOTIFICATION_SETTING_ID.INVOICE_SETTLED,
+  NOTIFICATION_SETTING_ID.PAYOUT_UPDATES,
+  NOTIFICATION_SETTING_ID.PAYOUT_APPROVAL,
+  NOTIFICATION_SETTING_ID.WALLET_TRANSACTIONS,
+]
 
 /** Toggles on /account?tab=notifications — 1:1 with real event emitters. */
 export const NOTIFICATIONS: NOTIFICATION[] = [
   {
     id: NOTIFICATION_SETTING_ID.ACCOUNT_SECURITY,
     title: 'Account & security',
-    description: 'Alerts when someone signs in to your account.',
+    description:
+      'Sign-ins, password changes, 2FA changes, and API key create/revoke.',
   },
   {
     id: NOTIFICATION_SETTING_ID.TEAM_INVITES,
@@ -71,6 +88,21 @@ export const NOTIFICATIONS: NOTIFICATION[] = [
     title: 'Wallet transactions',
     description: 'When you send crypto from a store wallet.',
   },
+  {
+    id: NOTIFICATION_SETTING_ID.ESCROW_UPDATES,
+    title: 'Escrow',
+    description: 'When escrow is held, released, or refunded on an invoice.',
+  },
+  {
+    id: NOTIFICATION_SETTING_ID.DEPOSIT_SWEEP,
+    title: 'CREATE2 deposit sweeps',
+    description: 'When a CREATE2 deploy/sweep job completes or fails.',
+  },
+  {
+    id: NOTIFICATION_SETTING_ID.MULTISIG_SIGNATURES,
+    title: 'Multisig proposals',
+    description: 'When a Tron multisig payout or sweep proposal needs signatures or is broadcast.',
+  },
 ]
 
 /** Display labels stored on `notifications.label`. */
@@ -80,4 +112,7 @@ export const NOTIFICATION_TYPE = {
   Invoice: 'Invoice',
   Payouts: 'Payouts',
   Transaction: 'Transaction',
+  Escrow: 'Escrow',
+  Sweep: 'Sweep',
+  Multisig: 'Multisig',
 } as const

@@ -1,13 +1,18 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import {
+  AUDIT_ACTION,
+  AUDIT_CATEGORY,
+  EMAIL_RULE_TRIGGER,
   NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
   PAYOUT_SOURCE_TYPE,
   PAYOUT_STATUS,
   PULL_PAYMENT_STATUS,
 } from '@/packages/constants'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 import { createStoreNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { prisma } from '@/lib/prisma'
 import {
   forbidden,
@@ -354,6 +359,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     if (updateData.payout_status && updateData.payout_status !== owned.payout_status) {
+      await writeOperationLog({
+        storeId: payout.store_id,
+        actorUserId: session.userId,
+        actorEmail: await resolveActorEmail(session.userId),
+        action: AUDIT_ACTION.PAYOUT_STATUS_CHANGE,
+        category: AUDIT_CATEGORY.PAYOUT,
+        resourceType: 'payout',
+        resourceId: String(payout.payout_id),
+        summary: `Payout #${payout.payout_id}: ${owned.payout_status} → ${payout.payout_status}`,
+        metadata: {
+          from: owned.payout_status,
+          to: payout.payout_status,
+          crypto: payout.crypto,
+          amount: payout.amount,
+          tx: payout.tx || null,
+        },
+        req,
+      })
+
       const ownerId = Number(payout.user_id)
       if (ownerId) {
         await createStoreNotification({
@@ -364,6 +388,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           label: NOTIFICATION_TYPE.Payouts,
           message: `Payout #${payout.payout_id} is now ${payout.payout_status}.`,
           url: '/payments/payouts',
+        })
+      }
+
+      const payoutVars = {
+        PayoutId: payout.payout_id,
+        Status: payout.payout_status,
+        Amount: payout.amount,
+        Crypto: payout.crypto,
+        CryptoAmount: payout.crypto_amount,
+        Address: payout.address,
+        Tx: payout.tx || '',
+        StoreId: payout.store_id,
+      }
+      await deliverEmailRules({
+        storeId: payout.store_id,
+        trigger: EMAIL_RULE_TRIGGER.PAYOUT_UPDATED,
+        vars: payoutVars,
+      })
+      if (
+        payout.payout_status === PAYOUT_STATUS.AwaitingPayment &&
+        owned.payout_status === PAYOUT_STATUS.AwaitingApproval
+      ) {
+        await deliverEmailRules({
+          storeId: payout.store_id,
+          trigger: EMAIL_RULE_TRIGGER.PAYOUT_APPROVED,
+          vars: payoutVars,
         })
       }
     }

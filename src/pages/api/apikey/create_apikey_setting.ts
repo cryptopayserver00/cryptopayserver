@@ -10,7 +10,9 @@ import {
   requireAccountPassword,
   sealApiKey,
 } from '@/lib/auth'
-import { APIKEYPERMISSIONS } from '@/packages/constants'
+import { APIKEYPERMISSIONS, AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
+import { notifyAccountSecurity } from '@/lib/notifications/notify'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -69,6 +71,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         permissions: permissions,
         status: 1,
       },
+    })
+
+    await notifyAccountSecurity(
+      userId,
+      `API key created${label ? ` (${label})` : ''}: ${new Date().toLocaleString()}`,
+      '/account?tab=apikeys'
+    )
+
+    await writeOperationLog({
+      storeId,
+      actorUserId: userId,
+      actorEmail: await resolveActorEmail(userId),
+      action: AUDIT_ACTION.API_KEY_CREATE,
+      category: AUDIT_CATEGORY.ACCESS,
+      resourceType: 'api_key',
+      resourceId: apiKey.id,
+      summary: `API key created${label ? `: ${label}` : ''}`,
+      metadata: { label: label || null, permissions },
+      req,
     })
 
     // Plaintext is returned once — client must store it; list API only shows a hint.

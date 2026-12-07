@@ -38,6 +38,7 @@ import { promptAccountPassword, promptWalletPasswordIfNeeded } from '@/utils/wal
 import { useShallow } from 'zustand/react/shallow'
 import { cn } from '@/lib/utils'
 import { parseNumericInput, parseNumericInputOr, toNumericInputValue } from '@/utils/number'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 type DeployPlan = {
   networkLabel: string
@@ -339,6 +340,49 @@ const Escrow = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-24">
+      <GuideChecklist
+        guideId="settings-escrow"
+        storeId={storeId}
+        title="Escrow & CREATE2 guide"
+        description="Recommended Nile path before mainnet. Mark steps as you complete them."
+        steps={[
+          {
+            id: 'enable',
+            title: 'Enable escrow and set fee split',
+            description: 'Choose platform fee bps and platform address; optionally require beneficiary allowlist.',
+            done: enabled,
+            markable: true,
+          },
+          {
+            id: 'deposit-mode',
+            title: 'Pick fixed vs CREATE2 deposits',
+            description: 'CREATE2 gives per-invoice addresses; needs factory deploy on this network.',
+            markable: true,
+          },
+          {
+            id: 'create2-deploy',
+            title: 'Preview + deploy CREATE2 contracts (testnet first)',
+            description: 'Use Preview deploy, fund deployer with TRX/energy, then confirm. Force redeploy only when upgrading bytecode.',
+            done: create2Configured,
+            markable: true,
+          },
+          {
+            id: 'smoke',
+            title: 'Smoke-test one invoice',
+            description: 'Create a tiny invoice → pay → release or Broadcast CREATE2 sweep.',
+            href: '/payments/invoices',
+            markable: true,
+          },
+          {
+            id: 'multisig',
+            title: 'Optional: Tron multisig treasury',
+            description: 'If treasury uses Account Permission, configure Payout → Multisig and use Propose/Sign/Broadcast on the invoice.',
+            href: '/settings?tab=payoutprocessors',
+            markable: true,
+          },
+        ]}
+      />
+
       <div className="space-y-3">
         <div>
           <h2 className="text-xl font-semibold tracking-tight">Escrow</h2>

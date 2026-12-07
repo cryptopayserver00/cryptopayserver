@@ -10,11 +10,15 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { NOTIFICATIONS } from '@/packages/constants'
+import { invalidateNotificationSettingCache } from '@/lib/notifications/notify'
 
 const ALLOWED_NOTIFICATION_IDS = new Set(NOTIFICATIONS.map((n) => n.id))
 
 function sanitizeNotificationIds(raw: unknown): string | null {
-  const ids = String(raw || '')
+  const trimmed = String(raw ?? '').trim()
+  // Empty string disables every toggle.
+  if (trimmed === '') return ''
+  const ids = trimmed
     .split(',')
     .map((p) => Number(p.trim()))
     .filter((n) => Number.isFinite(n) && n > 0 && ALLOWED_NOTIFICATION_IDS.has(n))
@@ -73,6 +77,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         status: 1,
       },
     })
+    invalidateNotificationSettingCache(access.ownerUserId, owned.store_id)
 
     return res.status(200).json({ message: '', result: true, data: null })
   } catch (e) {

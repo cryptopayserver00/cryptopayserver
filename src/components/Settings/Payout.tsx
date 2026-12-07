@@ -27,6 +27,7 @@ import { Http } from '@/utils/http/http'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const Payout = () => {
   const [id, setId] = useState<number>(0)
@@ -52,6 +53,11 @@ const Payout = () => {
   const { network } = useUserPresistStore(
     useShallow((state) => ({
       network: state.network,
+    }))
+  )
+  const { storeId } = useStorePresistStore(
+    useShallow((state) => ({
+      storeId: state.storeId,
     }))
   )
 
@@ -122,6 +128,41 @@ const Payout = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <GuideChecklist
+        guideId="settings-payout"
+        storeId={storeId}
+        title="Payout & multisig guide"
+        description="EOA auto-send is simplest. Tron Multisig needs on-chain Account Permission first."
+        steps={[
+          {
+            id: 'configure-chain',
+            title: 'Open Configure for Tron (or your payout chain)',
+            description: 'Set interval, fee target, and approval requirements.',
+            markable: true,
+          },
+          {
+            id: 'eoa-or-multisig',
+            title: 'Choose EOA or Multisig mode',
+            description: 'Multisig is Tron-only here. Set permission id (often 2) and signature threshold.',
+            markable: true,
+            done: isConfigure && payoutMode === 'multisig',
+          },
+          {
+            id: 'account-permission',
+            title: 'Set Account Permission on the from-wallet',
+            description: 'CPS settings are a checklist only — the chain permission must already exist.',
+            markable: true,
+          },
+          {
+            id: 'flow',
+            title: 'Propose → Sign → Broadcast',
+            description: 'From Payouts or an invoice escrow panel after creating a multisig proposal.',
+            href: '/payments/payouts',
+            markable: true,
+          },
+        ]}
+      />
+
       {!isConfigure ? (
         <div className="space-y-8">
           <div className="space-y-2">

@@ -220,6 +220,65 @@ export class WEBHOOK {
     }
   }
 
+  /**
+   * Manually retry one delivery now (merchant UI).
+   * Allows retry even after MAX_ATTEMPTS — resets schedule on failure.
+   */
+  static async retryDeliveryById(
+    deliveryId: number,
+    storeId: number
+  ): Promise<{ ok: true } | { ok: false; message: string }> {
+    const row = await prisma.webhook_deliveries.findFirst({
+      where: {
+        id: deliveryId,
+        store_id: storeId,
+        status: 1,
+      },
+    })
+    if (!row) return { ok: false, message: 'Delivery not found' }
+    if (row.delivery_status === 'delivered') {
+      return { ok: false, message: 'Delivery already succeeded' }
+    }
+
+    const nextAttempt = row.attempts + 1
+    try {
+      let body: unknown = {}
+      try {
+        body = JSON.parse(row.payload)
+      } catch {
+        body = {}
+      }
+      await WEBHOOK.postSigned(row.payload_url, body, {
+        secret: row.secret || null,
+        event: row.event,
+      })
+      await prisma.webhook_deliveries.update({
+        where: { id: row.id },
+        data: {
+          delivery_status: 'delivered',
+          attempts: nextAttempt,
+          delivered_at: new Date(),
+          last_error: null,
+          next_retry_at: null,
+        },
+      })
+      return { ok: true }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      const giveUp = nextAttempt >= MAX_ATTEMPTS
+      await prisma.webhook_deliveries.update({
+        where: { id: row.id },
+        data: {
+          delivery_status: 'failed',
+          attempts: nextAttempt,
+          last_error: message.slice(0, 2000),
+          next_retry_at: giveUp ? null : new Date(Date.now() + webhookRetryDelayMs(nextAttempt)),
+        },
+      })
+      return { ok: false, message: message.slice(0, 500) }
+    }
+  }
+
   /** Process due failed/pending deliveries (cron). */
   static async retryDueDeliveries(limit = 50): Promise<{ processed: number; delivered: number }> {
     const now = new Date()

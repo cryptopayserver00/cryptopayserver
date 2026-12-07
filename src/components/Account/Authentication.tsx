@@ -8,12 +8,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { useSnackPresistStore, useUserPresistStore } from '@/lib/store'
+import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { GenerateAuthenticatorSecret, VerifyAuthenticator } from '@/utils/totp'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const Authentication = () => {
   const [page, setPage] = useState<number>(1)
@@ -37,6 +38,11 @@ const Authentication = () => {
       setSnackSeverity: state.setSnackSeverity,
       setSnackMessage: state.setSnackMessage,
       setSnackOpen: state.setSnackOpen,
+    }))
+  )
+  const { storeId } = useStorePresistStore(
+    useShallow((state) => ({
+      storeId: state.storeId,
     }))
   )
 
@@ -215,6 +221,34 @@ const Authentication = () => {
           <SectionHeader
             title="Two-factor authentication"
             description="Add a second proof on login with an authenticator app or a FIDO2 security device."
+          />
+
+          <GuideChecklist
+            guideId="account-2fa"
+            storeId={storeId || undefined}
+            compact
+            title="2FA setup guide"
+            description="Required for anyone who can approve payouts or broadcast transactions."
+            steps={[
+              {
+                id: 'app',
+                title: 'Install an authenticator app',
+                description: 'Authy, 1Password, Google Authenticator, etc.',
+                markable: true,
+              },
+              {
+                id: 'scan',
+                title: 'Scan the QR (or enter the secret) and confirm a 6-digit code',
+                done: isSetup,
+                markable: true,
+              },
+              {
+                id: 'backup',
+                title: 'Keep a recovery path',
+                description: 'Store account password + a backup of the TOTP secret offline.',
+                markable: true,
+              },
+            ]}
           />
 
           <div className="space-y-4">

@@ -1,12 +1,53 @@
-import nodemailer from 'nodemailer';
+import { sendSmtpMail } from '@/lib/email/smtp'
 
 export class EMAIL {
-  static async sendInvoiceEmail(email: string, body: any): Promise<boolean> {
+  /**
+   * Per-invoice notification_email helper (settlement / status ping).
+   * Uses the store SMTP profile; soft-fails when SMTP is missing.
+   */
+  static async sendInvoiceEmail(
+    email: string,
+    body: Record<string, unknown> | string,
+    opts?: { storeId?: number; subject?: string }
+  ): Promise<boolean> {
     try {
-      return true;
+      const to = String(email || '').trim()
+      const storeId = Number(opts?.storeId || 0)
+      if (!to || !storeId) return false
+
+      const orderId =
+        typeof body === 'object' && body
+          ? String((body as any).orderId ?? (body as any).order_id ?? '')
+          : ''
+      const status =
+        typeof body === 'object' && body
+          ? String((body as any).orderStatus ?? (body as any).order_status ?? 'updated')
+          : 'updated'
+
+      const subject =
+        opts?.subject ||
+        (orderId ? `Invoice #${orderId} ${status}` : 'CryptoPayServer invoice update')
+
+      const text =
+        typeof body === 'string'
+          ? body
+          : [
+              orderId ? `Invoice #${orderId}` : 'Invoice update',
+              `Status: ${status}`,
+              '',
+              JSON.stringify(body, null, 2),
+            ].join('\n')
+
+      const { sendStoreSmtpEmail } = await import('@/lib/email/deliver-rules')
+      return await sendStoreSmtpEmail({
+        storeId,
+        to,
+        subject,
+        text,
+      })
     } catch (e) {
-      console.error(e);
-      throw new Error('can not send the email');
+      console.error('[email] sendInvoiceEmail failed:', e)
+      return false
     }
   }
 
@@ -21,33 +62,20 @@ export class EMAIL {
     subject: string,
     text: string,
     html?: string,
+    opts?: { fromName?: string }
   ): Promise<boolean> {
-    const transporter = nodemailer.createTransport({
-      host: host,
-      port: port,
+    return sendSmtpMail({
+      host,
+      port,
       secure: isSecure,
-      auth: {
-        user: user,
-        pass: pwd,
-      },
-    });
-
-    const mailOptions = {
-      from: `"Sender Name" <${from}>`,
-      to: to,
-      subject: subject,
-      text: text,
-      html: html ? html : '',
-    };
-
-    try {
-      await transporter.verify();
-
-      await transporter.sendMail(mailOptions);
-      return true;
-    } catch (e) {
-      console.error('Error sending email:', e);
-      return false;
-    }
+      user,
+      pass: pwd,
+      from,
+      to,
+      subject,
+      text,
+      html,
+      fromName: opts?.fromName,
+    })
   }
 }

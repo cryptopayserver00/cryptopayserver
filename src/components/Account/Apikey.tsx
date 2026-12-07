@@ -33,6 +33,7 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const ApiKey = () => {
   const [page, setPage] = useState<number>(1)
@@ -143,6 +144,41 @@ const ApiKey = () => {
                 Generate key
               </Button>
             }
+          />
+
+          <GuideChecklist
+            guideId="account-apikeys"
+            storeId={storeId}
+            compact
+            title="API key guide"
+            description="Keys are shown once. Prefer least privilege and rotate if leaked."
+            steps={[
+              {
+                id: 'label',
+                title: 'Generate with a clear label and minimal permissions',
+                description: 'Account password is required. Copy the plaintext immediately.',
+                markable: true,
+              },
+              {
+                id: 'store',
+                title: 'Store the key in your secrets manager',
+                description: 'List view only shows a hint afterward.',
+                markable: true,
+              },
+              {
+                id: 'use',
+                title: 'Call APIs with X-API-Key',
+                description: 'Use for invoice create/release and other allowed scopes.',
+                href: 'https://docs.cryptopayserver.online/integrations/custom-integration',
+                markable: true,
+              },
+              {
+                id: 'revoke',
+                title: 'Revoke unused keys',
+                description: 'Revocation triggers an in-app security notification when enabled.',
+                markable: true,
+              },
+            ]}
           />
 
           {createdApiKey ? (

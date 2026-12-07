@@ -12,6 +12,7 @@ import {
   validatePasswordStrength,
   verifyPasswordResetToken,
 } from '@/lib/auth'
+import { notifyAccountSecurity } from '@/lib/notifications/notify'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -70,6 +71,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     // Drop any existing browser session; user must log in with the new password.
     clearSessionCookie(res)
     clearPending2faCookie(res)
+    await notifyAccountSecurity(
+      user.id,
+      `Account password reset via email link: ${new Date().toLocaleString()}`,
+      '/account?tab=password'
+    )
 
     return res.status(200).json({ message: '', result: true, data: null })
   } catch (e) {

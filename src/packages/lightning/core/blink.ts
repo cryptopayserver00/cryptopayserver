@@ -1,158 +1,211 @@
-import * as net from 'net';
-import axios from 'axios';
-import { LIGHTNINGNAME } from '@/packages/constants/blockchain';
-
-type ParsedConnectionString = {
-  baseUrl: string;
-  apiKey: string;
-  walletId: string;
-};
+import axios from 'axios'
+import { LIGHTNINGNAME } from '@/packages/constants/blockchain/lightning'
+import { SatoshisToBtc } from '@/utils/number'
 
 // https://dev.blink.sv/
 export class BLINK {
-  static lightningName = LIGHTNINGNAME.BLINK;
+  static lightningName = LIGHTNINGNAME.BLINK
 
   static axiosInstance = axios.create({
     timeout: 50000,
-    maxRedirects: 0, // prevent redirect-based SSRF after DNS allowlist checks
-  });
+    maxRedirects: 0,
+  })
 
-  static parseConnectionString(connectionString: string): ParsedConnectionString {
-    const values: Record<string, string> = {};
-    connectionString.split(';').forEach((line) => {
-      const [key, value] = line.split('=');
-      if (key && value) {
-        values[key] = value;
+  static parseServer(server: string): string {
+    if (!server) return ''
+    return server.slice(-1) === '/' ? server.slice(0, -1) : server
+  }
+
+  static async graphql(
+    server: string,
+    apiKey: string,
+    query: string,
+    variables: Record<string, unknown> = {}
+  ): Promise<any | null> {
+    try {
+      if (!server || !apiKey) return null
+      const baseUrl = this.parseServer(server)
+      const response = await this.axiosInstance.post(
+        baseUrl,
+        { query, variables },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-KEY': apiKey,
+          },
+        }
+      )
+      if (response.status !== 200 || !response.data) return null
+      if (Array.isArray(response.data.errors) && response.data.errors.length > 0) {
+        console.error('Blink GraphQL errors', response.data.errors)
+        return null
       }
-    });
-
-    const baseUrl = values['server'];
-    const apiKey = values['api-key'];
-    const walletId = values['wallet-id'];
-
-    return { baseUrl, apiKey, walletId };
-  }
-
-  static async doGraphQLQuery(query: string, variables: any): Promise<any> {
-    try {
-      const response = await this.axiosInstance.post('', { query, variables });
-      // const { errors } = Object.values(response.data)[0] || {};
-      return response;
+      return response.data.data
     } catch (e) {
-      console.error(e);
-      return null;
+      console.error(e)
+      return null
     }
   }
 
-  static async payInvoice(invoice: string, walletId: number): Promise<boolean> {
+  static async testConnection(
+    server: string,
+    apiKey?: string,
+    walletId?: string
+  ): Promise<[boolean, any?]> {
     try {
-      const query =
-        'mutation LnInvoicePaymentSend($input: LnInvoicePaymentInput!) { lnInvoicePaymentSend(input: $input) { status errors { message path code } } }';
-      const variables = {
-        input: {
-          paymentRequest: invoice,
-          walletId: walletId,
-        },
-      };
-      const response: any = await this.doGraphQLQuery(query, variables);
-      //   const { preimage } = Object.values(response.data)[0] || {};
-      //   return { id: null, preimage: preimage || null };
-      return true;
+      if (!apiKey || !walletId) return [false]
+      const wallet = await this.getWalletInfoById(server, apiKey, walletId)
+      if (!wallet) return [false]
+      return [true, { walletId: wallet.id, walletCurrency: wallet.walletCurrency }]
     } catch (e) {
-      console.error(e);
-      return false;
+      console.error(e)
+      return [false]
     }
   }
 
-  static async addInvoice(amountMSats: number, descriptionHash?: string): Promise<string> {
+  static async payInvoice(
+    server: string,
+    invoice: string,
+    apiKey?: string,
+    walletId?: string
+  ): Promise<boolean> {
     try {
-      const wallet = await this.getWalletInfo();
-      const { walletCurrency } = wallet;
-      const amount = Math.floor(amountMSats / 1000); // Convert to sats
-      //   const recipientWalletId = walletId;
-      const recipientWalletId = '';
+      if (!apiKey || !walletId || !invoice) return false
+      const data = await this.graphql(
+        server,
+        apiKey,
+        `mutation LnInvoicePaymentSend($input: LnInvoicePaymentInput!) {
+          lnInvoicePaymentSend(input: $input) {
+            status
+            errors { message path code }
+          }
+        }`,
+        { input: { paymentRequest: invoice, walletId } }
+      )
+      const status = data?.lnInvoicePaymentSend?.status
+      return status === 'SUCCESS' || status === 'ALREADY_PAID' || status === 'PENDING'
+    } catch (e) {
+      console.error(e)
+      return false
+    }
+  }
 
-      let query: string;
-      const variables = { input: { amount, descriptionHash, recipientWalletId } };
-
-      if (walletCurrency === 'USD') {
-        query =
-          'mutation lnUsdInvoiceBtcDenominatedCreateOnBehalfOfRecipient($input: LnUsdInvoiceBtcDenominatedCreateOnBehalfOfRecipientInput!) { lnUsdInvoiceBtcDenominatedCreateOnBehalfOfRecipient(input: $input) { errors { message } invoice { paymentRequest paymentHash paymentSecret satoshis } } }';
-      } else if (walletCurrency === 'BTC') {
-        query =
-          'mutation lnInvoiceCreateOnBehalfOfRecipient($input: LnInvoiceCreateOnBehalfOfRecipientInput!) { lnInvoiceCreateOnBehalfOfRecipient(input: $input) { errors { message } invoice { paymentRequest paymentHash paymentSecret satoshis } } }';
-      } else {
-        throw new Error(`Unsupported Blink wallet currency: "${walletCurrency}"`);
+  static async addInvoice(
+    server: string,
+    amountMsat: number,
+    description?: string,
+    _descriptionHash?: string,
+    apiKey?: string,
+    walletId?: string
+  ): Promise<{ paymentRequest: string; externalId?: string }> {
+    try {
+      if (!apiKey || !walletId || !amountMsat) {
+        return { paymentRequest: '' }
       }
-
-      const response: any = await this.doGraphQLQuery(query, variables);
-      //   const { paymentRequest } = Object.values(response.data)[0].invoice || {};
-      //   return { id: null, invoice: paymentRequest };
-      return response.data[0].invoice;
+      const amountSats = Math.max(1, Math.floor(amountMsat / 1000))
+      const data = await this.graphql(
+        server,
+        apiKey,
+        `mutation LnInvoiceCreate($input: LnInvoiceCreateInput!) {
+          lnInvoiceCreate(input: $input) {
+            errors { message }
+            invoice { paymentRequest paymentHash satoshis }
+          }
+        }`,
+        {
+          input: {
+            walletId,
+            amount: amountSats,
+            memo: description || undefined,
+          },
+        }
+      )
+      const payload = data?.lnInvoiceCreate
+      if (payload?.errors?.length) {
+        console.error('Blink lnInvoiceCreate errors', payload.errors)
+        return { paymentRequest: '' }
+      }
+      const paymentRequest = String(payload?.invoice?.paymentRequest || '')
+      const externalId = payload?.invoice?.paymentHash
+        ? String(payload.invoice.paymentHash)
+        : undefined
+      return { paymentRequest, externalId }
     } catch (e) {
-      console.error(e);
-      return '';
+      console.error(e)
+      return { paymentRequest: '' }
     }
   }
 
-  static async getInvoiceStatus(paymentHash: string): Promise<any> {
+  static async getInvoiceStatus(
+    server: string,
+    paymentHash: string,
+    apiKey?: string
+  ): Promise<boolean> {
     try {
-      const query =
-        'query lnInvoicePaymentStatusByHash($input: LnInvoicePaymentStatusByHashInput!) { lnInvoicePaymentStatusByHash(input: $input) { paymentHash paymentRequest status } }';
-      const variables = { input: { paymentHash } };
-      const response: any = await this.doGraphQLQuery(query, variables);
-      //   const { status, paymentHash: hash, paymentRequest } = Object.values(response.data)[0] || {};
-      const { status, paymentHash: hash, paymentRequest } = response.data[0];
-      const preimage = null; // Blink doesn't provide preimage
-      const settled = status === 'PAID';
-      //   return { preimage, settled };
-      return response;
+      if (!apiKey || !paymentHash) return false
+      const data = await this.graphql(
+        server,
+        apiKey,
+        `query LnInvoicePaymentStatusByHash($input: LnInvoicePaymentStatusByHashInput!) {
+          lnInvoicePaymentStatusByHash(input: $input) {
+            paymentHash
+            status
+          }
+        }`,
+        { input: { paymentHash } }
+      )
+      const status = data?.lnInvoicePaymentStatusByHash?.status
+      return status === 'PAID'
     } catch (e) {
-      console.error(e);
-      return null;
+      console.error(e)
+      return false
     }
   }
 
-  static async getBalance(): Promise<number> {
+  static async getBalance(
+    server: string,
+    apiKey?: string,
+    walletId?: string
+  ): Promise<number> {
     try {
-      const response = await this.getWalletInfo();
-      return parseInt(response.balance) * 1000; // Convert to msat
+      if (!apiKey || !walletId) return 0
+      const wallet = await this.getWalletInfoById(server, apiKey, walletId)
+      if (!wallet) return 0
+      // Blink wallet balance is in satoshis for BTC wallets.
+      return SatoshisToBtc(wallet.balance)
     } catch (e) {
-      console.error(e);
-      return 0;
+      console.error(e)
+      return 0
     }
   }
 
-  static async getWalletInfo(): Promise<any> {
+  static async getWalletInfoById(
+    server: string,
+    apiKey: string,
+    walletId: string
+  ): Promise<{ id: string; walletCurrency: string; balance: number } | null> {
     try {
-      const walletId = '';
-      const response: any = this.getWalletInfoById(walletId);
-      return response;
+      const data = await this.graphql(
+        server,
+        apiKey,
+        `query Me {
+          me {
+            defaultAccount {
+              wallets { id walletCurrency balance }
+            }
+          }
+        }`
+      )
+      const wallets = (data?.me?.defaultAccount?.wallets || []) as Array<{
+        id: string
+        walletCurrency: string
+        balance: number
+      }>
+      const wallet = wallets.find((w) => w.id === walletId)
+      return wallet || null
     } catch (e) {
-      console.error(e);
-      return null;
+      console.error(e)
+      return null
     }
-  }
-
-  static async getWalletInfoById(walletId: string): Promise<any> {
-    try {
-      const query = 'query me { me { defaultAccount { wallets { id walletCurrency balance }}}}';
-      const variables = {};
-      const response: any = await this.doGraphQLQuery(query, variables);
-      const wallets = (response.data.me?.defaultAccount?.wallets || []) as Array<{
-        id: string;
-        walletCurrency: 'BTC' | 'USD';
-        balance: string;
-      }>;
-      const wallet = wallets.find((_wallet) => _wallet.id === walletId);
-      return wallet;
-    } catch (e) {
-      console.error(e);
-      return null;
-    }
-  }
-
-  static async openChannel(remoteId: string, localAmt: number, pushAmt: number, makePrivate: boolean): Promise<any> {
-    throw new Error('Not supported by this LN service.');
   }
 }

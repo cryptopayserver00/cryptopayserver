@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import { PAYMENT_REQUEST_STATUS } from '@/packages/constants'
+import { EMAIL_RULE_TRIGGER, PAYMENT_REQUEST_STATUS } from '@/packages/constants'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { prisma } from '@/lib/prisma'
 import { BigIsPositive } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
@@ -47,8 +48,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       select: {
         id: true,
         store_id: true,
+        payment_request_id: true,
         payment_request_status: true,
         amount: true,
+        currency: true,
+        title: true,
+        email: true,
       },
     })
     if (!existing) {
@@ -177,6 +182,44 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     if (result.count === 0) {
       return forbidden(res, 'Invalid update')
+    }
+
+    const nextStatus = String(
+      updateData.payment_request_status || existing.payment_request_status
+    )
+    const emailVars = {
+      PaymentRequestId: existing.payment_request_id,
+      Title: updateData.title ?? existing.title,
+      Amount: updateData.amount ?? existing.amount,
+      Currency: updateData.currency ?? existing.currency,
+      Status: nextStatus,
+      StoreId: existing.store_id,
+    }
+    const buyerEmail = String(updateData.email ?? existing.email ?? '')
+    await deliverEmailRules({
+      storeId: existing.store_id,
+      trigger: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_UPDATED,
+      vars: emailVars,
+      buyerEmail,
+    })
+    if (
+      updateData.payment_request_status &&
+      updateData.payment_request_status !== existing.payment_request_status
+    ) {
+      await deliverEmailRules({
+        storeId: existing.store_id,
+        trigger: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_STATUS_CHANGED,
+        vars: emailVars,
+        buyerEmail,
+      })
+      if (updateData.payment_request_status === PAYMENT_REQUEST_STATUS.Archived) {
+        await deliverEmailRules({
+          storeId: existing.store_id,
+          trigger: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_ARCHIVED,
+          vars: emailVars,
+          buyerEmail,
+        })
+      }
     }
 
     return res.status(200).json({ message: '', result: true, data: null })

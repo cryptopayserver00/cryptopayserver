@@ -9,7 +9,9 @@ import {
 } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { signTronMultisigProposal } from '@/lib/payout/multisig-tron'
-import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
+import { EMAIL_RULE_TRIGGER } from '@/packages/constants'
+import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
 import { TronWeb } from 'tronweb'
 
@@ -69,7 +71,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         address: signerAddress,
         status: 1,
       },
-      select: { id: true, wallet_id: true, private_key: true, address: true },
+      select: {
+        id: true,
+        wallet_id: true,
+        private_key: true,
+        address: true,
+        note: true,
+        chain_id: true,
+        network: true,
+      },
     })
     if (!address) {
       return res.status(200).json({
@@ -81,7 +91,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const wallet = await prisma.wallets.findFirst({
       where: { id: address.wallet_id, user_id: access.userId, status: 1 },
-      select: { id: true, password: true },
+      select: { id: true, password: true, mnemonic: true },
     })
     if (!wallet) {
       return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
@@ -97,11 +107,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return
     }
 
-    const unlocked = decryptAndUpgrade(address.private_key)
-    if (unlocked.upgraded) {
-      await prisma.addresses.update({
-        where: { id: address.id },
-        data: { private_key: unlocked.upgraded },
+    let signing
+    try {
+      signing = await resolveSigningKey({ address, wallet })
+    } catch (e) {
+      console.error(e)
+      return res.status(200).json({
+        message: e instanceof Error ? e.message : 'Failed to resolve signing key',
+        result: false,
+        data: null,
       })
     }
 
@@ -109,11 +123,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       storeId: access.storeId,
       proposalId,
       signerAddress: address.address,
-      privateKey: unlocked.plaintext,
+      privateKey: signing.privateKey,
     })
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })
+    }
+
+    if (!result.idempotent) {
+      await deliverEmailRules({
+        storeId: access.storeId,
+        trigger: EMAIL_RULE_TRIGGER.PENDING_TX_SIGNATURE,
+        vars: {
+          ProposalId: result.proposal.id,
+          PayoutId: result.proposal.payout_id,
+          Status: result.proposal.proposal_status,
+          SignatureCount: result.signatures.length,
+          Threshold: result.proposal.threshold,
+          SignerAddress: signerAddress,
+        },
+      })
     }
 
     return res.status(200).json({

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import {
+  EMAIL_RULE_TRIGGER,
   INVOICE_SOURCE_TYPE,
   NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
@@ -10,6 +11,10 @@ import {
   PULL_PAYMENT_STATUS,
 } from '@/packages/constants'
 import { createStoreNotification } from '@/lib/notifications/notify'
+import {
+  deliverEmailRules,
+  invoiceEmailVars,
+} from '@/lib/email/deliver-rules'
 import { BLOCKSCAN } from '@/packages/web3/block_scan'
 import { WEB3 } from '@/packages/web3'
 import {
@@ -18,11 +23,13 @@ import {
 } from '@/lib/invoice/webhook-payload'
 import { applyEscrowHoldAfterSettlement } from '@/lib/escrow/hold'
 import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
+import { settleShopifyOrderForInvoice } from '@/lib/shopify/settle'
+import { settleCrowdfundForInvoice } from '@/lib/plugins/settle-crowdfund'
 import { ESCROW_STATUS } from '@/packages/constants'
 import { EMAIL } from '@/utils/email'
 import { CHAINS, COINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
-import { LIGHTNING } from '@/packages/lightning'
+import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
 import {
@@ -133,15 +140,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (hasLightning) {
         const lightningInvoice = String(item.lightning_invoice || '')
         const find_lightning_networks = (lnByStore.get(item.store_id) || []).filter(
-          (n) => Number(n.user_id) === Number(item.user_id)
+          (n) =>
+            Number(n.user_id) === Number(item.user_id) &&
+            Number(n.network) === Number(item.network) &&
+            Number(n.enabled) === 1
         )
 
         if (find_lightning_networks && find_lightning_networks.length > 0) {
           for (const lightItem of find_lightning_networks) {
-            const serverUrl = /^https?:\/\//i.test(lightItem.server)
-              ? lightItem.server
-              : `https://${lightItem.server}`
-            const safeServer = await assertSafeHttpUrl(serverUrl, { allowHttp: true })
+            const safeServer = await assertSafeHttpUrl(
+              lightningProbeUrl(lightItem.kind, lightItem.server),
+              { allowHttp: true }
+            )
             if (!safeServer.ok) {
               continue
             }
@@ -154,8 +164,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               })
             }
 
+            const externalId = item.lightning_url ? String(item.lightning_url) : undefined
+
             switch (lightItem.kind) {
               case LIGHTNINGNAME.BLINK:
+                lightningInvoiceStatus = await LIGHTNING.getInvoiceStatus(
+                  LIGHTNINGNAME.BLINK,
+                  lightItem.server,
+                  lightningInvoice,
+                  lnCreds.accessToken
+                )
                 break
               case LIGHTNINGNAME.CLIGHTNING:
                 lightningInvoiceStatus = await LIGHTNING.getInvoiceStatus(
@@ -167,10 +185,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   '',
                   lnCreds.rune
                 )
-                if (lightningInvoiceStatus) {
-                  break
-                }
+                break
               case LIGHTNINGNAME.LNBITS:
+                lightningInvoiceStatus = await LIGHTNING.getInvoiceStatus(
+                  LIGHTNINGNAME.LNBITS,
+                  lightItem.server,
+                  lightningInvoice,
+                  lnCreds.accessToken
+                )
                 break
               case LIGHTNINGNAME.LND:
                 lightningInvoiceStatus = await LIGHTNING.getInvoiceStatus(
@@ -181,9 +203,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   lnCreds.macaroon,
                   lnCreds.certthumbprint
                 )
-                if (lightningInvoiceStatus) {
-                  break
-                }
+                break
               case LIGHTNINGNAME.LNDHUB: {
                 let access_token = lnCreds.accessToken
 
@@ -222,12 +242,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   lightningInvoice,
                   access_token
                 )
-                if (lightningInvoiceStatus) {
-                  break
-                }
                 break
               }
               case LIGHTNINGNAME.OPENNODE:
+                lightningInvoiceStatus = await LIGHTNING.getInvoiceStatus(
+                  LIGHTNINGNAME.OPENNODE,
+                  lightItem.server,
+                  lightningInvoice,
+                  lnCreds.accessToken,
+                  '',
+                  '',
+                  '',
+                  externalId
+                )
                 break
               default:
                 break
@@ -399,6 +426,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           case INVOICE_SOURCE_TYPE.Invoice:
             const notifyBody = buildInvoiceWebhookData(invoice)
             await deliverInvoiceEventWebhooks(invoice, INVOICE_WEBHOOK_EVENT.Settled)
+            await settleShopifyOrderForInvoice(invoice)
+            await settleCrowdfundForInvoice(invoice)
 
             const heldInvoice = await applyEscrowHoldAfterSettlement(invoice.id)
             if (heldInvoice?.escrow_status === ESCROW_STATUS.Held) {
@@ -409,11 +438,52 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                 message: `Escrow held (${heldInvoice.deposit_mode || 'fixed'}; fee ${heldInvoice.platform_fee_bps ?? 0} bps)`,
                 status: 1,
               })
+              const holdOwnerId = Number(item.user_id)
+              if (holdOwnerId) {
+                await createStoreNotification({
+                  userId: holdOwnerId,
+                  storeId: item.store_id,
+                  network: item.network,
+                  settingId: NOTIFICATION_SETTING_ID.ESCROW_UPDATES,
+                  label: NOTIFICATION_TYPE.Escrow,
+                  message: `Escrow held on invoice #${item.order_id}.`,
+                  url: `/payments/invoices/${item.order_id}`,
+                })
+              }
+              await deliverEmailRules({
+                storeId: item.store_id,
+                trigger: EMAIL_RULE_TRIGGER.ESCROW_HELD,
+                vars: invoiceEmailVars(heldInvoice),
+                buyerEmail: heldInvoice.buyer_email || heldInvoice.notification_email,
+              })
             }
 
+            const settledVars = invoiceEmailVars(invoice)
+            const settledBuyer = invoice.buyer_email || invoice.notification_email
+            await deliverEmailRules({
+              storeId: item.store_id,
+              trigger: EMAIL_RULE_TRIGGER.INVOICE_SETTLED,
+              vars: settledVars,
+              buyerEmail: settledBuyer,
+            })
+            await deliverEmailRules({
+              storeId: item.store_id,
+              trigger: EMAIL_RULE_TRIGGER.INVOICE_PAYMENT_SETTLED,
+              vars: settledVars,
+              buyerEmail: settledBuyer,
+            })
+            await deliverEmailRules({
+              storeId: item.store_id,
+              trigger: EMAIL_RULE_TRIGGER.INVOICE_RECEIVED_PAYMENT,
+              vars: settledVars,
+              buyerEmail: settledBuyer,
+            })
+
             if (invoice.notification_email && invoice.notification_email !== '') {
-              // notify to email
-              await EMAIL.sendInvoiceEmail(invoice.notification_email, notifyBody)
+              await EMAIL.sendInvoiceEmail(invoice.notification_email, notifyBody, {
+                storeId: item.store_id,
+                subject: `Invoice #${item.order_id} settled`,
+              })
             }
             break
           case INVOICE_SOURCE_TYPE.PaymentRequest:

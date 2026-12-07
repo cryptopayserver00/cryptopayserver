@@ -14,6 +14,8 @@ import {
   withCreate2ForNetwork,
 } from '@/lib/escrow/settings'
 import { loadStoreTronDeployWallet } from '@/lib/create2/store-tron-wallet'
+import { createStoreOwnerNotification } from '@/lib/notifications/notify'
+import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE } from '@/packages/constants'
 
 export type SweepJobRow = {
   id: number
@@ -243,19 +245,33 @@ export async function executeDepositSweepJob(params: {
       last_error: sweep.skippedEmpty ? 'deployed; token balance was empty (nothing to sweep)' : null,
     })
 
+    const completedMessage = sweep.skippedEmpty
+      ? `CREATE2 sweep job #${claimed.id} completed (empty balance)${
+          deploy.txId ? ` deploy=${deploy.txId}` : ''
+        }`
+      : `CREATE2 sweep job #${claimed.id} completed` +
+        (deploy.txId ? ` deploy=${deploy.txId}` : '') +
+        (sweep.txId ? ` sweep=${sweep.txId}` : '')
+
     await prisma.invoice_events.create({
       data: {
         invoice_id: claimed.invoice_id,
         order_id: claimed.order_id,
-        message: sweep.skippedEmpty
-          ? `CREATE2 sweep job #${claimed.id} completed (empty balance)${
-              deploy.txId ? ` deploy=${deploy.txId}` : ''
-            }`
-          : `CREATE2 sweep job #${claimed.id} completed` +
-            (deploy.txId ? ` deploy=${deploy.txId}` : '') +
-            (sweep.txId ? ` sweep=${sweep.txId}` : ''),
+        message: completedMessage,
         status: 1,
       },
+    })
+
+    await createStoreOwnerNotification({
+      storeId: claimed.store_id,
+      userId: params.userId,
+      network: claimed.network,
+      settingId: NOTIFICATION_SETTING_ID.DEPOSIT_SWEEP,
+      label: NOTIFICATION_TYPE.Sweep,
+      message: sweep.skippedEmpty
+        ? `CREATE2 sweep #${claimed.id} for invoice #${claimed.order_id} finished with empty balance.`
+        : `CREATE2 sweep #${claimed.id} for invoice #${claimed.order_id} completed.`,
+      url: `/payments/invoices/${claimed.order_id}`,
     })
 
     return {
@@ -282,6 +298,17 @@ export async function executeDepositSweepJob(params: {
         status: 1,
       },
     })
+    if (!retryable) {
+      await createStoreOwnerNotification({
+        storeId: claimed.store_id,
+        userId: params.userId,
+        network: claimed.network,
+        settingId: NOTIFICATION_SETTING_ID.DEPOSIT_SWEEP,
+        label: NOTIFICATION_TYPE.Sweep,
+        message: `CREATE2 sweep #${claimed.id} for invoice #${claimed.order_id} failed: ${message}`,
+        url: `/payments/invoices/${claimed.order_id}`,
+      })
+    }
     return { ok: false, message, retryable, jobId: claimed.id }
   }
 }

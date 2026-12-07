@@ -9,6 +9,13 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { broadcastMultisigDepositSweepProposal } from '@/lib/escrow/multisig-sweep-tron'
+import { createStoreOwnerNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
+import {
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+} from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -57,6 +64,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })
+    }
+
+    if (!result.idempotent) {
+      await createStoreOwnerNotification({
+        storeId,
+        userId: auth.userId,
+        network: Number(result.proposal.network) === 1 ? 1 : 2,
+        settingId: NOTIFICATION_SETTING_ID.MULTISIG_SIGNATURES,
+        label: NOTIFICATION_TYPE.Multisig,
+        message: `Multisig CREATE2 proposal #${result.proposal.id} broadcast${
+          result.txHash ? `: ${result.txHash}` : ''
+        }${result.nextStep ? ` (next: ${result.nextStep})` : ''}.`,
+        url: '/payments/invoices',
+      })
+      await createStoreOwnerNotification({
+        storeId,
+        userId: auth.userId,
+        network: Number(result.proposal.network) === 1 ? 1 : 2,
+        settingId: NOTIFICATION_SETTING_ID.DEPOSIT_SWEEP,
+        label: NOTIFICATION_TYPE.Sweep,
+        message: `CREATE2 multisig step broadcast for proposal #${result.proposal.id}${
+          result.txHash ? ` tx=${result.txHash}` : ''
+        }.`,
+        url: '/payments/invoices',
+      })
+      await deliverEmailRules({
+        storeId,
+        trigger: EMAIL_RULE_TRIGGER.PENDING_TX_BROADCAST,
+        vars: {
+          ProposalId: result.proposal.id,
+          Status: result.proposal.proposal_status,
+          TxHash: result.txHash || '',
+          NextStep: result.nextStep || '',
+        },
+      })
     }
 
     return res.status(200).json({

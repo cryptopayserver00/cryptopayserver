@@ -7,6 +7,9 @@ import Shopify from '@/components/Plugins/Shopify'
 import Pointofsale from '@/components/Plugins/Pointofsale'
 import Paybutton from '@/components/Plugins/Paybutton'
 import Crowdfund from '@/components/Plugins/Crowdfund'
+import PublicPayButton from '@/components/Plugins/PublicPayButton'
+import PublicPointOfSale from '@/components/Plugins/PublicPointOfSale'
+import PublicCrowdfund from '@/components/Plugins/PublicCrowdfund'
 import Account from '@/components/Account'
 import Notifications from '@/components/Notifications'
 import Login from '@/components/Login'
@@ -704,6 +707,36 @@ export const routes: RouteType[] = [
     name: 'InvoicesDetails',
     title: 'Invoice',
     component: <InvoicesDetails />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/pay/[id]',
+    name: 'PublicPayButton',
+    title: 'Pay',
+    component: <PublicPayButton />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/pos/[id]',
+    name: 'PublicPointOfSale',
+    title: 'Point of Sale',
+    component: <PublicPointOfSale />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/crowdfund/[id]',
+    name: 'PublicCrowdfund',
+    title: 'Crowdfund',
+    component: <PublicCrowdfund />,
     enableSidebar: false,
     enableHomeHeader: true,
     enableHomeFooter: true,

@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import AccessToken from './AccessToken'
+import AuditLog from './AuditLog'
 import Checkout from './Checkout'
 import Emails from './Email'
 import Forms from './Forms'
@@ -36,6 +37,7 @@ const TAB_PANELS: Record<number, React.ReactNode> = {
   8: <Emails />,
   9: <Forms />,
   10: <Escrow />,
+  11: <AuditLog />,
 }
 
 const Settings = () => {

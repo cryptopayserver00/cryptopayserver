@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import { PAYMENT_REQUEST_STATUS } from '@/packages/constants'
+import { EMAIL_RULE_TRIGGER, PAYMENT_REQUEST_STATUS } from '@/packages/constants'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { BigIsPositive, GenerateOrderIDByTime } from '@/utils/number'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireStorePermission, STORE_PERMISSION } from '@/lib/auth'
@@ -66,6 +67,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         expiration_at: new Date(expirationDate),
         status: 1,
       },
+    })
+
+    await deliverEmailRules({
+      storeId,
+      trigger: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_CREATED,
+      vars: {
+        PaymentRequestId: paymentRequestId,
+        Title: title,
+        Amount: amount,
+        Currency: currency,
+        Status: PAYMENT_REQUEST_STATUS.Pending,
+        StoreId: storeId,
+      },
+      buyerEmail: email,
     })
 
     return res.status(200).json({

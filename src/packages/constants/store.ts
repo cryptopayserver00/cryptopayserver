@@ -581,79 +581,62 @@ export type EMAIL_RULE_TIGGER_DATA = {
   title: string;
 };
 
+/** Stable IDs for `email_rule_settings.trigger` (must match EMAIL_RULE_TIGGER_DATAS). */
+export const EMAIL_RULE_TRIGGER = {
+  INVOICE_INVALID: 1,
+  INVOICE_CREATED: 2,
+  INVOICE_EXPIRED: 3,
+  INVOICE_PROCESSING: 4,
+  INVOICE_SETTLED: 5,
+  INVOICE_PAYMENT_SETTLED: 6,
+  INVOICE_RECEIVED_PAYMENT: 7,
+  PAYMENT_REQUEST_ARCHIVED: 8,
+  PAYMENT_REQUEST_CREATED: 9,
+  PAYMENT_REQUEST_STATUS_CHANGED: 10,
+  PAYMENT_REQUEST_UPDATED: 11,
+  PAYOUT_APPROVED: 12,
+  PAYOUT_CREATED: 13,
+  PAYOUT_UPDATED: 14,
+  PENDING_TX_BROADCAST: 15,
+  PENDING_TX_CANCELLED: 16,
+  PENDING_TX_CREATED: 17,
+  PENDING_TX_SIGNATURE: 18,
+  ESCROW_HELD: 19,
+  ESCROW_RELEASED: 20,
+  ESCROW_REFUNDED: 21,
+} as const;
+
+export type EmailRuleTriggerId =
+  (typeof EMAIL_RULE_TRIGGER)[keyof typeof EMAIL_RULE_TRIGGER];
+
 export const EMAIL_RULE_TIGGER_DATAS: EMAIL_RULE_TIGGER_DATA[] = [
+  { id: EMAIL_RULE_TRIGGER.INVOICE_INVALID, title: 'Invoice - Became Invalid' },
+  { id: EMAIL_RULE_TRIGGER.INVOICE_CREATED, title: 'Invoice - Created' },
+  { id: EMAIL_RULE_TRIGGER.INVOICE_EXPIRED, title: 'Invoice - Expired' },
+  { id: EMAIL_RULE_TRIGGER.INVOICE_PROCESSING, title: 'Invoice - Is Processing' },
+  { id: EMAIL_RULE_TRIGGER.INVOICE_SETTLED, title: 'Invoice - Is Settled' },
+  { id: EMAIL_RULE_TRIGGER.INVOICE_PAYMENT_SETTLED, title: 'Invoice - Payment Settled' },
+  { id: EMAIL_RULE_TRIGGER.INVOICE_RECEIVED_PAYMENT, title: 'Invoice - Received Payment' },
+  { id: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_ARCHIVED, title: 'Payment Request - Archived' },
+  { id: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_CREATED, title: 'Payment Request - Created' },
   {
-    id: 1,
-    title: 'Invoice - Became Invalid',
-  },
-  {
-    id: 2,
-    title: 'Invoice - Created',
-  },
-  {
-    id: 3,
-    title: 'Invoice - Expired',
-  },
-  {
-    id: 4,
-    title: 'Invoice - Is Processing',
-  },
-  {
-    id: 5,
-    title: 'Invoice - Is Settled',
-  },
-  {
-    id: 6,
-    title: 'Invoice - Payment Settled',
-  },
-  {
-    id: 7,
-    title: 'Invoice - Received Payment',
-  },
-  {
-    id: 8,
-    title: 'Payment Request - Archived',
-  },
-  {
-    id: 9,
-    title: 'Payment Request - Created',
-  },
-  {
-    id: 10,
+    id: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_STATUS_CHANGED,
     title: 'Payment Request - Status Changed',
   },
+  { id: EMAIL_RULE_TRIGGER.PAYMENT_REQUEST_UPDATED, title: 'Payment Request - Updated' },
+  { id: EMAIL_RULE_TRIGGER.PAYOUT_APPROVED, title: 'Payout - Approved' },
+  { id: EMAIL_RULE_TRIGGER.PAYOUT_CREATED, title: 'Payout - Created' },
+  { id: EMAIL_RULE_TRIGGER.PAYOUT_UPDATED, title: 'Payout - Updated' },
+  { id: EMAIL_RULE_TRIGGER.PENDING_TX_BROADCAST, title: 'Pending Transaction - Broadcast' },
+  { id: EMAIL_RULE_TRIGGER.PENDING_TX_CANCELLED, title: 'Pending Transaction - Cancelled' },
+  { id: EMAIL_RULE_TRIGGER.PENDING_TX_CREATED, title: 'Pending Transaction - Created' },
   {
-    id: 11,
-    title: 'Payment Request - Updated',
-  },
-  {
-    id: 12,
-    title: 'Payout - Approved',
-  },
-  {
-    id: 13,
-    title: 'Payout - Created',
-  },
-  {
-    id: 14,
-    title: 'Payout - Updated',
-  },
-  {
-    id: 15,
-    title: 'Pending Transaction - Broadcast',
-  },
-  {
-    id: 16,
-    title: 'Pending Transaction - Cancelled',
-  },
-  {
-    id: 17,
-    title: 'Pending Transaction - Created',
-  },
-  {
-    id: 18,
+    id: EMAIL_RULE_TRIGGER.PENDING_TX_SIGNATURE,
     title: 'Pending Transaction - Signature Collected',
   },
+  { id: EMAIL_RULE_TRIGGER.ESCROW_HELD, title: 'Escrow - Held' },
+  { id: EMAIL_RULE_TRIGGER.ESCROW_RELEASED, title: 'Escrow - Released' },
+  { id: EMAIL_RULE_TRIGGER.ESCROW_REFUNDED, title: 'Escrow - Refunded' },
 ];
 
 export type TAB_DATA = {
@@ -718,12 +701,17 @@ export const SETTING_TAB_DATAS: TAB_DATA[] = [
     title: 'Escrow',
     tabId: 'escrow',
   },
+  {
+    id: 11,
+    title: 'Audit log',
+    tabId: 'auditlog',
+  },
 ];
 
 /** Grouped nav for Settings sidebar (ids match SETTING_TAB_DATAS). */
 export const SETTING_TAB_GROUPS: { label: string; tabIds: number[] }[] = [
   { label: 'Store', tabIds: [0, 1, 2, 9] },
-  { label: 'Team & access', tabIds: [3, 4, 5] },
+  { label: 'Team & access', tabIds: [3, 4, 5, 11] },
   { label: 'Payments', tabIds: [7, 10] },
   { label: 'Notifications', tabIds: [6, 8] },
 ];

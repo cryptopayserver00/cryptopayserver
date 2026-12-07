@@ -75,9 +75,24 @@ model checkout_settings {
 }
 
 model crowdfunds {
-  id         Int      @id @default(autoincrement())
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id               Int      @id @default(autoincrement())
+  user_id          Int
+  store_id         Int
+  network          Int      @default(1)
+  public_id        BigInt   @unique
+  title            String
+  description      String   @default("") @db.LongText
+  goal_amount      Float
+  raised_amount    Float    @default(0)
+  currency         String
+  default_chain_id Int?
+  default_crypto   String?  @db.VarChar(32)
+  status           Int      @default(1)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@index([store_id, status])
+  @@index([user_id, store_id, status])
 }
 
 model email_rule_settings {
@@ -338,10 +353,24 @@ model notifications {
 }
 
 model pay_buttons {
-  id         Int      @id @default(autoincrement())
-  status     Int
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id               Int      @id @default(autoincrement())
+  user_id          Int
+  store_id         Int
+  network          Int      @default(1)
+  public_id        BigInt   @unique
+  name             String
+  description      String   @default("") @db.VarChar(500)
+  amount           Float
+  currency         String
+  default_chain_id Int?
+  default_crypto   String?  @db.VarChar(32)
+  button_text      String   @default("Pay with crypto") @db.VarChar(64)
+  status           Int      @default(1)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@index([store_id, status])
+  @@index([user_id, store_id, status])
 }
 
 model payment_requests {
@@ -463,10 +492,22 @@ model payout_tx_proposals {
 }
 
 model point_of_sales {
-  id         Int      @id @default(autoincrement())
-  status     Int
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id               Int      @id @default(autoincrement())
+  user_id          Int
+  store_id         Int
+  network          Int      @default(1)
+  public_id        BigInt   @unique
+  name             String
+  currency         String
+  default_amount   Float?
+  default_chain_id Int?
+  default_crypto   String?  @db.VarChar(32)
+  status           Int      @default(1)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  @@index([store_id, status])
+  @@index([user_id, store_id, status])
 }
 
 model pull_payments {
@@ -497,11 +538,48 @@ model shopify_settings {
   user_id                Int
   store_id               Int
   shop_name              String
-  api_key                String
-  admin_api_access_token String
+  /// Shopify app Client ID (optional)
+  api_key                String   @db.LongText
+  /// Shopify app Client Secret — used to verify webhook HMAC
+  api_secret             String   @default("") @db.LongText
+  admin_api_access_token String   @db.LongText
+  /// Optional override; when empty, api_secret is used for HMAC
+  webhook_secret         String   @default("") @db.LongText
+  enabled                Int      @default(1)
+  default_chain_id       Int?
+  default_network        Int      @default(1)
+  default_crypto         String?  @db.VarChar(32)
+  api_version            String   @default("2024-10") @db.VarChar(16)
   status                 Int
   created_at             DateTime @default(now())
   updated_at             DateTime @updatedAt
+
+  @@index([store_id, status])
+  @@index([shop_name, status])
+}
+
+/// Maps Shopify orders to CPS invoices (idempotent checkout links).
+model shopify_order_links {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int
+  store_id           Int
+  shopify_setting_id Int
+  shop_name          String
+  shopify_order_id   String   @db.VarChar(64)
+  shopify_order_name String?  @db.VarChar(64)
+  invoice_order_id   BigInt
+  amount             Float
+  currency           String
+  checkout_url       String   @db.LongText
+  /// 1 = pending payment, 2 = marked paid on Shopify, 3 = cancelled
+  link_status        Int      @default(1)
+  status             Int      @default(1)
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  @@unique([store_id, shopify_order_id])
+  @@index([invoice_order_id])
+  @@index([shopify_setting_id, status])
 }
 
 model stores {
@@ -678,4 +756,30 @@ model wallet_lightning_network_settings {
   status                        Int
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
+}
+
+/// Store-scoped operation audit trail (keys, payouts, access changes, etc.).
+/// Never store raw secrets/mnemonics/API keys in metadata.
+model operation_audit_logs {
+  id             Int      @id @default(autoincrement())
+  store_id       Int
+  actor_user_id  Int?
+  actor_email    String?  @db.VarChar(255)
+  action         String   @db.VarChar(128)
+  category       String   @db.VarChar(32)
+  resource_type  String?  @db.VarChar(64)
+  resource_id    String?  @db.VarChar(128)
+  outcome        String   @default("success") @db.VarChar(16)
+  ip             String?  @db.VarChar(64)
+  user_agent     String?  @db.VarChar(512)
+  summary        String?  @db.VarChar(512)
+  metadata       String?  @db.LongText
+  status         Int      @default(1)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@index([store_id, created_at])
+  @@index([store_id, category, created_at])
+  @@index([store_id, actor_user_id, created_at])
+  @@index([action, created_at])
 }

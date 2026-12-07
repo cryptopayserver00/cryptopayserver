@@ -9,6 +9,13 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { proposeMultisigDepositSweep } from '@/lib/escrow/multisig-sweep-tron'
+import { createStoreOwnerNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
+import {
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+} from '@/packages/constants'
 
 /**
  * Propose Tron Account Permission multisig call for CREATE2 deployDeposit or sweepToken.
@@ -86,6 +93,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           jobId: result.job.id,
           jobStatus: result.job.job_status,
           idempotent: true,
+        },
+      })
+    }
+
+    if (!result.idempotent && result.proposal) {
+      await createStoreOwnerNotification({
+        storeId,
+        userId: auth.userId,
+        network: Number(result.job.network) === 1 ? 1 : 2,
+        settingId: NOTIFICATION_SETTING_ID.MULTISIG_SIGNATURES,
+        label: NOTIFICATION_TYPE.Multisig,
+        message: `Multisig CREATE2 ${result.step} proposal #${result.proposal.id} needs signatures for invoice #${result.job.order_id}.`,
+        url: `/payments/invoices/${result.job.order_id}`,
+      })
+      await deliverEmailRules({
+        storeId,
+        trigger: EMAIL_RULE_TRIGGER.PENDING_TX_CREATED,
+        vars: {
+          ProposalId: result.proposal.id,
+          OrderId: result.job.order_id,
+          Step: result.step,
+          Status: result.proposal.proposal_status,
+          Threshold: result.proposal.threshold,
         },
       })
     }

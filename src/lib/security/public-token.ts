@@ -1,6 +1,12 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 
-export type PublicResourceKind = 'pull_payment' | 'payment_request' | 'invoice'
+export type PublicResourceKind =
+  | 'pull_payment'
+  | 'payment_request'
+  | 'invoice'
+  | 'pay_button'
+  | 'point_of_sale'
+  | 'crowdfund'
 
 /** Default share-link lifetime: 90 days. */
 export const PUBLIC_TOKEN_TTL_SECONDS = 90 * 24 * 60 * 60

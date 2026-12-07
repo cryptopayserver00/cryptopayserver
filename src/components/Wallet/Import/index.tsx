@@ -45,7 +45,7 @@ const WalletImport = () => {
         <WalletOptionCard
           recommended
           title="Mnemonic phrase or private key"
-          description="Paste your recovery phrase or import a private key. This is the supported path today."
+          description="Prefer a mnemonic (HD-only — private keys are derived at sign time). Single-chain private key import is also supported."
           icon={<FileKey2 className="h-5 w-5" />}
           onClick={() => router.push('/wallet/import/mnemonicphrase')}
         />

@@ -53,22 +53,23 @@
 ### 钱包
 
 - 通过助记词或私钥生成 / 导入钱包
+- HD 钱包在使用时从助记词派生签名密钥（不长期保存每地址私钥密文）
 - 单一种子派生多链地址
-- 余额、手续费估算、链上转账与闪电支付
+- 余额、手续费估算、链上转账与闪电支付；My Assets 支持 EVM NFT / DeFi / Spending Caps 视图
 - 钱包密码保护、备份提醒、撤销 / 轮换
 - 闪电后端：LND、Core Lightning、LNBits、LNDHub、Blink、OpenNode
 
 ### 店铺与账户
 
 - 多店铺管理，并与钱包关联
-- 结账、支付、邮件、通知、API Key 等设置
-- 角色与权限，便于团队协作
+- 结账、支付、邮件、通知、API Key、Webhook 投递历史等设置
+- 角色与权限，便于团队协作；**操作审计日志**（密钥 / 出款 / 角色变更）
 - 账户安全：会话 Cookie、可选 **2FA（TOTP）**、SMTP 密码重置
-- 店铺 **API Key**（请求头 `X-API-Key`）用于程序化创建发票
+- 店铺 **API Key**（请求头 `X-API-Key`）用于建票、按 `order_id` 查询与 escrow 操作
 
 ### 插件
 
-- Shopify
+- Shopify（Admin API + HMAC webhook → 发票结账）
 - 收银台（Point of Sale）
 - 支付按钮（Pay Button）
 - 众筹（Crowdfunding）

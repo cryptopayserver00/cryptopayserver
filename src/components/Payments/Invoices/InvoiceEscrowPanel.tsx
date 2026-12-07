@@ -31,6 +31,7 @@ import { OmitMiddleString } from '@/utils/strings'
 import type { OrderType } from '@/utils/types'
 import { promptAccountPassword, promptWalletPasswordIfNeeded } from '@/utils/wallet-password'
 import { useShallow } from 'zustand/react/shallow'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 type SweepProposalRow = {
   id: number
@@ -484,6 +485,41 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          <GuideChecklist
+            guideId={`invoice-escrow-${order.orderId}`}
+            storeId={storeId}
+            compact
+            title="Escrow actions on this invoice"
+            description="Follow the path that matches deposit mode and treasury type."
+            steps={[
+              {
+                id: 'held',
+                title: 'Wait until status is Held (after settlement)',
+                description: 'Fixed deposits settle to the store address; CREATE2 may still need deploy/sweep.',
+                done: String(status).toLowerCase() === ESCROW_STATUS.Held ||
+                  String(status).toLowerCase() === ESCROW_STATUS.Released ||
+                  String(status).toLowerCase() === ESCROW_STATUS.Refunded,
+                markable: true,
+              },
+              {
+                id: 'sweep',
+                title: 'CREATE2: Broadcast sweep or Propose multisig sweep',
+                description: 'EOA treasury uses Broadcast; multisig treasury uses Propose → Sign → Broadcast.',
+                done: depositMode !== DEPOSIT_MODE.Create2,
+                markable: true,
+              },
+              {
+                id: 'release',
+                title: 'Release with a unique release_id (or refund while held)',
+                description: 'Release creates platform/beneficiary payouts; refunds can be full or partial.',
+                done:
+                  String(status).toLowerCase() === ESCROW_STATUS.Released ||
+                  String(status).toLowerCase() === ESCROW_STATUS.Refunded,
+                markable: true,
+              },
+            ]}
+          />
+
           <div className="divide-y divide-border/60 text-sm">
             <DetailRow label="Fee split" value={feeLabel} />
             <DetailRow

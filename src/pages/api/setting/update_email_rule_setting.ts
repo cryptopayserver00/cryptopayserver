@@ -9,6 +9,9 @@ import {
   STORE_PERMISSION,
   storeAccessHasPermission,
 } from '@/lib/auth'
+import { EMAIL_RULE_TIGGER_DATAS } from '@/packages/constants'
+
+const ALLOWED_TRIGGERS = new Set(EMAIL_RULE_TIGGER_DATAS.map((t) => t.id))
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -44,7 +47,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     let updateData: { [key: string]: any } = {}
 
-    if (req.body.trigger) updateData.trigger = Number(req.body.trigger)
+    if (req.body.trigger) {
+      const trigger = Number(req.body.trigger)
+      if (!Number.isInteger(trigger) || !ALLOWED_TRIGGERS.has(trigger)) {
+        return res.status(200).json({ message: 'Invalid trigger', result: false, data: null })
+      }
+      updateData.trigger = trigger
+    }
     if (req.body.recipients) updateData.recipients = req.body.recipients
     if (req.body.show_send_to_buyer)
       updateData.show_send_to_buyer = Number(req.body.show_send_to_buyer)

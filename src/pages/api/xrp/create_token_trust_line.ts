@@ -11,7 +11,7 @@ import {
   requireAuthUserId,
   requireWalletPasswordIfSet,
 } from '@/lib/auth'
-import { decryptSecret } from '@/lib/crypto/secrets'
+import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -72,11 +72,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         status: 1,
       },
       select: {
+        id: true,
         wallet_id: true,
         private_key: true,
         note: true,
         network: true,
         address: true,
+        chain_id: true,
       },
     })
 
@@ -114,8 +116,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid coin', result: false, data: null })
     }
 
+    let signing
+    try {
+      signing = await resolveSigningKey({ address, wallet })
+    } catch (e) {
+      console.error(e)
+      return res.status(200).json({
+        message: e instanceof Error ? e.message : 'Failed to resolve signing key',
+        result: false,
+        data: null,
+      })
+    }
+    if (!signing.mnemonic) {
+      return res.status(200).json({
+        message: 'XRP trust lines require an HD (mnemonic) wallet',
+        result: false,
+        data: null,
+      })
+    }
+
     const hash = await WEB3.createTokenTrustLine(network === 1, chainId, {
-      mnemonic: decryptSecret(wallet.mnemonic),
+      mnemonic: signing.mnemonic,
       address: fromAddress,
       issuer: String(token.contractAddress),
       coin: coin,

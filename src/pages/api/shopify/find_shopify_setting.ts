@@ -2,6 +2,18 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireAuthUserId, assertStoreOwnedByUser, forbidden } from '@/lib/auth'
+import { SITE_URL } from '@/packages/constants/general'
+
+function webhookCallbackUrl(): string {
+  const base = (
+    SITE_URL ||
+    String(process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || '')
+      .trim()
+      .replace(/\/$/, '')
+  )
+  if (!base) return ''
+  return `${base}/api/shopify/webhook`
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -44,11 +56,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data: {
         id: shopify_setting.id,
         shopName: shopify_setting.shop_name,
-        // Never return Shopify secrets — leave blank unless the user re-enters them.
         apiKey: '',
+        apiSecret: '',
         adminApiAccessToken: '',
+        webhookSecret: '',
         hasApiKey: Boolean(shopify_setting.api_key),
+        hasApiSecret: Boolean(shopify_setting.api_secret),
         hasAdminApiAccessToken: Boolean(shopify_setting.admin_api_access_token),
+        hasWebhookSecret: Boolean(shopify_setting.webhook_secret),
+        enabled: shopify_setting.enabled,
+        defaultChainId: shopify_setting.default_chain_id,
+        defaultNetwork: shopify_setting.default_network,
+        defaultCrypto: shopify_setting.default_crypto,
+        apiVersion: shopify_setting.api_version,
+        webhookUrl: webhookCallbackUrl(),
       },
     })
   } catch (e) {

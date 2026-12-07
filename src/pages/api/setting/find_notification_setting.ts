@@ -8,6 +8,10 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { NOTIFICATION, NOTIFICATIONS } from '@/packages/constants'
+import {
+  invalidateNotificationSettingCache,
+  mergeLegacyAllEnabled,
+} from '@/lib/notifications/notify'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -59,6 +63,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             notifications: ids.join(','),
           },
         })
+      }
+    } else {
+      const merged = mergeLegacyAllEnabled(notification_setting.notifications)
+      if (merged.changed && storeAccessHasPermission(access, STORE_PERMISSION.ModifyStores)) {
+        notification_setting = await prisma.notification_settings.update({
+          where: { id: notification_setting.id },
+          data: { notifications: merged.value },
+        })
+        invalidateNotificationSettingCache(userId, storeId)
+      } else if (merged.changed) {
+        notification_setting = {
+          ...notification_setting,
+          notifications: merged.value,
+        }
       }
     }
 

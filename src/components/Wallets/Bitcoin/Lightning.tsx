@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, PlugZap, WalletCards } from 'lucide-react'
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -25,24 +26,39 @@ import { LightningRowType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 const CODE_SNIPPETS: Record<string, string> = {
+  blinkMainnet:
+    'type=blink;server=https://api.blink.sv/graphql;api-key=...;wallet-id=...',
+  blinkTestnet:
+    'type=blink;server=https://api.testing.blink.sv/graphql;api-key=...;wallet-id=...',
   clightning:
-    'type=clightning;server=https://cln-regtest-demo.blockstream.com/;rune=YuJqHOZLvCCiL0bY3mT75...',
-  charge: 'type=charge;server=https://charge:8080/;api-token=myapitoken...',
-  eclair1: 'type=eclair;server=https://eclair:8080/;password=eclairpassword...',
-  eclair2:
-    'type=eclair;server=https://eclair:8080/;password=eclairpassword;bitcoin-host=bitcoin.host;bitcoin-auth=btcpass',
+    'type=clightning;server=https://cln.example.com:3010/;rune=YuJqHOZLvCCiL0bY3mT75...',
+  lnbits: 'type=lnbits;server=https://legend.lnbits.com;api-key=yourInvoiceOrAdminKey',
   lnd1: 'type=lnd;server=https://mylnd:8080/;macaroon=abef263adfe...',
   lnd2: 'type=lnd;server=https://mylnd:8080/;macaroon=abef263adfe...;certthumbprint=abef263adfe...',
   lndMacaroon: "xxd -p -c 256 /root/.lnd/data/chain/bitcoin/mainnet/invoice.macaroon | tr -d '\\n'",
+  lndMacaroonTestnet:
+    "xxd -p -c 256 /root/.lnd/data/chain/bitcoin/testnet/invoice.macaroon | tr -d '\\n'",
   lndThumbprint:
     "openssl x509 -noout -fingerprint -sha256 -in /root/.lnd/tls.cert | sed -e 's/.*=//;s/://g'",
   lndhub: 'type=lndhub;server=https://login:password@lndhub.io',
   lndhubUrl: 'lndhub://login:password@https://lndhub.io',
+  opennodeMainnet: 'type=opennode;server=https://api.opennode.com;api-key=...',
+  opennodeTestnet: 'type=opennode;server=https://dev-api.opennode.com;api-key=...',
 }
 
 const CodeBlock = ({ children }: { children: string }) => (
-  <pre className="overflow-x-auto rounded-md border bg-muted px-3 py-2 text-xs">{children}</pre>
+  <pre className="overflow-x-auto rounded-md border bg-muted px-3 py-2 text-xs leading-relaxed">
+    {children}
+  </pre>
 )
+
+function formatBtcBalance(balance: string | number): string {
+  const n = Number(balance)
+  if (!Number.isFinite(n)) return '0 BTC'
+  if (n === 0) return '0 BTC'
+  const fixed = n.toFixed(8).replace(/\.?0+$/, '')
+  return `${fixed} BTC`
+}
 
 const Lightning = () => {
   const [rows, setRows] = useState<LightningRowType[]>([])
@@ -66,6 +82,8 @@ const Lightning = () => {
   const [text, setText] = useState<string>('')
   const [openDialog, setOpenDialog] = useState<boolean>(false)
   const [loading, setLoading] = useState(true)
+  const [testing, setTesting] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const { network, userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -88,14 +106,30 @@ const Lightning = () => {
     }))
   )
 
+  const isMainnet = network === 'mainnet'
+  const networkLabel = isMainnet ? 'Mainnet' : 'Testnet'
+  const networkHint = useMemo(
+    () =>
+      isMainnet
+        ? 'Use mainnet Lightning endpoints and credentials for this store network.'
+        : 'Use testnet / regtest Lightning endpoints and credentials for this store network.',
+    [isMainnet]
+  )
+
   const onClickTestConnection = async () => {
     try {
-      if (!text) return
+      if (!text.trim()) {
+        setSnackSeverity('error')
+        setSnackMessage('Enter a connection string first')
+        setSnackOpen(true)
+        return
+      }
 
+      setTesting(true)
       const response: any = await axios.post(Http.test_connection, {
-        network: network === 'mainnet' ? 1 : 2,
+        network: isMainnet ? 1 : 2,
         store_id: storeId,
-        text,
+        text: text.trim(),
       })
 
       if (response.result) {
@@ -104,7 +138,7 @@ const Lightning = () => {
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Test failed, please try again')
+        setSnackMessage(response.message || 'Test failed, please try again')
         setSnackOpen(true)
       }
     } catch (e) {
@@ -112,12 +146,19 @@ const Lightning = () => {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setTesting(false)
     }
   }
 
   const onClickSave = async () => {
     try {
-      if (!text) return
+      if (!text.trim()) {
+        setSnackSeverity('error')
+        setSnackMessage('Enter a connection string first')
+        setSnackOpen(true)
+        return
+      }
 
       const { promptAccountPassword } = await import('@/utils/wallet-password')
       const accountPassword = await promptAccountPassword(
@@ -125,11 +166,12 @@ const Lightning = () => {
       )
       if (accountPassword === null) return
 
+      setSaving(true)
       const response: any = await axios.post(Http.create_lightning_network, {
         user_id: userId,
-        network: network === 'mainnet' ? 1 : 2,
+        network: isMainnet ? 1 : 2,
         store_id: storeId,
-        text,
+        text: text.trim(),
         account_password: accountPassword,
       })
 
@@ -142,7 +184,7 @@ const Lightning = () => {
         setPage(2)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Save failed!')
+        setSnackMessage(response.message || 'Save failed!')
         setSnackOpen(true)
       }
     } catch (e) {
@@ -150,6 +192,8 @@ const Lightning = () => {
       setSnackMessage(getApiErrorMessage(e))
       setSnackOpen(true)
       console.error(e)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -176,7 +220,7 @@ const Lightning = () => {
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed!')
+        setSnackMessage(response.message || 'Update failed!')
         setSnackOpen(true)
       }
     } catch (e) {
@@ -192,6 +236,7 @@ const Lightning = () => {
       setLoading(true)
       if (!storeId) {
         setRows([])
+        setPage(1)
         return
       }
 
@@ -204,7 +249,7 @@ const Lightning = () => {
       })
 
       if (response.result) {
-        const rows: LightningRowType[] = (response.data ?? []).map((item: any) => ({
+        const nextRows: LightningRowType[] = (response.data ?? []).map((item: any) => ({
           id: item.id,
           balance: item.balance,
           text: item.text,
@@ -221,10 +266,12 @@ const Lightning = () => {
           showAllowPayeePassComment: item.showAllowPayeePassComment === 1,
         }))
 
-        setRows(rows)
-        if (rows.length > 0) {
-          setCurrentRow(rows[0])
+        setRows(nextRows)
+        if (nextRows.length > 0) {
+          setCurrentRow(nextRows[0])
           setPage(2)
+        } else {
+          setPage(1)
         }
       }
     } catch (e) {
@@ -282,6 +329,7 @@ const Lightning = () => {
         setSnackSeverity('success')
         setSnackMessage('Send successful!')
         setSnackOpen(true)
+        await init(userId, storeId, network)
       } else {
         setSnackSeverity('error')
         setSnackMessage(response.message || 'Send failed!')
@@ -305,167 +353,263 @@ const Lightning = () => {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10">
-      {page === 1 && (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-center text-3xl font-bold">Connect to a Lightning node</h1>
-          <div className="mt-6 flex items-center justify-center gap-2">
-            <Button disabled>Use internal node</Button>
-            <Button>Use custom node</Button>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-bold tracking-tight">Bitcoin Lightning</h1>
+            <Badge variant={isMainnet ? 'default' : 'secondary'}>{networkLabel}</Badge>
           </div>
-
-          <div className="mt-8">
-            <Label>Connection configuration for your custom Lightning node:</Label>
-            <div className="mt-2 flex items-center gap-2">
-              <Input
-                placeholder="type=...;server=...;"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <Button
-                variant="outline"
-                className="w-[220px]"
-                size="lg"
-                onClick={onClickTestConnection}
-              >
-                Test connection
-              </Button>
-            </div>
-          </div>
-
-          <p className="mt-8 font-medium">CryptoPay Server currently supports:</p>
-
-          <Accordion type="single" collapsible className="mt-3">
-            <AccordionItem value="clightning">
-              <AccordionTrigger>
-                <span className="font-bold">
-                  <Link
-                    href="https://github.com/ElementsProject/lightning"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    Core Lightning
-                  </Link>
-                </span>
-                <span className="ml-2 font-normal text-muted-foreground">via HTTPS</span>
-              </AccordionTrigger>
-              <AccordionContent>
-                <CodeBlock>{CODE_SNIPPETS.clightning}</CodeBlock>
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="charge" disabled>
-              <AccordionTrigger disabled className="opacity-60">
-                <span className="font-bold">Lightning Charge</span>
-                <span className="ml-2 font-normal text-muted-foreground">
-                  via HTTPS (not supported yet)
-                </span>
-              </AccordionTrigger>
-            </AccordionItem>
-
-            <AccordionItem value="eclair" disabled>
-              <AccordionTrigger disabled className="opacity-60">
-                <span className="font-bold">Eclair</span>
-                <span className="ml-2 font-normal text-muted-foreground">
-                  via HTTPS (not supported yet)
-                </span>
-              </AccordionTrigger>
-            </AccordionItem>
-
-            <AccordionItem value="lnd">
-              <AccordionTrigger>
-                <span className="font-bold">
-                  <Link
-                    href="https://docs.lightning.engineering/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    LND
-                  </Link>
-                </span>
-                <span className="ml-2 font-normal text-muted-foreground">via the REST API</span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-2">
-                <CodeBlock>{CODE_SNIPPETS.lnd1}</CodeBlock>
-                <CodeBlock>{CODE_SNIPPETS.lnd2}</CodeBlock>
-                <p className="text-sm text-muted-foreground">
-                  For the macaroon options you need to provide a macaroon with the invoices:write
-                  permission (e.g. invoice.macaroon). If you want to display the node connection
-                  details, it also needs the info:read permission. The path to the LND data
-                  directory may vary, the following examples assume /root/.lnd.
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  The macaroon parameter expects the HEX value, it can be obtained using this
-                  command:
-                </p>
-                <CodeBlock>{CODE_SNIPPETS.lndMacaroon}</CodeBlock>
-                <p className="text-sm text-muted-foreground">
-                  You can omit certthumbprint if the certificate is trusted by your machine. The
-                  certthumbprint can be obtained using this command:
-                </p>
-                <CodeBlock>{CODE_SNIPPETS.lndThumbprint}</CodeBlock>
-                <p className="text-sm text-muted-foreground">
-                  If your LND REST server is using HTTP or HTTPS with an untrusted certificate, you
-                  can set allowinsecure=true as a fallback.
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="lndhub">
-              <AccordionTrigger>
-                <span className="font-bold">
-                  <Link
-                    href="https://bluewallet.io/lndhub/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    LNDhub
-                  </Link>
-                </span>
-                <span className="ml-2 font-normal text-muted-foreground">via the REST API</span>
-              </AccordionTrigger>
-              <AccordionContent className="space-y-2">
-                <CodeBlock>{CODE_SNIPPETS.lndhub}</CodeBlock>
-                <p className="text-sm text-muted-foreground">
-                  The credentials and server address are shown as a lndhub:// URL on the
-                  &quot;Export/Backup&quot; screen in BlueWallet.
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  You can also use this LNDhub-URL as the connection string and CryptoPay Server
-                  converts it into the expected type=lndhub connection string format:
-                </p>
-                <CodeBlock>{CODE_SNIPPETS.lndhubUrl}</CodeBlock>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-
-          <Button
-            size="lg"
-            className="mt-8 bg-emerald-600 hover:bg-emerald-500"
-            onClick={onClickSave}
-          >
-            Save
+          <p className="mt-1 text-sm text-muted-foreground">{networkHint}</p>
+        </div>
+        {page !== 1 && (
+          <Button variant="outline" onClick={() => setPage(1)}>
+            Connect node
           </Button>
+        )}
+      </div>
+
+      {page === 1 && (
+        <div className="space-y-8">
+          <Card className="border-dashed p-6">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 rounded-md bg-muted p-2">
+                <PlugZap className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div>
+                  <h2 className="text-lg font-semibold">Custom Lightning node</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Paste a connection string for Blink, Core Lightning, LNBits, LND, LNDhub, or
+                    OpenNode. Credentials are encrypted at rest and scoped to {networkLabel}.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ln-connection">Connection string</Label>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input
+                      id="ln-connection"
+                      placeholder="type=...;server=...;"
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      className="font-mono text-sm"
+                    />
+                    <Button
+                      variant="outline"
+                      className="sm:w-[180px]"
+                      disabled={testing}
+                      onClick={onClickTestConnection}
+                    >
+                      {testing ? 'Testing…' : 'Test connection'}
+                    </Button>
+                  </div>
+                </div>
+                <Button
+                  size="lg"
+                  className="bg-emerald-600 hover:bg-emerald-500"
+                  disabled={saving}
+                  onClick={onClickSave}
+                >
+                  {saving ? 'Saving…' : 'Save connection'}
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <div>
+            <p className="font-medium">Supported Lightning backends</p>
+            <Accordion type="single" collapsible className="mt-3">
+              <AccordionItem value="blink">
+                <AccordionTrigger>
+                  <span className="font-bold">
+                    <Link
+                      href="https://dev.blink.sv/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Blink
+                    </Link>
+                  </span>
+                  <span className="ml-2 font-normal text-muted-foreground">via GraphQL</span>
+                </AccordionTrigger>
+                <AccordionContent className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    Create an API key in Blink and copy your BTC wallet id. Use the matching
+                    GraphQL endpoint for {networkLabel}.
+                  </p>
+                  <CodeBlock>
+                    {isMainnet ? CODE_SNIPPETS.blinkMainnet : CODE_SNIPPETS.blinkTestnet}
+                  </CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="clightning">
+                <AccordionTrigger>
+                  <span className="font-bold">
+                    <Link
+                      href="https://github.com/ElementsProject/lightning"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Core Lightning
+                    </Link>
+                  </span>
+                  <span className="ml-2 font-normal text-muted-foreground">via HTTPS</span>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <CodeBlock>{CODE_SNIPPETS.clightning}</CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="lnbits">
+                <AccordionTrigger>
+                  <span className="font-bold">
+                    <Link
+                      href="https://github.com/lnbits/lnbits"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      LNBits
+                    </Link>
+                  </span>
+                  <span className="ml-2 font-normal text-muted-foreground">via REST API</span>
+                </AccordionTrigger>
+                <AccordionContent className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    Use an invoice or admin wallet API key from your LNBits instance. The LNBits
+                    backend node determines mainnet vs testnet.
+                  </p>
+                  <CodeBlock>{CODE_SNIPPETS.lnbits}</CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="lnd">
+                <AccordionTrigger>
+                  <span className="font-bold">
+                    <Link
+                      href="https://docs.lightning.engineering/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      LND
+                    </Link>
+                  </span>
+                  <span className="ml-2 font-normal text-muted-foreground">via the REST API</span>
+                </AccordionTrigger>
+                <AccordionContent className="space-y-2">
+                  <CodeBlock>{CODE_SNIPPETS.lnd1}</CodeBlock>
+                  <CodeBlock>{CODE_SNIPPETS.lnd2}</CodeBlock>
+                  <p className="text-sm text-muted-foreground">
+                    Provide a macaroon with invoices:write (and info:read for node details). Use
+                    the macaroon path that matches {networkLabel}.
+                  </p>
+                  <CodeBlock>
+                    {isMainnet ? CODE_SNIPPETS.lndMacaroon : CODE_SNIPPETS.lndMacaroonTestnet}
+                  </CodeBlock>
+                  <p className="text-sm text-muted-foreground">
+                    You can omit certthumbprint if the certificate is trusted. Otherwise:
+                  </p>
+                  <CodeBlock>{CODE_SNIPPETS.lndThumbprint}</CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="lndhub">
+                <AccordionTrigger>
+                  <span className="font-bold">
+                    <Link
+                      href="https://bluewallet.io/lndhub/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      LNDhub
+                    </Link>
+                  </span>
+                  <span className="ml-2 font-normal text-muted-foreground">via the REST API</span>
+                </AccordionTrigger>
+                <AccordionContent className="space-y-2">
+                  <CodeBlock>{CODE_SNIPPETS.lndhub}</CodeBlock>
+                  <p className="text-sm text-muted-foreground">
+                    BlueWallet Export/Backup shows an lndhub:// URL that CryptoPay Server can
+                    convert:
+                  </p>
+                  <CodeBlock>{CODE_SNIPPETS.lndhubUrl}</CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="opennode">
+                <AccordionTrigger>
+                  <span className="font-bold">
+                    <Link
+                      href="https://developers.opennode.com/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      OpenNode
+                    </Link>
+                  </span>
+                  <span className="ml-2 font-normal text-muted-foreground">via REST API</span>
+                </AccordionTrigger>
+                <AccordionContent className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    Use the OpenNode API key from your dashboard. Point server at the matching
+                    environment for {networkLabel}.
+                  </p>
+                  <CodeBlock>
+                    {isMainnet ? CODE_SNIPPETS.opennodeMainnet : CODE_SNIPPETS.opennodeTestnet}
+                  </CodeBlock>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
+
+          {rows.length > 0 && (
+            <Button variant="secondary" onClick={() => setPage(2)}>
+              Back to connected nodes
+            </Button>
+          )}
         </div>
       )}
 
       {page === 2 && (
-        <div>
-          <h1 className="text-3xl font-bold">BTC Lightning</h1>
-          <div className="mt-6 flex flex-col gap-3">
-            {rows.map((item, index) => (
+        <div className="space-y-4">
+          {rows.length === 0 ? (
+            <Card className="flex flex-col items-center gap-3 p-10 text-center">
+              <WalletCards className="h-8 w-8 text-muted-foreground" />
+              <div>
+                <p className="font-medium">No Lightning node on {networkLabel}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Connect a custom node to accept and send Lightning payments.
+                </p>
+              </div>
+              <Button onClick={() => setPage(1)}>Connect node</Button>
+            </Card>
+          ) : (
+            rows.map((item) => (
               <Card
-                key={index}
-                className="grid grid-cols-[1fr_1fr_1fr_auto_auto] items-center gap-4 p-4"
+                key={item.id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <span className="text-muted-foreground">Custom Node</span>
-                <span className="font-bold">{item.kind}</span>
-                <span className="font-bold">{item.balance}</span>
-                <span className={item.enabled ? 'text-emerald-500' : 'text-red-500'}>
-                  {item.enabled ? 'ENABLED' : 'DISABLED'}
-                </span>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{item.kind}</span>
+                    <Badge variant={item.enabled ? 'default' : 'outline'}>
+                      {item.enabled ? 'Enabled' : 'Disabled'}
+                    </Badge>
+                    <Badge variant="secondary">{networkLabel}</Badge>
+                  </div>
+                  <p className="truncate text-sm text-muted-foreground">{item.server}</p>
+                  <p className="text-sm">
+                    Balance:{' '}
+                    <span className="font-medium tabular-nums">
+                      {formatBtcBalance(item.balance)}
+                    </span>
+                  </p>
+                </div>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -478,125 +622,142 @@ const Lightning = () => {
                   <ChevronRight className="h-5 w-5" />
                 </Button>
               </Card>
-            ))}
-          </div>
+            ))
+          )}
         </div>
       )}
 
       {page === 3 && (
-        <div>
-          <h1 className="text-3xl font-bold">BTC Lightning Settings</h1>
-
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <span>Custom Node</span>
-            <span className="font-bold">{currentRow?.kind}</span>
-            <Button>Public Node Info</Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setText(currentRow.text)
-                setPage(1)
-              }}
-            >
-              Change connection
-            </Button>
-            <Button
-              className="bg-emerald-600 hover:bg-emerald-500"
-              onClick={() => setOpenDialog(true)}
-            >
-              Send Lightning Assets
-            </Button>
-          </div>
-
-          <p className="mt-3">
-            Balance: <span className="font-bold">{currentRow.balance}</span>
-          </p>
-
-          <div className="mt-3 flex items-center gap-2">
-            <Switch
-              checked={currentRow.enabled}
-              onCheckedChange={() => setCurrentRow({ ...currentRow, enabled: !currentRow.enabled })}
-            />
-            <span className={currentRow.enabled ? 'text-emerald-500' : 'text-red-500'}>
-              {currentRow.enabled ? 'ENABLED' : 'DISABLED'}
-            </span>
-          </div>
-
-          <h2 className="mt-8 text-lg font-bold">Payment</h2>
-          <div className="mt-3 space-y-3">
-            <label className="flex items-center gap-2">
-              <Checkbox
-                checked={currentRow.showAmountSatoshis}
-                onCheckedChange={() =>
-                  setCurrentRow({
-                    ...currentRow,
-                    showAmountSatoshis: !currentRow.showAmountSatoshis,
-                  })
-                }
-              />
-              Display Lightning payment amounts in Satoshis
-            </label>
-            <label className="flex items-center gap-2">
-              <Checkbox
-                checked={currentRow.showHopHint}
-                onCheckedChange={() =>
-                  setCurrentRow({ ...currentRow, showHopHint: !currentRow.showHopHint })
-                }
-              />
-              Add hop hints for private channels to the Lightning invoice
-            </label>
-            <label className="flex items-center gap-2">
-              <Checkbox
-                checked={currentRow.showUnifyUrlAndQrcode}
-                onCheckedChange={() =>
-                  setCurrentRow({
-                    ...currentRow,
-                    showUnifyUrlAndQrcode: !currentRow.showUnifyUrlAndQrcode,
-                  })
-                }
-              />
-              Unify on-chain and lightning payment URL/QR code
-            </label>
-          </div>
-
-          <h2 className="mt-8 text-lg font-bold">LNURL</h2>
-          <div className="mt-3 space-y-3">
-            <label className="flex items-center gap-2">
+        <div className="space-y-8">
+          <Card className="space-y-4 p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Custom node</span>
+              <span className="font-semibold">{currentRow?.kind}</span>
+              <Badge variant="secondary">{networkLabel}</Badge>
+              <Badge variant={currentRow.enabled ? 'default' : 'outline'}>
+                {currentRow.enabled ? 'Enabled' : 'Disabled'}
+              </Badge>
+            </div>
+            <p className="break-all text-sm text-muted-foreground">{currentRow?.server}</p>
+            <p>
+              Balance:{' '}
+              <span className="font-semibold tabular-nums">
+                {formatBtcBalance(currentRow.balance)}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setText(currentRow.text)
+                  setPage(1)
+                }}
+              >
+                Change connection
+              </Button>
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-500"
+                onClick={() => setOpenDialog(true)}
+              >
+                Send Lightning payment
+              </Button>
+            </div>
+            <div className="flex items-center gap-2">
               <Switch
-                checked={currentRow.showLnurl}
+                checked={currentRow.enabled}
                 onCheckedChange={() =>
-                  setCurrentRow({ ...currentRow, showLnurl: !currentRow.showLnurl })
+                  setCurrentRow({ ...currentRow, enabled: !currentRow.enabled })
                 }
               />
-              Enable LNURL
-            </label>
-            <label className="flex items-center gap-2">
-              <Switch
-                checked={currentRow.showLnurlClassicMode}
-                onCheckedChange={() =>
-                  setCurrentRow({
-                    ...currentRow,
-                    showLnurlClassicMode: !currentRow.showLnurlClassicMode,
-                  })
-                }
-              />
-              LNURL Classic Mode
-            </label>
-            <label className="flex items-center gap-2">
-              <Switch
-                checked={currentRow.showAllowPayeePassComment}
-                onCheckedChange={() =>
-                  setCurrentRow({
-                    ...currentRow,
-                    showAllowPayeePassComment: !currentRow.showAllowPayeePassComment,
-                  })
-                }
-              />
-              Allow payee to pass a comment
-            </label>
+              <span className={currentRow.enabled ? 'text-emerald-600' : 'text-muted-foreground'}>
+                {currentRow.enabled ? 'Enabled for invoices' : 'Disabled for invoices'}
+              </span>
+            </div>
+          </Card>
+
+          <div>
+            <h2 className="text-lg font-semibold">Payment display</h2>
+            <div className="mt-3 space-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={currentRow.showAmountSatoshis}
+                  onCheckedChange={() =>
+                    setCurrentRow({
+                      ...currentRow,
+                      showAmountSatoshis: !currentRow.showAmountSatoshis,
+                    })
+                  }
+                />
+                Display Lightning payment amounts in satoshis
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={currentRow.showHopHint}
+                  onCheckedChange={() =>
+                    setCurrentRow({ ...currentRow, showHopHint: !currentRow.showHopHint })
+                  }
+                />
+                Add hop hints for private channels to the Lightning invoice
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={currentRow.showUnifyUrlAndQrcode}
+                  onCheckedChange={() =>
+                    setCurrentRow({
+                      ...currentRow,
+                      showUnifyUrlAndQrcode: !currentRow.showUnifyUrlAndQrcode,
+                    })
+                  }
+                />
+                Unify on-chain and Lightning payment URL / QR code
+              </label>
+            </div>
           </div>
 
-          <div className="mt-8 flex gap-2">
+          <div>
+            <h2 className="text-lg font-semibold">LNURL</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              LNURL payout / withdraw endpoints are reserved for a later release. These toggles
+              are stored for forward compatibility.
+            </p>
+            <div className="mt-3 space-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={currentRow.showLnurl}
+                  onCheckedChange={() =>
+                    setCurrentRow({ ...currentRow, showLnurl: !currentRow.showLnurl })
+                  }
+                />
+                Enable LNURL
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={currentRow.showLnurlClassicMode}
+                  onCheckedChange={() =>
+                    setCurrentRow({
+                      ...currentRow,
+                      showLnurlClassicMode: !currentRow.showLnurlClassicMode,
+                    })
+                  }
+                />
+                LNURL classic mode
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={currentRow.showAllowPayeePassComment}
+                  onCheckedChange={() =>
+                    setCurrentRow({
+                      ...currentRow,
+                      showAllowPayeePassComment: !currentRow.showAllowPayeePassComment,
+                    })
+                  }
+                />
+                Allow payee to pass a comment
+              </label>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
             <Button
               size="lg"
               className="bg-emerald-600 hover:bg-emerald-500"
@@ -604,7 +765,7 @@ const Lightning = () => {
             >
               Save
             </Button>
-            <Button size="lg" onClick={() => setPage(2)}>
+            <Button size="lg" variant="secondary" onClick={() => setPage(2)}>
               Back
             </Button>
           </div>

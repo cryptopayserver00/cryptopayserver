@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { WEB3 } from '@/packages/web3'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { GetSecureRandomString } from '@/utils/strings'
-import { ETHEREUM_CATEGORY_CHAINS } from '@/packages/constants/blockchain'
 import { prisma } from '@/lib/prisma'
 import {
   assertStoreOwnedByUser,
@@ -12,6 +11,9 @@ import {
   requireAuthUserId,
 } from '@/lib/auth'
 import { encryptSecret } from '@/lib/crypto/secrets'
+import { bindPaymentSettingsForAddress } from '@/lib/wallet/bind-payment-settings'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -69,6 +71,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Cannot generate wallet', result: false, data: null })
     }
 
+    // HD-only: persist address + note, not per-address private keys (derive from mnemonic at use).
     for (const account of walletAccount.account) {
       const address = await prisma.addresses.create({
         data: {
@@ -76,39 +79,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           wallet_id: wallet.id,
           address: account.address,
           chain_id: account.chain,
-          private_key: account.privateKey ? encryptSecret(account.privateKey) : '',
+          private_key: '',
           note: account.note ? account.note : '',
           network: account.isMainnet ? 1 : 2,
           status: 1,
         },
       })
 
-      const chainIds = ETHEREUM_CATEGORY_CHAINS.includes(address.chain_id)
-        ? ETHEREUM_CATEGORY_CHAINS
-        : [address.chain_id]
-
-      for (const chainId of chainIds) {
-        const paymentSetting = await prisma.payment_settings.findFirst({
-          where: {
-            chain_id: Number(chainId),
-            network: address.network,
-            store_id: storeId,
-            status: 1,
-          },
-        })
-
-        if (!paymentSetting) {
-          continue
-        }
-
-        await prisma.payment_settings.update({
-          where: { id: paymentSetting.id, status: 1 },
-          data: {
-            current_used_address_id: address.id,
-          },
-        })
-      }
+      await bindPaymentSettingsForAddress({
+        storeId,
+        addressId: address.id,
+        chainId: address.chain_id,
+        network: address.network,
+      })
     }
+
+    await writeOperationLog({
+      storeId,
+      actorUserId: userId,
+      actorEmail: await resolveActorEmail(userId),
+      action: AUDIT_ACTION.WALLET_CREATE,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'wallet',
+      resourceId: wallet.id,
+      summary: 'HD wallet created',
+      metadata: { addressCount: walletAccount.account.length },
+      req,
+    })
+
     return res.status(200).json({ message: '', result: true, data: { walletId: wallet.id } })
   } catch (e) {
     console.error(e)

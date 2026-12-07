@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
-import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
 
 export type StoreTronWalletMeta = {
   walletId: number
@@ -45,6 +45,9 @@ async function findStoreTronPaymentAddress(params: {
       wallet_id: true,
       address: true,
       private_key: true,
+      note: true,
+      chain_id: true,
+      network: true,
     },
   })
   if (!address) {
@@ -58,7 +61,7 @@ async function findStoreTronPaymentAddress(params: {
       store_id: params.storeId,
       status: 1,
     },
-    select: { id: true, password: true },
+    select: { id: true, password: true, mnemonic: true },
   })
   if (!wallet) {
     return { ok: false as const, message: 'Store wallet not found' }
@@ -92,7 +95,8 @@ export async function loadStoreTronDeployWalletMeta(params: {
 }
 
 /**
- * Resolve the store's active Tron payment address and decrypt its private key.
+ * Resolve the store's active Tron payment address and signing private key
+ * (HD derive from mnemonic when available).
  * Caller must already have verified account + wallet passwords.
  */
 export async function loadStoreTronDeployWallet(params: {
@@ -103,22 +107,26 @@ export async function loadStoreTronDeployWallet(params: {
   const found = await findStoreTronPaymentAddress(params)
   if (!found.ok) return found
 
-  const unlocked = decryptAndUpgrade(found.address.private_key)
-  if (unlocked.upgraded) {
-    await prisma.addresses.update({
-      where: { id: found.address.id },
-      data: { private_key: unlocked.upgraded },
+  try {
+    const signing = await resolveSigningKey({
+      address: found.address,
+      wallet: found.wallet,
     })
-  }
-
-  return {
-    ok: true,
-    wallet: {
-      walletId: found.wallet.id,
-      addressId: found.address.id,
-      address: found.address.address,
-      privateKey: unlocked.plaintext,
-      hasWalletPassword: Boolean(found.wallet.password),
-    },
+    return {
+      ok: true,
+      wallet: {
+        walletId: found.wallet.id,
+        addressId: found.address.id,
+        address: found.address.address,
+        privateKey: signing.privateKey,
+        hasWalletPassword: Boolean(found.wallet.password),
+      },
+    }
+  } catch (e) {
+    console.error(e)
+    return {
+      ok: false,
+      message: e instanceof Error ? e.message : 'Failed to resolve Tron signing key',
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { CHAINS, ETHEREUM_CATEGORY_CHAINS } from '@/packages/constants/blockchain'
-import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
 
 export type StorePaymentWallet = {
   walletId: number
@@ -10,6 +10,7 @@ export type StorePaymentWallet = {
   mnemonic: string
   chainId: number
   network: number
+  keySource: 'hd' | 'imported_pk'
 }
 
 function paymentDbChainId(chainId: number): number {
@@ -20,7 +21,8 @@ function paymentDbChainId(chainId: number): number {
 }
 
 /**
- * Load the store's active payment address for a chain/network and decrypt keys.
+ * Load the store's active payment address for a chain/network and resolve signing keys.
+ * HD wallets derive from mnemonic; imported-key wallets decrypt stored private_key.
  * Same trust model as CREATE2 auto-sweep: ENCRYPTION_KEY unlocks material; no UI password.
  */
 export async function loadStorePaymentWallet(params: {
@@ -100,6 +102,9 @@ async function loadAddress(params: {
       wallet_id: true,
       address: true,
       private_key: true,
+      note: true,
+      chain_id: true,
+      network: true,
     },
   })
   if (!address) {
@@ -119,31 +124,26 @@ async function loadAddress(params: {
     return { ok: false, message: 'Store wallet not found' }
   }
 
-  const unlockedKey = decryptAndUpgrade(address.private_key)
-  const unlockedMnemonic = decryptAndUpgrade(wallet.mnemonic)
-  if (unlockedKey.upgraded) {
-    await prisma.addresses.update({
-      where: { id: address.id },
-      data: { private_key: unlockedKey.upgraded },
-    })
-  }
-  if (unlockedMnemonic.upgraded) {
-    await prisma.wallets.update({
-      where: { id: wallet.id },
-      data: { mnemonic: unlockedMnemonic.upgraded },
-    })
-  }
-
-  return {
-    ok: true,
-    wallet: {
-      walletId: wallet.id,
-      addressId: address.id,
-      address: address.address,
-      privateKey: unlockedKey.plaintext,
-      mnemonic: unlockedMnemonic.plaintext,
-      chainId: params.chainId,
-      network: params.network,
-    },
+  try {
+    const signing = await resolveSigningKey({ address, wallet })
+    return {
+      ok: true,
+      wallet: {
+        walletId: wallet.id,
+        addressId: address.id,
+        address: address.address,
+        privateKey: signing.privateKey,
+        mnemonic: signing.mnemonic,
+        chainId: params.chainId,
+        network: params.network,
+        keySource: signing.source,
+      },
+    }
+  } catch (e) {
+    console.error(e)
+    return {
+      ok: false,
+      message: e instanceof Error ? e.message : 'Failed to resolve signing key',
+    }
   }
 }

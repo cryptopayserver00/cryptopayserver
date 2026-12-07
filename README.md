@@ -53,22 +53,23 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 ### Wallets
 
 - Generate or import wallets via mnemonic or private key
+- HD wallets derive signing keys at use time (no long-lived per-address private-key ciphertext)
 - Multi-chain address derivation from a single seed
-- Balances, fee estimation, and on-chain / Lightning sends
+- Balances, fee estimation, and on-chain / Lightning sends; My Assets adds EVM NFT / DeFi / spending-cap views
 - Wallet password protection, backup reminders, and revoke / rotate controls
 - Lightning backends: LND, Core Lightning, LNBits, LNDHub, Blink, OpenNode
 
 ### Stores & account
 
 - Multi-store management tied to wallets
-- Checkout, payment, email, notification, and API key settings
-- Roles & permissions for team access
+- Checkout, payment, email, notification, API key, and webhook delivery-history settings
+- Roles & permissions for team access; **operation audit log** for key / payout / role changes
 - Account security: session cookies, optional **2FA (TOTP)**, password reset via SMTP
-- Store **API keys** (`X-API-Key`) for programmatic invoice creation
+- Store **API keys** (`X-API-Key`) for invoice create, lookup by `order_id`, and escrow actions
 
 ### Plugins
 
-- Shopify
+- Shopify (Admin API + HMAC webhook → invoice checkout)
 - Point of Sale
 - Pay Button
 - Crowdfunding

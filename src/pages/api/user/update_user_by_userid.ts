@@ -3,6 +3,7 @@ import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireAuthUserId, verifyPassword } from '@/lib/auth'
 import { decryptAndUpgrade, encryptSecret } from '@/lib/crypto/secrets'
+import { notifyAccountSecurity } from '@/lib/notifications/notify'
 import { VerifyAuthenticator } from '@/utils/totp'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
@@ -159,6 +160,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         status: 1,
       },
     })
+
+    if ('authenticator' in updateData) {
+      await notifyAccountSecurity(
+        userId,
+        updateData.authenticator
+          ? `Two-factor authentication enabled: ${new Date().toLocaleString()}`
+          : `Two-factor authentication disabled: ${new Date().toLocaleString()}`,
+        '/account?tab=tfauthentication'
+      )
+    }
+    if (updateData.email) {
+      await notifyAccountSecurity(
+        userId,
+        `Account email changed: ${new Date().toLocaleString()}`,
+        '/account?tab=account'
+      )
+    }
 
     return res.status(200).json({ message: '', result: true, data: null })
   } catch (e) {

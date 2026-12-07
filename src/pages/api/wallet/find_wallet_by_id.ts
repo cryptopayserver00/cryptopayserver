@@ -9,6 +9,8 @@ import {
   requireWalletPasswordIfSet,
 } from '@/lib/auth'
 import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -84,6 +86,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         data: { mnemonic: upgraded },
       })
     }
+
+    await writeOperationLog({
+      storeId: wallet.store_id,
+      actorUserId: session.userId,
+      actorEmail: await resolveActorEmail(session.userId),
+      action: AUDIT_ACTION.WALLET_MNEMONIC_REVEAL,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'wallet',
+      resourceId: wallet.id,
+      summary: 'Mnemonic phrase revealed',
+      req,
+    })
 
     return res.status(200).json({
       message: '',

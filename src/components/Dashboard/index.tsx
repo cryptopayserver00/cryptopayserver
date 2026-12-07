@@ -10,6 +10,7 @@ import {
   Store,
   Wallet,
 } from 'lucide-react'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -280,6 +281,60 @@ const Dashboard = () => {
             )
           })}
         </div>
+      ) : null}
+
+      {isStore && isWallet ? (
+        <GuideChecklist
+          guideId="dashboard-merchant-ready"
+          storeId={storeId}
+          title="Finish store setup"
+          description="Optional but recommended before going live. Dismiss anytime — reopen from the guide link."
+          steps={[
+            {
+              id: 'invoice',
+              title: 'Create your first invoice',
+              description: 'Verify pricing, destination address, and settlement.',
+              href: '/payments/invoices',
+              markable: true,
+              done: (overview?.invoices.total ?? 0) > 0,
+            },
+            {
+              id: 'email',
+              title: 'Configure store email',
+              description: 'SMTP + a Settled invoice rule so buyers and ops get mail.',
+              href: '/settings?tab=emails',
+              markable: true,
+            },
+            {
+              id: 'notifications',
+              title: 'Review in-app notifications',
+              description: 'Turn on escrow, payout, and security alerts you care about.',
+              href: '/account?tab=notifications',
+              markable: true,
+            },
+            {
+              id: 'webhooks',
+              title: 'Add a webhook endpoint',
+              description: 'Push invoice and escrow events to your booking backend.',
+              href: '/settings?tab=webhooks',
+              markable: true,
+            },
+            {
+              id: '2fa',
+              title: 'Enable two-factor authentication',
+              description: 'Protect login for anyone who can approve payouts.',
+              href: '/account?tab=tfauthentication',
+              markable: true,
+            },
+            {
+              id: 'escrow',
+              title: 'Decide on escrow / CREATE2',
+              description: 'Hold funds until booking confirmation; optional per-invoice deposits.',
+              href: '/settings?tab=escrow',
+              markable: true,
+            },
+          ]}
+        />
       ) : null}
 
       {isStore ? (

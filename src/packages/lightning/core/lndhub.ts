@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { LIGHTNINGNAME } from '@/packages/constants/blockchain';
+import { LIGHTNINGNAME } from '@/packages/constants/blockchain/lightning';
 import { createHash } from 'crypto';
 import { SatoshisToBtc } from '@/utils/number';
 
@@ -25,13 +25,50 @@ export class LNDHUB {
     if (!server) {
       return { baseUrl: '', login: '', password: '' };
     }
-    let baseUrl = server.split('@')[1];
-    if (baseUrl.slice(-1) === '/') {
-      baseUrl = baseUrl.slice(0, -1);
+
+    const input = server.trim();
+
+    // lndhub://login:password@https://host
+    if (input.toLowerCase().startsWith('lndhub://')) {
+      const rest = input.slice('lndhub://'.length);
+      const at = rest.lastIndexOf('@');
+      if (at <= 0) {
+        return { baseUrl: '', login: '', password: '' };
+      }
+      const [login = '', password = ''] = rest.slice(0, at).split(':');
+      let baseUrl = rest.slice(at + 1);
+      if (baseUrl.slice(-1) === '/') {
+        baseUrl = baseUrl.slice(0, -1);
+      }
+      return { baseUrl, login, password };
     }
-    const loginAndPassword = server.split('@')[0].substring('lndhub://'.length);
-    const [login = '', password = ''] = loginAndPassword.split(':');
-    return { baseUrl, login, password };
+
+    // https://login:password@host (type=lndhub;server=...)
+    try {
+      const url = new URL(input);
+      const login = decodeURIComponent(url.username || '');
+      const password = decodeURIComponent(url.password || '');
+      url.username = '';
+      url.password = '';
+      let baseUrl = `${url.protocol}//${url.host}${url.pathname}`.replace(/\/$/, '');
+      if (url.search) baseUrl += url.search;
+      return { baseUrl, login, password };
+    } catch {
+      return { baseUrl: '', login: '', password: '' };
+    }
+  }
+
+  /** Normalize a raw BlueWallet lndhub:// URL into a type= connection string. */
+  static normalizeConnectionText(text: string): string {
+    const raw = String(text || '').trim();
+    if (!raw.toLowerCase().startsWith('lndhub://')) {
+      return raw;
+    }
+    const { baseUrl, login, password } = this.parseServer(raw);
+    if (!baseUrl || !login) {
+      return raw;
+    }
+    return `type=lndhub;server=lndhub://${login}:${password}@${baseUrl}`;
   }
 
   static async authorize(baseUrl: string, login: string, password: string): Promise<[boolean, any?]> {
@@ -118,16 +155,18 @@ export class LNDHUB {
     description?: string,
     descriptionHash?: string,
     accessToken?: string,
-  ): Promise<string> {
+  ): Promise<{ paymentRequest: string; externalId?: string }> {
     try {
       if (!accessToken || !amount) {
-        return '';
+        return { paymentRequest: '' };
       }
-      const { baseUrl, login, password } = this.parseServer(server);
+      // amount is millisatoshis from the LIGHTNING facade; LNDHUB expects satoshis.
+      const amountSats = Math.max(1, Math.floor(amount / 1000));
+      const { baseUrl } = this.parseServer(server);
       const response: any = await this.axiosInstance.post(
         `${baseUrl}/addinvoice`,
         {
-          amt: amount.toString(),
+          amt: amountSats.toString(),
           description_hash: descriptionHash ? descriptionHash : undefined,
           memo: description ? description : undefined,
         },
@@ -138,12 +177,17 @@ export class LNDHUB {
         },
       );
       if (response.status === 200 && response.data) {
-        return response.data.payment_request;
+        return {
+          paymentRequest: String(response.data.payment_request || ''),
+          externalId: response.data.r_hash || response.data.payment_hash
+            ? String(response.data.r_hash || response.data.payment_hash)
+            : undefined,
+        };
       }
-      return '';
+      return { paymentRequest: '' };
     } catch (e) {
       console.error(e);
-      return '';
+      return { paymentRequest: '' };
     }
   }
 

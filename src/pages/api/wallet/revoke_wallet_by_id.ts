@@ -7,6 +7,8 @@ import {
   requireOwnedWallet,
   requireWalletPasswordIfSet,
 } from '@/lib/auth'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -37,7 +39,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const wallet = await prisma.wallets.findFirst({
       where: { id: owned.walletId, user_id: owned.userId, status: 1 },
-      select: { id: true, password: true },
+      select: { id: true, password: true, store_id: true },
     })
     if (!wallet) {
       return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
@@ -56,6 +58,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         where: { wallet_id: owned.walletId, user_id: owned.userId, status: 1 },
         data: { status: 2, private_key: '' },
       })
+    })
+
+    await writeOperationLog({
+      storeId: wallet.store_id,
+      actorUserId: owned.userId,
+      actorEmail: await resolveActorEmail(owned.userId),
+      action: AUDIT_ACTION.WALLET_REVOKE,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'wallet',
+      resourceId: wallet.id,
+      summary: 'Wallet revoked and secrets cleared',
+      req,
     })
 
     return res.status(200).json({ message: '', result: true, data: null })

@@ -2,6 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireAccountPassword, requireOwnedWallet } from '@/lib/auth'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handle(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -30,6 +32,14 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
       return
     }
 
+    const wallet = await prisma.wallets.findFirst({
+      where: { id: owned.walletId, user_id: owned.userId, status: 1 },
+      select: { id: true, store_id: true },
+    })
+    if (!wallet) {
+      return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
+    }
+
     await prisma.wallets.update({
       data: {
         is_backup: 1,
@@ -39,6 +49,18 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
         user_id: owned.userId,
         status: 1,
       },
+    })
+
+    await writeOperationLog({
+      storeId: wallet.store_id,
+      actorUserId: owned.userId,
+      actorEmail: await resolveActorEmail(owned.userId),
+      action: AUDIT_ACTION.WALLET_BACKUP_CONFIRM,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'wallet',
+      resourceId: wallet.id,
+      summary: 'Mnemonic backup confirmed',
+      req,
     })
 
     return res.status(200).json({ message: '', result: true, data: null })

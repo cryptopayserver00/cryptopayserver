@@ -1,6 +1,6 @@
 import * as net from 'net'
 import axios from 'axios'
-import { LIGHTNINGNAME } from '@/packages/constants/blockchain'
+import { LIGHTNINGNAME } from '@/packages/constants/blockchain/lightning'
 import { randomBytes } from 'crypto'
 import { MsatoshisToBtc } from '@/utils/number'
 
@@ -72,18 +72,19 @@ export class CLIGHTNING {
     description?: string,
     descriptionHash?: string,
     rune?: string
-  ): Promise<string> {
+  ): Promise<{ paymentRequest: string; externalId?: string }> {
     try {
       if (!rune) {
-        return ''
+        return { paymentRequest: '' }
       }
       const baseUrl = this.parseServer(server)
+      const label = description || `inv-${Date.now()}-${randomBytes(4).toString('hex')}`
       const response: any = await this.axiosInstance.post(
         `${baseUrl}/v1/invoice`,
         {
           amount_msat: amount.toString(),
-          description: description ? description : undefined,
-          label: description ? description : undefined,
+          description: description ? description : label,
+          label,
         },
         {
           headers: {
@@ -92,12 +93,15 @@ export class CLIGHTNING {
         }
       )
       if (response.status === 201 && response.data) {
-        return response.data.bolt11
+        return {
+          paymentRequest: String(response.data.bolt11 || ''),
+          externalId: response.data.payment_hash ? String(response.data.payment_hash) : undefined,
+        }
       }
-      return ''
+      return { paymentRequest: '' }
     } catch (e) {
       console.error(e)
-      return ''
+      return { paymentRequest: '' }
     }
   }
 

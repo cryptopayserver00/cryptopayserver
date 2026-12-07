@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, assertStoreOwnedByUser, forbidden, requireAuth } from '@/lib/auth'
-import { USER_ROLE } from '@/packages/constants'
+import { AUDIT_ACTION, AUDIT_CATEGORY, USER_ROLE } from '@/packages/constants'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -25,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
     const owned = await prisma.user_roles.findFirst({
       where: { id: Number(id), user_id: session.userId, status: 1 },
-      select: { id: true, store_id: true, role: true },
+      select: { id: true, store_id: true, role: true, email: true },
     })
     if (!owned) {
       return forbidden(res)
@@ -48,6 +49,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         user_id: session.userId,
         status: 1,
       },
+    })
+
+    await writeOperationLog({
+      storeId: owned.store_id,
+      actorUserId: session.userId,
+      actorEmail: await resolveActorEmail(session.userId),
+      action: AUDIT_ACTION.USER_ROLE_DELETE,
+      category: AUDIT_CATEGORY.ACCESS,
+      resourceType: 'user_role',
+      resourceId: owned.id,
+      summary: `Removed ${owned.email} (${owned.role})`,
+      metadata: { email: owned.email, role: owned.role },
+      req,
     })
 
     return res.status(200).json({

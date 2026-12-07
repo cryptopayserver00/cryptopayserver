@@ -17,7 +17,9 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import WebhookDataGrid from '@/components/DataList/WebhookDataGrid'
+import WebhookDeliveryHistory from '@/components/DataList/WebhookDeliveryHistory'
 import { useShallow } from 'zustand/react/shallow'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 export const Webhooks = () => {
   const [IsWebhook, setIsWebhook] = useState<boolean>(false)
@@ -124,36 +126,85 @@ export const Webhooks = () => {
   }, [payloadUrl])
 
   return (
-    <div>
+    <div className="space-y-6">
       {!IsWebhook ? (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-semibold tracking-tight text-foreground">Webhooks</h3>
-            <Button
-              onClick={() => {
-                setIsWebhook(true)
-              }}
-            >
-              Create Webhook
-            </Button>
+        <GuideChecklist
+          guideId="settings-webhooks"
+          storeId={storeId}
+          title="Webhook setup guide"
+          description="Deliver signed invoice and escrow events to your backend."
+          steps={[
+            {
+              id: 'url',
+              title: 'Create a webhook with HTTPS payload URL',
+              description: 'Secret is derived from the URL; keep it for signature verification.',
+              markable: true,
+            },
+            {
+              id: 'events',
+              title: 'Choose which events to receive',
+              description: 'Prefer store webhooks over per-invoice notification_url for production.',
+              markable: true,
+            },
+            {
+              id: 'verify',
+              title: 'Verify X-CryptoPay-Signature on your server',
+              description: 'HMAC-SHA256 of timestamp.body — see docs for the exact scheme.',
+              href: 'https://docs.cryptopayserver.online/features/webhooks',
+              markable: true,
+            },
+            {
+              id: 'test',
+              title: 'Enable automatic redelivery (optional)',
+              description:
+                'Failed deliveries retry with backoff (1m → 5m → 15m → 1h → 6h, up to 5 attempts).',
+              markable: true,
+            },
+            {
+              id: 'history',
+              title: 'Review delivery history and retry failures',
+              description: 'Use the history table below to inspect errors and manually redeliver.',
+              markable: true,
+            },
+          ]}
+        />
+      ) : null}
+
+      {!IsWebhook ? (
+        <div className="space-y-8">
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">Webhooks</h3>
+              <Button
+                onClick={() => {
+                  setIsWebhook(true)
+                }}
+              >
+                Create Webhook
+              </Button>
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              Webhooks allow CryptoPay Server to send HTTP events related to your store to another
+              server.
+            </p>
+
+            <div className="pt-2">
+              <WebhookDataGrid
+                source="none"
+                setIsWebhook={setIsWebhook}
+                setEventType={setEventType}
+                setPayloadUrl={setPayloadUrl}
+                setSecret={setSecret}
+                setShowAutomaticRedelivery={setShowAutomaticRedelivery}
+                setShowEnabled={setShowEnabled}
+                setModifyId={setModifyId}
+              />
+            </div>
           </div>
 
-          <p className="text-sm text-muted-foreground">
-            Webhooks allow CryptoPay Server to send HTTP events related to your store to another
-            server.
-          </p>
-
-          <div className="pt-2">
-            <WebhookDataGrid
-              source="none"
-              setIsWebhook={setIsWebhook}
-              setEventType={setEventType}
-              setPayloadUrl={setPayloadUrl}
-              setSecret={setSecret}
-              setShowAutomaticRedelivery={setShowAutomaticRedelivery}
-              setShowEnabled={setShowEnabled}
-              setModifyId={setModifyId}
-            />
+          <div className="border-t pt-6">
+            <WebhookDeliveryHistory />
           </div>
         </div>
       ) : (
@@ -220,8 +271,8 @@ export const Webhooks = () => {
                   Automatic redelivery
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  We will try to redeliver any failed delivery after 10 seconds, 1 minute and up to
-                  6 times after 10 minutes
+                  Failed deliveries retry automatically after 1 minute, then 5m, 15m, 1h, and 6h
+                  (up to 5 attempts). You can also retry manually from Delivery history.
                 </p>
               </div>
             </div>

@@ -57,6 +57,13 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/tool/find_crypto_price',
   // Public merchant promotion page
   '/api/store/find_public_store_by_id',
+  // Plugin public pages (access-token gated in handlers)
+  '/api/crowdfund/find_crowdfund_public',
+  '/api/crowdfund/create_crowdfund_invoice',
+  '/api/paybutton/create_pay_button_invoice',
+  '/api/pointofsale/create_point_of_sale_invoice',
+  // Shopify inbound webhook (HMAC verified in handler)
+  '/api/shopify/webhook',
 ])
 
 export const SCHEDULE_API_PREFIX = '/api/schedule/'

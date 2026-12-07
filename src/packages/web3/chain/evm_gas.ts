@@ -25,6 +25,11 @@ export function encodeErc20Transfer(to: string, amount: bigint): string {
   return iface.encodeFunctionData('transfer', [to, amount])
 }
 
+export function encodeErc20Approve(spender: string, amount: bigint): string {
+  const iface = new ethers.Interface(ERC20Abi)
+  return iface.encodeFunctionData('approve', [spender, amount])
+}
+
 export function toEvmQuantityWei(humanOrWei: string, decimals = 18): string {
   const raw = String(humanOrWei || '0').trim()
   if (!raw) return '0x0'

@@ -14,6 +14,7 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const Notification = () => {
   const [id, setId] = useState<number>(0)
@@ -139,6 +140,40 @@ const Notification = () => {
       <SectionHeader
         title="Notifications"
         description="Each toggle maps to a real event in your store. Turn off what you do not need."
+      />
+
+      <GuideChecklist
+        guideId="account-notifications"
+        storeId={storeId}
+        compact
+        title="What these toggles control"
+        description="Three channels: in-app (here), store Email rules (Settings → Emails), and server Telegram ops (TELEGRAM_INFORM_*)."
+        steps={[
+          {
+            id: 'security',
+            title: 'Keep Account & security on',
+            description: 'Login, password, 2FA, and API key changes.',
+            markable: true,
+          },
+          {
+            id: 'invoice',
+            title: 'Enable invoice settled / expired if you operate the desk',
+            description: 'Pairs well with Email rules for buyers.',
+            markable: true,
+          },
+          {
+            id: 'escrow',
+            title: 'Turn on Escrow + CREATE2 sweeps when using those flows',
+            description: 'Held / release / refund and sweep job outcomes.',
+            markable: true,
+          },
+          {
+            id: 'email',
+            title: 'Configure Email rules separately for outbound mail',
+            href: '/settings?tab=emails',
+            markable: true,
+          },
+        ]}
       />
 
       <Card>

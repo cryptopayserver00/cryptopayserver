@@ -3,7 +3,14 @@ import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireAuthUserId, assertStoreOwnedByUser, forbidden } from '@/lib/auth'
 import { createStoreNotification } from '@/lib/notifications/notify'
-import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE, USER_ROLE } from '@/packages/constants'
+import {
+  AUDIT_ACTION,
+  AUDIT_CATEGORY,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+  USER_ROLE,
+} from '@/packages/constants'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -106,6 +113,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       label: NOTIFICATION_TYPE.Team,
       message: `You were invited to ${store?.name || 'a store'} as ${role}.`,
       url: '/stores',
+    })
+
+    await writeOperationLog({
+      storeId,
+      actorUserId: userId,
+      actorEmail: await resolveActorEmail(userId),
+      action: AUDIT_ACTION.USER_ROLE_CREATE,
+      category: AUDIT_CATEGORY.ACCESS,
+      resourceType: 'user_role',
+      resourceId: userRole.id,
+      summary: `Invited ${invitee.email} as ${role}`,
+      metadata: { email: invitee.email, role },
+      req,
     })
 
     return res.status(200).json({

@@ -54,7 +54,7 @@ export async function contractHasBytecode(
     // fall through to account type
   }
   try {
-    const account = (await tronWeb.trx.getAccount(base58)) as { type?: string } | null
+    const account = (await tronWeb.trx.getAccount(base58)) as unknown as { type?: string } | null
     if (String(account?.type || '') === 'Contract') return true
   } catch {
     // ignore

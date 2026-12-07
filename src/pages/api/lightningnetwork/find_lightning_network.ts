@@ -91,6 +91,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         let balance = 0
         switch (item.kind) {
           case LIGHTNINGNAME.BLINK:
+            balance = await LIGHTNING.getBalance(
+              LIGHTNINGNAME.BLINK,
+              item.server,
+              creds.accessToken,
+              '',
+              creds.certthumbprint
+            )
             break
           case LIGHTNINGNAME.CLIGHTNING:
             balance = await LIGHTNING.getBalance(
@@ -103,6 +110,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             )
             break
           case LIGHTNINGNAME.LNBITS:
+            balance = await LIGHTNING.getBalance(
+              LIGHTNINGNAME.LNBITS,
+              item.server,
+              creds.accessToken
+            )
             break
           case LIGHTNINGNAME.LND:
             balance = await LIGHTNING.getBalance(
@@ -147,6 +159,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             break
           }
           case LIGHTNINGNAME.OPENNODE:
+            balance = await LIGHTNING.getBalance(
+              LIGHTNINGNAME.OPENNODE,
+              item.server,
+              creds.accessToken
+            )
             break
           default:
             break

@@ -32,6 +32,9 @@ import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import TransactionDataGrid from '@/components/DataList/TransactionDataGrid'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { SensitiveValue } from '@/components/Common/SensitiveValue'
+import NftsPanel from '@/components/Wallets/Assets/NftsPanel'
+import DefiPanel from '@/components/Wallets/Assets/DefiPanel'
+import SpendingCapsPanel from '@/components/Wallets/Assets/SpendingCapsPanel'
 
 import {
   useSnackPresistStore,
@@ -625,24 +628,54 @@ export default function MyAssets() {
       ) : null}
 
       {alignment === WALLET_ITEM_TYPE.NFTS ? (
-        <ComingSoonPanel
-          title="NFTs coming later"
-          description="NFT inventory is not indexed in CryptoPayServer yet. Use your preferred wallet or explorer for NFT holdings."
-        />
+        assetWallet?.address && assetWallet?.chainId ? (
+          <NftsPanel
+            walletId={walletId}
+            storeId={storeId}
+            chainId={Number(assetWallet.chainId)}
+            network={network}
+            chainName={chainName}
+          />
+        ) : (
+          <ComingSoonPanel
+            title="No address for this network"
+            description="This wallet does not have an address on the selected chain yet."
+          />
+        )
       ) : null}
 
       {alignment === WALLET_ITEM_TYPE.DEFI ? (
-        <ComingSoonPanel
-          title="DeFi positions coming later"
-          description="Liquidity and staking positions are not tracked here. This page focuses on payment balances."
-        />
+        assetWallet?.address && assetWallet?.chainId ? (
+          <DefiPanel
+            walletId={walletId}
+            storeId={storeId}
+            chainId={Number(assetWallet.chainId)}
+            network={network}
+            chainName={chainName}
+          />
+        ) : (
+          <ComingSoonPanel
+            title="No address for this network"
+            description="This wallet does not have an address on the selected chain yet."
+          />
+        )
       ) : null}
 
       {alignment === WALLET_ITEM_TYPE.SPENDINGCAPS ? (
-        <ComingSoonPanel
-          title="Spending caps coming later"
-          description="Token allowance review and revoke will land in a later release. Until then, manage approvals in a dedicated wallet or explorer."
-        />
+        assetWallet?.address && assetWallet?.chainId ? (
+          <SpendingCapsPanel
+            walletId={walletId}
+            storeId={storeId}
+            chainId={Number(assetWallet.chainId)}
+            network={network}
+            chainName={chainName}
+          />
+        ) : (
+          <ComingSoonPanel
+            title="No address for this network"
+            description="This wallet does not have an address on the selected chain yet."
+          />
+        )
       ) : null}
     </PageShell>
   )

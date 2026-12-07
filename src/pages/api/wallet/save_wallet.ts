@@ -11,6 +11,9 @@ import {
   requireAuthUserId,
 } from '@/lib/auth'
 import { encryptSecret } from '@/lib/crypto/secrets'
+import { bindPaymentSettingsForAddress } from '@/lib/wallet/bind-payment-settings'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -73,20 +76,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Cannot generate wallet', result: false, data: null })
     }
 
+    // HD-only + bind payment settings (parity with create_wallet).
     for (const account of walletAccount.account) {
-      await prisma.addresses.create({
+      const address = await prisma.addresses.create({
         data: {
           user_id: userId,
           wallet_id: wallet.id,
           address: account.address,
           chain_id: account.chain,
-          private_key: account.privateKey ? encryptSecret(account.privateKey) : '',
+          private_key: '',
           note: account.note ? account.note : '',
           network: account.isMainnet ? 1 : 2,
           status: 1,
         },
       })
+
+      await bindPaymentSettingsForAddress({
+        storeId,
+        addressId: address.id,
+        chainId: address.chain_id,
+        network: address.network,
+      })
     }
+
+    await writeOperationLog({
+      storeId,
+      actorUserId: userId,
+      actorEmail: await resolveActorEmail(userId),
+      action: AUDIT_ACTION.WALLET_IMPORT_MNEMONIC,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'wallet',
+      resourceId: wallet.id,
+      summary: 'Mnemonic wallet imported',
+      metadata: { addressCount: walletAccount.account.length },
+      req,
+    })
 
     return res.status(200).json({
       message: '',

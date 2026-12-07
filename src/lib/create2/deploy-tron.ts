@@ -142,7 +142,7 @@ async function contractHasBytecode(tronWeb: TronWeb, address: string): Promise<b
     // fall through
   }
   try {
-    const account = (await tronWeb.trx.getAccount(address)) as { type?: string } | null
+    const account = (await tronWeb.trx.getAccount(address)) as unknown as { type?: string } | null
     if (String(account?.type || '') === 'Contract') return true
   } catch {
     // ignore

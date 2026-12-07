@@ -7,6 +7,13 @@ import {
   STORE_PERMISSION,
 } from '@/lib/auth'
 import { broadcastTronMultisigProposal } from '@/lib/payout/multisig-tron'
+import { createStoreOwnerNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
+import {
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+} from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -59,6 +66,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })
+    }
+
+    if (!result.idempotent) {
+      await createStoreOwnerNotification({
+        storeId: access.storeId,
+        userId: access.userId,
+        network: Number(result.proposal.network) === 1 ? 1 : 2,
+        settingId: NOTIFICATION_SETTING_ID.MULTISIG_SIGNATURES,
+        label: NOTIFICATION_TYPE.Multisig,
+        message: `Multisig payout proposal #${result.proposal.id} broadcast${
+          result.txHash ? `: ${result.txHash}` : ''
+        }.`,
+        url: '/payments/payouts',
+      })
+      await createStoreOwnerNotification({
+        storeId: access.storeId,
+        userId: access.userId,
+        network: Number(result.proposal.network) === 1 ? 1 : 2,
+        settingId: NOTIFICATION_SETTING_ID.PAYOUT_UPDATES,
+        label: NOTIFICATION_TYPE.Payouts,
+        message: `Payout multisig broadcast for proposal #${result.proposal.id}${
+          result.txHash ? ` tx=${result.txHash}` : ''
+        }.`,
+        url: '/payments/payouts',
+      })
+      await deliverEmailRules({
+        storeId: access.storeId,
+        trigger: EMAIL_RULE_TRIGGER.PENDING_TX_BROADCAST,
+        vars: {
+          ProposalId: result.proposal.id,
+          PayoutId: result.proposal.payout_id,
+          Status: result.proposal.proposal_status,
+          TxHash: result.txHash || '',
+        },
+      })
     }
 
     return res.status(200).json({

@@ -12,6 +12,16 @@ import {
 import { releaseInvoiceEscrow } from '@/lib/escrow/release'
 import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
 import { INVOICE_WEBHOOK_EVENT } from '@/lib/invoice/webhook-payload'
+import { createStoreOwnerNotification } from '@/lib/notifications/notify'
+import {
+  deliverEmailRules,
+  invoiceEmailVars,
+} from '@/lib/email/deliver-rules'
+import {
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+} from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
@@ -86,6 +96,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           message: `Escrow released (${result.invoice.release_id})`,
           status: 1,
         },
+      })
+
+      await createStoreOwnerNotification({
+        storeId: result.invoice.store_id,
+        userId: Number(result.invoice.user_id) || undefined,
+        network: result.invoice.network,
+        settingId: NOTIFICATION_SETTING_ID.ESCROW_UPDATES,
+        label: NOTIFICATION_TYPE.Escrow,
+        message: `Escrow released on invoice #${result.invoice.order_id}.`,
+        url: `/payments/invoices/${result.invoice.order_id}`,
+      })
+      await deliverEmailRules({
+        storeId: result.invoice.store_id,
+        trigger: EMAIL_RULE_TRIGGER.ESCROW_RELEASED,
+        vars: invoiceEmailVars(result.invoice),
+        buyerEmail: result.invoice.buyer_email || result.invoice.notification_email,
       })
     }
 

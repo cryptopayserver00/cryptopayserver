@@ -3,6 +3,10 @@ import { WEB3 } from '@/packages/web3'
 import { FindTokenByChainIdsAndSymbol } from '@/utils/web3'
 import { COINS } from '@/packages/constants/blockchain'
 import {
+  AUDIT_ACTION,
+  AUDIT_CATEGORY,
+  AUDIT_OUTCOME,
+  EMAIL_RULE_TRIGGER,
   NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
   PAYOUT_MODE,
@@ -16,7 +20,9 @@ import { assertPayoutAllowedUnderEscrowPolicy } from '@/lib/escrow/policy'
 import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
 import { INVOICE_WEBHOOK_EVENT } from '@/lib/invoice/webhook-payload'
 import { createStoreNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { BigIsPositive } from '@/utils/number'
+import { writeOperationLog } from '@/lib/audit/write-operation-log'
 
 export type AutoSendResultItem = {
   payoutId: string
@@ -236,6 +242,25 @@ export async function executeEoaPayoutAutoSend(params: {
     console.error('auto-send notification failed', e)
   }
 
+  try {
+    await deliverEmailRules({
+      storeId: payout.store_id,
+      trigger: EMAIL_RULE_TRIGGER.PAYOUT_UPDATED,
+      vars: {
+        PayoutId: payoutIdStr,
+        Status: finalStatus,
+        Amount: payout.amount,
+        Crypto: payout.crypto,
+        CryptoAmount: payout.crypto_amount,
+        Address: payout.address,
+        Tx: txHash,
+        StoreId: payout.store_id,
+      },
+    })
+  } catch (e) {
+    console.error('auto-send email failed', e)
+  }
+
   return {
     payoutId: payoutIdStr,
     storeId: payout.store_id,
@@ -310,6 +335,28 @@ export async function runAutoPayoutSends(params?: {
         completed += 1
       } else {
         inProgress += 1
+      }
+
+      if (outcome.storeId) {
+        await writeOperationLog({
+          storeId: outcome.storeId,
+          actorUserId: null,
+          actorEmail: 'system:auto-send',
+          action: AUDIT_ACTION.PAYOUT_AUTO_SEND_RUN,
+          category: AUDIT_CATEGORY.PAYOUT,
+          resourceType: 'payout',
+          resourceId: outcome.payoutId,
+          outcome: outcome.ok ? AUDIT_OUTCOME.SUCCESS : AUDIT_OUTCOME.FAILURE,
+          summary: outcome.ok
+            ? `Auto-send payout #${outcome.payoutId} → ${outcome.status || 'ok'}`
+            : `Auto-send payout #${outcome.payoutId} failed`,
+          metadata: {
+            ok: outcome.ok,
+            status: outcome.status || null,
+            txHash: outcome.txHash || null,
+            message: outcome.message || null,
+          },
+        })
       }
     }
   }

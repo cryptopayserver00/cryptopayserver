@@ -7,6 +7,13 @@ import {
 } from '@/lib/auth'
 import { proposeTronMultisigPayout } from '@/lib/payout/multisig-tron'
 import { loadStoreTronDeployWalletMeta } from '@/lib/create2/store-tron-wallet'
+import { createStoreOwnerNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
+import {
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+} from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -70,6 +77,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })
+    }
+
+    if (!result.idempotent) {
+      await createStoreOwnerNotification({
+        storeId: access.storeId,
+        userId: access.userId,
+        network: Number(result.proposal.network) === 1 ? 1 : 2,
+        settingId: NOTIFICATION_SETTING_ID.MULTISIG_SIGNATURES,
+        label: NOTIFICATION_TYPE.Multisig,
+        message: `Multisig payout proposal #${result.proposal.id} needs signatures (threshold ${result.proposal.threshold}).`,
+        url: '/payments/payouts',
+      })
+      await deliverEmailRules({
+        storeId: access.storeId,
+        trigger: EMAIL_RULE_TRIGGER.PENDING_TX_CREATED,
+        vars: {
+          ProposalId: result.proposal.id,
+          PayoutId: result.proposal.payout_id,
+          Status: result.proposal.proposal_status,
+          Threshold: result.proposal.threshold,
+          FromAddress: result.proposal.from_address,
+          ToAddress: result.proposal.to_address,
+        },
+      })
     }
 
     return res.status(200).json({

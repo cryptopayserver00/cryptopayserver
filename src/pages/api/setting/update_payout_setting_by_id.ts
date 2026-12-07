@@ -10,7 +10,8 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { normalizePayoutMode } from '@/lib/payout/executor'
-import { PAYOUT_MODE } from '@/packages/constants'
+import { AUDIT_ACTION, AUDIT_CATEGORY, PAYOUT_MODE } from '@/packages/constants'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
 import { parseCpsNetworkId } from '@/lib/network'
 
@@ -35,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
     const owned = await prisma.payout_settings.findFirst({
       where: { id, status: 1 },
-      select: { id: true, store_id: true, network: true, chain_id: true },
+      select: { id: true, store_id: true, network: true, chain_id: true, auto_send: true },
     })
     if (!owned) {
       return forbidden(res)
@@ -175,6 +176,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
 
+    if (Object.keys(updateData).length === 0) {
+      return res.status(200).json({ message: 'Nothing to update', result: false, data: null })
+    }
+
     await prisma.payout_settings.update({
       data: updateData,
       where: {
@@ -183,6 +188,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         status: 1,
       },
     })
+
+    if (
+      updateData.auto_send !== undefined &&
+      Number(updateData.auto_send) !== Number(owned.auto_send)
+    ) {
+      await writeOperationLog({
+        storeId: owned.store_id,
+        actorUserId: session.userId,
+        actorEmail: await resolveActorEmail(session.userId),
+        action: AUDIT_ACTION.PAYOUT_AUTO_SEND_TOGGLE,
+        category: AUDIT_CATEGORY.PAYOUT,
+        resourceType: 'payout_setting',
+        resourceId: owned.id,
+        summary: `Payout auto-send ${Number(updateData.auto_send) === 1 ? 'enabled' : 'disabled'}`,
+        metadata: {
+          chainId: owned.chain_id,
+          network: owned.network,
+          from: owned.auto_send,
+          to: updateData.auto_send,
+        },
+        req,
+      })
+    }
 
     return res.status(200).json({ message: '', result: true, data: null })
   } catch (e) {

@@ -5,7 +5,7 @@ import { WEB3 } from '@/packages/web3'
 import { FindTokenByChainIdsAndSymbol } from '@/utils/web3'
 import { BTC } from '@/packages/web3/chain/btc'
 import { GweiToWei } from '@/utils/number'
-import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE } from '@/packages/constants'
+import { AUDIT_ACTION, AUDIT_CATEGORY, NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE } from '@/packages/constants'
 import { createStoreNotification } from '@/lib/notifications/notify'
 import { prisma } from '@/lib/prisma'
 import {
@@ -16,7 +16,8 @@ import {
   requireAuthUserId,
   requireWalletPasswordIfSet,
 } from '@/lib/auth'
-import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -84,6 +85,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         note: true,
         network: true,
         address: true,
+        chain_id: true,
       },
     })
 
@@ -125,22 +127,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return
     }
 
-    const privateKeyUpgrade = decryptAndUpgrade(address.private_key)
-    const mnemonicUpgrade = decryptAndUpgrade(wallet.mnemonic)
-    if (privateKeyUpgrade.upgraded) {
-      await prisma.addresses.update({
-        where: { id: address.id },
-        data: { private_key: privateKeyUpgrade.upgraded },
+    let signing
+    try {
+      signing = await resolveSigningKey({ address, wallet })
+    } catch (e) {
+      console.error(e)
+      return res.status(200).json({
+        message: e instanceof Error ? e.message : 'Failed to resolve signing key',
+        result: false,
+        data: null,
       })
     }
-    if (mnemonicUpgrade.upgraded) {
-      await prisma.wallets.update({
-        where: { id: wallet.id },
-        data: { mnemonic: mnemonicUpgrade.upgraded },
-      })
-    }
-    const privateKey = privateKeyUpgrade.plaintext
-    const mnemonic = mnemonicUpgrade.plaintext
 
     const token = FindTokenByChainIdsAndSymbol(WEB3.getChainIds(address.network === 1, chainId), coin)
     if (!token) {
@@ -154,8 +151,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const hash = await WEB3.sendTransaction(address.network === 1, {
       coin: token,
       value: value,
-      privateKey: privateKey,
-      mnemonic: mnemonic,
+      privateKey: signing.privateKey,
+      mnemonic: signing.mnemonic,
       feeRate: feeRate,
       btcType: coin === COINS.BTC ? BTC.getType(address.note) : undefined,
       from: address.address,
@@ -179,6 +176,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       label: NOTIFICATION_TYPE.Transaction,
       message: `Wallet send submitted: ${hash}`,
       url: '/payments/transactions',
+    })
+
+    await writeOperationLog({
+      storeId: wallet.store_id,
+      actorUserId: userId,
+      actorEmail: await resolveActorEmail(userId),
+      action: AUDIT_ACTION.TRANSACTION_SEND,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'transaction',
+      resourceId: hash,
+      summary: `Sent ${value} ${coin} from wallet #${walletId}`,
+      metadata: {
+        walletId,
+        chainId,
+        network,
+        from: fromAddress,
+        to: toAddress,
+        coin,
+        value,
+        hash,
+      },
+      req,
     })
 
     return res.status(200).json({

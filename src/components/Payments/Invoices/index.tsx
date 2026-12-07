@@ -24,6 +24,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 import InvoiceDataGrid from '../../DataList/InvoiceDataGrid'
 import { COINGECKO_IDS, CURRENCY, ORDER_TIME, ORDER_STATUS } from '@/packages/constants'
@@ -344,6 +345,41 @@ const PaymentInvoices = () => {
             }
           />
 
+          <GuideChecklist
+            guideId="invoice-create"
+            storeId={storeId}
+            compact
+            title="First invoice checklist"
+            description="Fill amount and chain, then optional buyer email / notifications. Escrow holds after settlement when enabled."
+            steps={[
+              {
+                id: 'amount',
+                title: 'Set amount, currency, chain, and crypto',
+                description: 'Rate is locked when the invoice is created.',
+                markable: true,
+              },
+              {
+                id: 'buyer',
+                title: 'Add buyer email if you want Email rules to reach them',
+                description: 'Also used when a rule has “send to buyer” enabled.',
+                markable: true,
+              },
+              {
+                id: 'notify',
+                title: 'Optional: notification URL / email on the invoice',
+                description: 'Store webhooks are preferred for production integrations.',
+                markable: true,
+              },
+              {
+                id: 'escrow',
+                title: 'If escrow is on, set beneficiary when known',
+                description: 'Can also be supplied at release time.',
+                markable: true,
+                done: !escrowEnabled,
+              },
+            ]}
+          />
+
           {sweepEnabled === false && (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
@@ -632,6 +668,34 @@ const PaymentInvoices = () => {
                 Create Invoice
               </Button>
             }
+          />
+
+          <GuideChecklist
+            guideId="invoices-list"
+            storeId={storeId}
+            compact
+            title="Invoice workflow"
+            description="Create → customer pays → settled (optional escrow held) → release / refund / CREATE2 sweep."
+            steps={[
+              {
+                id: 'create',
+                title: 'Create an invoice',
+                description: 'Use Create Invoice with the chain your store wallet supports.',
+                markable: true,
+              },
+              {
+                id: 'pay',
+                title: 'Have the customer pay the destination address',
+                description: 'Blockscan must be monitoring the network for settlement.',
+                markable: true,
+              },
+              {
+                id: 'escrow',
+                title: 'If held, open the invoice and use Escrow actions',
+                description: 'Release split, refund, or Broadcast / Propose CREATE2 sweep.',
+                markable: true,
+              },
+            ]}
           />
 
           <div className="flex flex-col items-stretch gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center">

@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireAuthUserId, assertStoreOwnedByUser, forbidden } from '@/lib/auth'
-import { ROLEPERMISSIONS, USER_ROLE } from '@/packages/constants'
+import { AUDIT_ACTION, AUDIT_CATEGORY, ROLEPERMISSIONS, USER_ROLE } from '@/packages/constants'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 
 const ALLOWED_PERMISSION_IDS = new Set(ROLEPERMISSIONS.map((p) => p.id))
 
@@ -65,6 +66,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         permissions: permissions,
         status: 1,
       },
+    })
+
+    await writeOperationLog({
+      storeId,
+      actorUserId: userId,
+      actorEmail: await resolveActorEmail(userId),
+      action: AUDIT_ACTION.ROLE_CREATE,
+      category: AUDIT_CATEGORY.ACCESS,
+      resourceType: 'role',
+      resourceId: create_role.id,
+      summary: `Custom role created: ${role}`,
+      metadata: { role, permissions },
+      req,
     })
 
     return res.status(200).json({

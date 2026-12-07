@@ -1,7 +1,16 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE, ORDER_STATUS } from '@/packages/constants'
+import {
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
+  ORDER_STATUS,
+} from '@/packages/constants'
 import { createStoreNotification } from '@/lib/notifications/notify'
+import {
+  deliverEmailRules,
+  invoiceEmailVars,
+} from '@/lib/email/deliver-rules'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
 import {
@@ -81,6 +90,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             url: `/payments/invoices/${invoice.order_id}`,
           })
         }
+
+        await deliverEmailRules({
+          storeId: invoice.store_id,
+          trigger: EMAIL_RULE_TRIGGER.INVOICE_EXPIRED,
+          vars: invoiceEmailVars({
+            ...updated,
+            order_status: ORDER_STATUS.Expired,
+          }),
+          buyerEmail: invoice.buyer_email || invoice.notification_email,
+        })
 
         const notifyBody = buildInvoiceWebhookData({
           ...updated,

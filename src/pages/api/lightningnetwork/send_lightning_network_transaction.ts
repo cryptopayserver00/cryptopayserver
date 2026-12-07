@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { LIGHTNINGNAME } from '@/packages/constants/blockchain'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
-import { LIGHTNING } from '@/packages/lightning'
+import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
 import {
   assertLightningOwnedByUser,
@@ -72,10 +72,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         .json({ message: 'Invalid find lightning network', result: false, data: null })
     }
 
-    const serverUrl = /^https?:\/\//i.test(find_lightning_network.server)
-      ? find_lightning_network.server
-      : `https://${find_lightning_network.server}`
-    const safeServer = await assertSafeHttpUrl(serverUrl, { allowHttp: true })
+    const safeServer = await assertSafeHttpUrl(
+      lightningProbeUrl(find_lightning_network.kind, find_lightning_network.server),
+      { allowHttp: true }
+    )
     if (!safeServer.ok) {
       return res.status(200).json({ message: safeServer.message, result: false, data: null })
     }
@@ -92,6 +92,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     switch (find_lightning_network.kind) {
       case LIGHTNINGNAME.BLINK:
+        isPay = await LIGHTNING.payInvoice(
+          LIGHTNINGNAME.BLINK,
+          find_lightning_network.server,
+          invoice,
+          creds.accessToken,
+          '',
+          creds.certthumbprint
+        )
         break
       case LIGHTNINGNAME.CLIGHTNING:
         isPay = await LIGHTNING.payInvoice(
@@ -105,6 +113,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         )
         break
       case LIGHTNINGNAME.LNBITS:
+        isPay = await LIGHTNING.payInvoice(
+          LIGHTNINGNAME.LNBITS,
+          find_lightning_network.server,
+          invoice,
+          creds.accessToken
+        )
         break
       case LIGHTNINGNAME.LND:
         isPay = await LIGHTNING.payInvoice(
@@ -158,6 +172,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         break
       }
       case LIGHTNINGNAME.OPENNODE:
+        isPay = await LIGHTNING.payInvoice(
+          LIGHTNINGNAME.OPENNODE,
+          find_lightning_network.server,
+          invoice,
+          creds.accessToken
+        )
         break
       default:
         break

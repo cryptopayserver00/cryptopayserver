@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { LIGHTNINGNAME } from '@/packages/constants/blockchain';
+import { LIGHTNINGNAME } from '@/packages/constants/blockchain/lightning';
 import { BtcToMsatoshis, MsatoshisToBtc } from '@/utils/number';
 
 // lnd's REST API documentation:
@@ -81,10 +81,10 @@ export class LND {
     descriptionHash?: string,
     macaroon?: string,
     certthumbprint?: string,
-  ): Promise<string> {
+  ): Promise<{ paymentRequest: string; externalId?: string }> {
     try {
       if (!macaroon) {
-        return '';
+        return { paymentRequest: '' };
       }
       const baseUrl = this.parseServer(server);
       const response: any = await this.axiosInstance.post(
@@ -102,12 +102,17 @@ export class LND {
         },
       );
       if (response.status === 200 && response.data) {
-        return response.data.payment_request;
+        return {
+          paymentRequest: String(response.data.payment_request || ''),
+          externalId: response.data.r_hash
+            ? Buffer.from(response.data.r_hash, 'base64').toString('hex')
+            : undefined,
+        };
       }
-      return '';
+      return { paymentRequest: '' };
     } catch (e) {
       console.error(e);
-      return '';
+      return { paymentRequest: '' };
     }
   }
 

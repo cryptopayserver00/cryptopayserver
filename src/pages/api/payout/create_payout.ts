@@ -7,6 +7,7 @@ import {
   GenerateOrderIDByTime,
 } from '@/utils/number'
 import {
+  EMAIL_RULE_TRIGGER,
   NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
   PAYOUT_SOURCE_TYPE,
@@ -14,6 +15,7 @@ import {
   PULL_PAYMENT_STATUS,
 } from '@/packages/constants'
 import { createStoreNotification } from '@/lib/notifications/notify'
+import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/auth'
 import { readAccessToken, verifyPublicResource } from '@/lib/security/public-token'
@@ -246,6 +248,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           url: '/payments/payouts',
         })
       }
+    }
+
+    const payoutVars = {
+      PayoutId: payout.payout_id,
+      Status: payout.payout_status,
+      Amount: payout.amount,
+      Crypto: payout.crypto,
+      CryptoAmount: payout.crypto_amount,
+      Address: payout.address,
+      StoreId: payout.store_id,
+    }
+    await deliverEmailRules({
+      storeId: payout.store_id,
+      trigger: EMAIL_RULE_TRIGGER.PAYOUT_CREATED,
+      vars: payoutVars,
+    })
+    if (payout.payout_status === PAYOUT_STATUS.AwaitingPayment) {
+      await deliverEmailRules({
+        storeId: payout.store_id,
+        trigger: EMAIL_RULE_TRIGGER.PAYOUT_APPROVED,
+        vars: payoutVars,
+      })
     }
 
     return res.status(200).json({

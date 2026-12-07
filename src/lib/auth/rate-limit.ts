@@ -10,11 +10,11 @@ type Bucket = {
 const buckets = new Map<string, Bucket>()
 
 /**
- * Resolve client IP for rate limiting.
+ * Resolve client IP.
  * By default ignore X-Forwarded-For (spoofable). Set TRUST_PROXY=true when
  * sitting behind a trusted reverse proxy that strips/overwrites XFF.
  */
-function clientKey(req: NextApiRequest, scope: string): string {
+export function getClientIp(req: NextApiRequest): string {
   let ip = req.socket?.remoteAddress || 'unknown'
 
   if (process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1') {
@@ -26,7 +26,11 @@ function clientKey(req: NextApiRequest, scope: string): string {
     if (first) ip = first
   }
 
-  return `${scope}:${ip}`
+  return ip
+}
+
+function clientKey(req: NextApiRequest, scope: string): string {
+  return `${scope}:${getClientIp(req)}`
 }
 
 function rejectTooMany(

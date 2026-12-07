@@ -10,7 +10,9 @@ import {
   requireAuth,
   requireWalletPasswordIfSet,
 } from '@/lib/auth'
-import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -49,7 +51,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const wallet = await prisma.wallets.findFirst({
       where: { id: walletId, user_id: session.userId, status: 1 },
-      select: { id: true, password: true },
+      select: { id: true, password: true, mnemonic: true, store_id: true },
     })
     if (!wallet) {
       return forbidden(res)
@@ -86,23 +88,49 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         id: true,
         address: true,
         private_key: true,
+        note: true,
+        chain_id: true,
+        network: true,
+        wallet_id: true,
       },
     })
 
     const data = []
     for (const item of addresses) {
-      const { plaintext, upgraded } = decryptAndUpgrade(item.private_key)
-      if (upgraded) {
-        await prisma.addresses.update({
-          where: { id: item.id },
-          data: { private_key: upgraded },
+      try {
+        const signing = await resolveSigningKey({
+          address: item,
+          wallet,
+          // Export should not wipe keys as a side effect of browsing; still OK to clear on HD.
+          clearStoredPrivateKey: true,
+        })
+        data.push({
+          address: item.address,
+          privateKey: signing.privateKey,
+          source: signing.source,
+        })
+      } catch (e) {
+        console.error(e)
+        return res.status(200).json({
+          message: e instanceof Error ? e.message : 'Failed to resolve private key',
+          result: false,
+          data: null,
         })
       }
-      data.push({
-        address: item.address,
-        privateKey: plaintext,
-      })
     }
+
+    await writeOperationLog({
+      storeId: wallet.store_id,
+      actorUserId: session.userId,
+      actorEmail: await resolveActorEmail(session.userId),
+      action: AUDIT_ACTION.WALLET_PRIVATE_KEY_EXPORT,
+      category: AUDIT_CATEGORY.WALLET,
+      resourceType: 'wallet',
+      resourceId: wallet.id,
+      summary: `Private key exported for chain ${chainId} / network ${network}`,
+      metadata: { chainId, network, addressCount: data.length },
+      req,
+    })
 
     return res.status(200).json({
       message: '',

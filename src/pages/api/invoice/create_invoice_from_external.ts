@@ -10,9 +10,17 @@ import {
   DEPOSIT_MODE,
   ESCROW_STATUS,
   INVOICE_SOURCE_TYPE,
+  EMAIL_RULE_TRIGGER,
+  NOTIFICATION_SETTING_ID,
+  NOTIFICATION_TYPE,
   ORDER_STATUS,
   PAYMENT_REQUEST_STATUS,
 } from '@/packages/constants'
+import { createStoreNotification } from '@/lib/notifications/notify'
+import {
+  deliverEmailRules,
+  invoiceEmailVars,
+} from '@/lib/email/deliver-rules'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/auth'
 import { resolveAndValidateInvoicePrice } from '@/lib/security/invoice-price'
@@ -284,6 +292,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           status: 1,
         },
       ],
+    })
+
+    await createStoreNotification({
+      userId,
+      storeId,
+      network,
+      settingId: NOTIFICATION_SETTING_ID.INVOICE_CREATED,
+      label: NOTIFICATION_TYPE.Invoice,
+      message: `New invoice #${orderId} is awaiting payment.`,
+      url: `/payments/invoices/${orderId}`,
+    })
+
+    const emailVars = invoiceEmailVars(invoice)
+    const buyerEmail = invoice.buyer_email || invoice.notification_email || email
+    await deliverEmailRules({
+      storeId,
+      trigger: EMAIL_RULE_TRIGGER.INVOICE_CREATED,
+      vars: emailVars,
+      buyerEmail,
+    })
+    await deliverEmailRules({
+      storeId,
+      trigger: EMAIL_RULE_TRIGGER.INVOICE_PROCESSING,
+      vars: emailVars,
+      buyerEmail,
     })
 
     return res.status(200).json({

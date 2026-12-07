@@ -3,11 +3,11 @@ import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import {
   BigIsPositive,
   BtcToMsatoshis,
-  BtcToSatoshis,
   GenerateOrderIDByTime,
 } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import {
+  EMAIL_RULE_TRIGGER,
   ESCROW_STATUS,
   INVOICE_SOURCE_TYPE,
   NOTIFICATION_SETTING_ID,
@@ -15,8 +15,12 @@ import {
   ORDER_STATUS,
 } from '@/packages/constants'
 import { createStoreNotification } from '@/lib/notifications/notify'
+import {
+  deliverEmailRules,
+  invoiceEmailVars,
+} from '@/lib/email/deliver-rules'
 import { CHAINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
-import { LIGHTNING } from '@/packages/lightning'
+import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
 import { prisma } from '@/lib/prisma'
 import {
@@ -221,6 +225,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         where: {
           user_id: userId,
           store_id: storeId,
+          network,
           enabled: 1,
           status: 1,
         },
@@ -228,15 +233,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
       if (find_lightning_network) {
         if (showBtcLn === 1) {
-          const serverUrl = /^https?:\/\//i.test(find_lightning_network.server)
-            ? find_lightning_network.server
-            : `https://${find_lightning_network.server}`
-          const safeLn = await assertSafeHttpUrl(serverUrl, { allowHttp: true })
+          const safeLn = await assertSafeHttpUrl(
+            lightningProbeUrl(find_lightning_network.kind, find_lightning_network.server),
+            { allowHttp: true }
+          )
           if (!safeLn.ok) {
             return res.status(200).json({ message: safeLn.message, result: false, data: null })
           }
 
           const lndDescription = `Pay invoice (Order ID: ${orderId})`
+          const amountMsat = BtcToMsatoshis(priced.cryptoAmount)
           const lnCreds = unwrapLightningCredentials(find_lightning_network)
           if (Object.keys(lnCreds.upgrades).length > 0) {
             await prisma.wallet_lightning_networks.update({
@@ -244,14 +250,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               data: lnCreds.upgrades,
             })
           }
+
+          let lnResult: { paymentRequest: string; externalId?: string } = {
+            paymentRequest: '',
+          }
+
           switch (find_lightning_network.kind) {
             case LIGHTNINGNAME.BLINK:
+              lnResult = await LIGHTNING.addInvoice(
+                LIGHTNINGNAME.BLINK,
+                find_lightning_network.server,
+                amountMsat,
+                lndDescription,
+                '',
+                lnCreds.accessToken,
+                '',
+                lnCreds.certthumbprint
+              )
               break
             case LIGHTNINGNAME.CLIGHTNING:
-              lightningInvoice = await LIGHTNING.addInvoice(
+              lnResult = await LIGHTNING.addInvoice(
                 LIGHTNINGNAME.CLIGHTNING,
                 find_lightning_network.server,
-                BtcToMsatoshis(priced.cryptoAmount),
+                amountMsat,
                 lndDescription,
                 '',
                 '',
@@ -261,12 +282,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               )
               break
             case LIGHTNINGNAME.LNBITS:
+              lnResult = await LIGHTNING.addInvoice(
+                LIGHTNINGNAME.LNBITS,
+                find_lightning_network.server,
+                amountMsat,
+                lndDescription,
+                '',
+                lnCreds.accessToken
+              )
               break
             case LIGHTNINGNAME.LND:
-              lightningInvoice = await LIGHTNING.addInvoice(
+              lnResult = await LIGHTNING.addInvoice(
                 LIGHTNINGNAME.LND,
                 find_lightning_network.server,
-                BtcToMsatoshis(priced.cryptoAmount),
+                amountMsat,
                 lndDescription,
                 '',
                 '',
@@ -313,10 +342,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                 access_token = String(data.accessToken || '')
               }
 
-              lightningInvoice = await LIGHTNING.addInvoice(
+              lnResult = await LIGHTNING.addInvoice(
                 LIGHTNINGNAME.LNDHUB,
                 find_lightning_network.server,
-                BtcToSatoshis(priced.cryptoAmount),
+                amountMsat,
                 lndDescription,
                 '',
                 access_token
@@ -324,10 +353,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               break
             }
             case LIGHTNINGNAME.OPENNODE:
+              lnResult = await LIGHTNING.addInvoice(
+                LIGHTNINGNAME.OPENNODE,
+                find_lightning_network.server,
+                amountMsat,
+                lndDescription,
+                '',
+                lnCreds.accessToken
+              )
               break
             default:
               break
           }
+
+          lightningInvoice = lnResult.paymentRequest
+          lightningUrl = lnResult.externalId || ''
 
           if (!lightningInvoice || lightningInvoice === '') {
             return res
@@ -456,6 +496,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       label: NOTIFICATION_TYPE.Invoice,
       message: `New invoice #${orderId} is awaiting payment.`,
       url: `/payments/invoices/${orderId}`,
+    })
+
+    const emailVars = invoiceEmailVars(invoice)
+    const invoiceBuyerEmail = invoice.buyer_email || invoice.notification_email
+    await deliverEmailRules({
+      storeId,
+      trigger: EMAIL_RULE_TRIGGER.INVOICE_CREATED,
+      vars: emailVars,
+      buyerEmail: invoiceBuyerEmail,
+    })
+    await deliverEmailRules({
+      storeId,
+      trigger: EMAIL_RULE_TRIGGER.INVOICE_PROCESSING,
+      vars: emailVars,
+      buyerEmail: invoiceBuyerEmail,
     })
 
     return res.status(200).json({

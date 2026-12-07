@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { LIGHTNINGNAME } from '@/packages/constants/blockchain'
-import { LIGHTNING } from '@/packages/lightning'
+import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
+import { LNDHUB } from '@/packages/lightning/core/lndhub'
 import { requireAuth, rateLimit } from '@/lib/auth'
 import { assertSafeHttpUrl } from '@/lib/security/safe-url'
 
@@ -20,7 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return
     }
 
-    const text = req.body.text
+    const text = LNDHUB.normalizeConnectionText(String(req.body.text || ''))
     if (!text) {
       return res.status(200).json({ message: 'Invalid text', result: false, data: null })
     }
@@ -43,15 +44,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const type = values['type'].toUpperCase()
     const server = values['server']
     const macaroon = values['macaroon']
-    const certthumbprint = values['certthumbprint']
     const rune = values['rune']
+    const apiKey = values['api-key'] || values['api_key']
+    const walletId = values['wallet-id'] || values['wallet_id']
+    const certthumbprint = values['certthumbprint'] || walletId
 
     if (!Object.values(LIGHTNINGNAME).includes(type as LIGHTNINGNAME)) {
       return res.status(200).json({ message: 'Invalid lightning name', result: false, data: null })
     }
 
-    const serverUrl = /^https?:\/\//i.test(server) ? server : `https://${server}`
-    const safeServer = await assertSafeHttpUrl(serverUrl, { allowHttp: true })
+    const safeServer = await assertSafeHttpUrl(lightningProbeUrl(type, server), {
+      allowHttp: true,
+    })
     if (!safeServer.ok) {
       return res.status(200).json({ message: safeServer.message, result: false, data: null })
     }
@@ -61,7 +65,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       server,
       macaroon,
       certthumbprint,
-      rune
+      rune,
+      apiKey,
+      walletId
     )
 
     if (!isAuthorized) {

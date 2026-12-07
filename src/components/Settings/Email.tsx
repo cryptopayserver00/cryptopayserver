@@ -36,6 +36,7 @@ import {
 
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { EMAIL_RULE_TIGGER_DATAS } from '@/packages/constants'
+import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
@@ -93,20 +94,28 @@ const Emails = () => {
 
   const onClickSaveRule = async () => {
     try {
-      if (!trigger || !recipients || !subject || !body) {
+      if (!trigger || !subject || !body) {
         setSnackSeverity('error')
-        setSnackMessage('Please complete all required rule fields')
+        setSnackMessage('Please complete trigger, subject, and body')
+        setSnackOpen(true)
+        return
+      }
+      if (!recipients.trim() && !showSendToBuyer) {
+        setSnackSeverity('error')
+        setSnackMessage('Provide recipients or enable send to buyer')
         setSnackOpen(true)
         return
       }
 
-      const emails = recipients.split(',')
-      for (const item of emails) {
-        if (!IsValidEmail(item.trim())) {
-          setSnackSeverity('error')
-          setSnackMessage('Please enter a valid email')
-          setSnackOpen(true)
-          return
+      if (recipients.trim()) {
+        const emails = recipients.split(',')
+        for (const item of emails) {
+          if (!IsValidEmail(item.trim())) {
+            setSnackSeverity('error')
+            setSnackMessage('Please enter a valid email')
+            setSnackOpen(true)
+            return
+          }
         }
       }
 
@@ -316,6 +325,35 @@ const Emails = () => {
 
   return (
     <div className="space-y-8">
+      <GuideChecklist
+        guideId="settings-email"
+        storeId={storeId}
+        title="Email setup guide"
+        description="Store SMTP powers password-style buyer mail and custom rules. System SMTP in .env is only for account password reset."
+        steps={[
+          {
+            id: 'smtp',
+            title: 'Save SMTP server settings',
+            description: 'Host, port, sender, login, and password. TLS for 465/587 as required by your provider.',
+            done: Boolean(id),
+            markable: true,
+          },
+          {
+            id: 'test',
+            title: 'Send a test email',
+            description: 'Confirm the store can reach your inbox before relying on rules.',
+            done: Boolean(id),
+            markable: true,
+          },
+          {
+            id: 'rules',
+            title: 'Create an Invoice Settled rule',
+            description: 'Add recipients and optional “send to buyer”. Use placeholders like {OrderId}.',
+            markable: true,
+          },
+        ]}
+      />
+
       {page === 1 && (
         <div className="space-y-8">
           <div className="space-y-4 max-w-xl">
@@ -554,6 +592,10 @@ const Emails = () => {
           <div className="space-y-2">
             <Label htmlFor="subject">Subject*</Label>
             <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <p className="text-xs text-muted-foreground">
+              Placeholders like {'{OrderId}'}, {'{Amount}'}, {'{Crypto}'}, {'{Status}'},{' '}
+              {'{BuyerEmail}'}, {'{PayoutId}'}, {'{TxHash}'} are replaced when the email is sent.
+            </p>
           </div>
 
           <div className="space-y-2">

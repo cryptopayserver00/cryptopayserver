@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, assertStoreOwnedByUser, forbidden, requireAuth } from '@/lib/auth'
-import { USER_ROLE } from '@/packages/constants'
+import { AUDIT_ACTION, AUDIT_CATEGORY, USER_ROLE } from '@/packages/constants'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -57,6 +58,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         data: null,
       })
     }
+
+    await writeOperationLog({
+      storeId: owned.store_id,
+      actorUserId: session.userId,
+      actorEmail: await resolveActorEmail(session.userId),
+      action: AUDIT_ACTION.ROLE_DELETE,
+      category: AUDIT_CATEGORY.ACCESS,
+      resourceType: 'role',
+      resourceId: owned.id,
+      summary: `Custom role deleted: ${owned.role}`,
+      metadata: { role: owned.role },
+      req,
+    })
 
     return res.status(200).json({
       message: '',
