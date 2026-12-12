@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
 import {
   AlertDialog,
@@ -31,6 +32,7 @@ import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 
 export const Roles = () => {
+  const { t } = useTranslation()
   const [page, setPage] = useState<number>(1)
 
   const [id, setId] = useState<number>(0)
@@ -68,7 +70,7 @@ export const Roles = () => {
 
         if (ids.length === 0) {
           setSnackSeverity('error')
-          setSnackMessage('Please turn on at least one permissions!')
+          setSnackMessage(t('settings.roles.atLeastOnePermission'))
           setSnackOpen(true)
           return
         }
@@ -81,13 +83,13 @@ export const Roles = () => {
 
         if (response.result) {
           setSnackSeverity('success')
-          setSnackMessage('Saved successfully!')
+          setSnackMessage(t('settings.shared.savedSuccessfully'))
           setSnackOpen(true)
 
           setPage(1)
         } else {
           setSnackSeverity('error')
-          setSnackMessage('Save failed!')
+          setSnackMessage(t('settings.shared.saveFailed'))
           setSnackOpen(true)
         }
       } catch (e) {
@@ -108,7 +110,7 @@ export const Roles = () => {
 
         if (ids.length === 0) {
           setSnackSeverity('error')
-          setSnackMessage('Please turn on at least one permissions!')
+          setSnackMessage(t('settings.roles.atLeastOnePermission'))
           setSnackOpen(true)
           return
         }
@@ -122,13 +124,13 @@ export const Roles = () => {
 
         if (response.result) {
           setSnackSeverity('success')
-          setSnackMessage('Saved successfully!')
+          setSnackMessage(t('settings.shared.savedSuccessfully'))
           setSnackOpen(true)
 
           setPage(1)
         } else {
           setSnackSeverity('error')
-          setSnackMessage('Save failed!')
+          setSnackMessage(t('settings.shared.saveFailed'))
           setSnackOpen(true)
         }
       } catch (e) {
@@ -173,14 +175,16 @@ export const Roles = () => {
       {page === 1 && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-semibold tracking-tight text-foreground">Roles</h3>
+            <h3 className="text-xl font-semibold tracking-tight text-foreground">
+              {t('settings.roles.title')}
+            </h3>
             <Button
               size="lg"
               onClick={() => {
                 setPage(2)
               }}
             >
-              Add Roles
+              {t('settings.roles.addRoles')}
             </Button>
           </div>
           <div>
@@ -192,7 +196,9 @@ export const Roles = () => {
       {page === 2 && (
         <div className="space-y-6 max-w-2xl">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-semibold tracking-tight text-foreground">Create role</h3>
+            <h3 className="text-xl font-semibold tracking-tight text-foreground">
+              {t('settings.roles.createRole')}
+            </h3>
 
             <div className="flex items-center gap-3">
               <Button
@@ -203,7 +209,7 @@ export const Roles = () => {
                   setPage(1)
                 }}
               >
-                Return
+                {t('settings.shared.return')}
               </Button>
               <Button
                 size="lg"
@@ -212,13 +218,13 @@ export const Roles = () => {
                 }}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
               >
-                Save
+                {t('common.save')}
               </Button>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="role-name">Role</Label>
+            <Label htmlFor="role-name">{t('settings.roles.roleName')}</Label>
             <Input
               id="role-name"
               className="max-w-md"
@@ -230,7 +236,7 @@ export const Roles = () => {
           </div>
 
           <div className="space-y-3 pt-2">
-            <Label className="text-base font-medium">Permissions</Label>
+            <Label className="text-base font-medium">{t('settings.roles.permissionsLabel')}</Label>
             <div className="space-y-3">
               {permissions &&
                 permissions.length > 0 &&
@@ -254,11 +260,13 @@ export const Roles = () => {
                               htmlFor={`perm-${item.id}`}
                               className="text-sm font-semibold cursor-pointer text-foreground"
                             >
-                              {item.title}
+                              {t(`settings.roles.permissionItems.${index}.title`)}
                             </label>
                             <span className="text-xs text-muted-foreground">{item.tag}</span>
                           </div>
-                          <p className="text-xs text-muted-foreground">{item.description}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {t(`settings.roles.permissionItems.${index}.description`)}
+                          </p>
                         </div>
                       </div>
                     </CardContent>
@@ -288,6 +296,7 @@ interface TableType {
 }
 
 function StoreRoles(props: TableType) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
 
@@ -356,7 +365,7 @@ function StoreRoles(props: TableType) {
         await init(userId, storeId)
 
         setSnackSeverity('success')
-        setSnackMessage('Removed successfully!')
+        setSnackMessage(t('settings.shared.removedSuccessfully'))
         setSnackOpen(true)
         setPendingDeleteId(null)
       }
@@ -377,10 +386,10 @@ function StoreRoles(props: TableType) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Role</TableHead>
-            <TableHead>Permissions</TableHead>
-            <TableHead>In use</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>{t('settings.shared.role')}</TableHead>
+            <TableHead>{t('settings.shared.permissions')}</TableHead>
+            <TableHead>{t('settings.shared.inUse')}</TableHead>
+            <TableHead className="text-right">{t('settings.shared.actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -390,9 +399,9 @@ function StoreRoles(props: TableType) {
                 <TableCell className="font-medium">{row.role}</TableCell>
                 <TableCell>
                   <div className="space-y-0.5">
-                    {row.permissions.map((item: string, index: number) => (
+                    {row.permissionids.map((permId: number, index: number) => (
                       <p key={index} className="text-sm">
-                        {item}
+                        {t(`settings.roles.permissionItems.${permId - 1}.title`)}
                       </p>
                     ))}
                   </div>
@@ -414,7 +423,7 @@ function StoreRoles(props: TableType) {
                           props.editPermissions(row.rid, row.role, row.permissionids)
                         }}
                       >
-                        Edit
+                        {t('settings.shared.edit')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -422,7 +431,7 @@ function StoreRoles(props: TableType) {
                         className="text-destructive hover:text-destructive"
                         onClick={() => setPendingDeleteId(row.rid)}
                       >
-                        Remove
+                        {t('settings.shared.remove')}
                       </Button>
                     </div>
                   )}
@@ -432,7 +441,7 @@ function StoreRoles(props: TableType) {
           ) : (
             <TableRow>
               <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                No rows
+                {t('settings.shared.noRows')}
               </TableCell>
             </TableRow>
           )}
@@ -447,13 +456,13 @@ function StoreRoles(props: TableType) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove role?</AlertDialogTitle>
+            <AlertDialogTitle>{t('settings.roles.table.removeTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Users assigned this role may lose access until you assign another role.
+              {t('settings.roles.table.removeDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => {
@@ -461,7 +470,7 @@ function StoreRoles(props: TableType) {
                 if (pendingDeleteId !== null) onClickRemove(pendingDeleteId)
               }}
             >
-              Remove role
+              {t('settings.roles.table.removeRole')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

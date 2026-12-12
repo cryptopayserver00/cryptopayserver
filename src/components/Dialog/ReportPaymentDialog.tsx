@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -28,6 +29,7 @@ interface DialogType {
 }
 
 export default function ReportPaymentDialog(props: DialogType) {
+  const { t } = useTranslation()
   const [issueWallet, setIssueWallet] = useState<string>('')
   const [issuePaymentMethod, setIssuePaymentMethod] = useState<string>('')
   const [issueMessage, setIssueMessage] = useState('')
@@ -68,7 +70,7 @@ export default function ReportPaymentDialog(props: DialogType) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5" />
-            Report An Issue
+            {t('dialogs.reportPayment.title')}
           </DialogTitle>
         </DialogHeader>
 

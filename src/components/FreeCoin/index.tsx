@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CheckCircle2, ExternalLink, Gift, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
 
@@ -14,6 +15,7 @@ import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import { useShallow } from 'zustand/react/shallow'
 
 const FreeCoin = () => {
+  const { t } = useTranslation()
   const [page, setPage] = useState<number>(1)
   const [blockExplorerLink, setBlockExplorerLink] = useState<string>('')
   const [claimedCoin, setClaimedCoin] = useState<string>('')
@@ -75,10 +77,7 @@ const FreeCoin = () => {
 
   return (
     <PageShell>
-      <PageHeader
-        title="Get Testnet Coins"
-        description="Claim from our faucet or open a third-party faucet for each chain. Built-in claims are capped at about $100 USD equivalent."
-      />
+      <PageHeader title={t('freecoin.title')} description={t('freecoin.description')} />
 
       {page === 1 ? (
         <FreeCoinSelectChainAndCryptoCard
@@ -93,10 +92,9 @@ const FreeCoin = () => {
             <CheckCircle2 className="h-9 w-9" strokeWidth={1.5} />
           </div>
 
-          <p className="mt-5 text-xl font-semibold tracking-tight">Claim submitted</p>
+          <p className="mt-5 text-xl font-semibold tracking-tight">{t('freecoin.claimSubmitted')}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {claimedCoin ? `${claimedCoin} ` : ''}was sent to your address. Confirmations may take a
-            moment on testnet.
+            {t('freecoin.claimSubmittedDesc', { coin: claimedCoin ? `${claimedCoin} ` : '' })}
           </p>
 
           {blockExplorerLink ? (
@@ -107,7 +105,7 @@ const FreeCoin = () => {
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               <ExternalLink className="h-4 w-4" />
-              View on block explorer
+              {t('freecoin.viewExplorer')}
             </Link>
           ) : null}
 
@@ -122,12 +120,12 @@ const FreeCoin = () => {
               }}
             >
               <RotateCcw className="h-4 w-4" />
-              Claim another
+              {t('freecoin.claimAnother')}
             </Button>
             <Button asChild className="flex-1 gap-1.5">
               <Link href="/dashboard">
                 <Gift className="h-4 w-4" />
-                Back to dashboard
+                {t('freecoin.backToDashboard')}
               </Link>
             </Button>
           </div>

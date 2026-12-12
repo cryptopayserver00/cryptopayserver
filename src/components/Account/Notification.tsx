@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Bell, BellOff } from 'lucide-react'
 import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const Notification = () => {
+  const { t } = useTranslation()
   const [id, setId] = useState<number>(0)
   const [notifications, setNotifications] = useState<NOTIFICATION[]>([])
   const [isUpdating, setIsUpdating] = useState(false)
@@ -43,7 +45,7 @@ const Notification = () => {
   )
 
   if (!isStore) {
-    return <div className="py-20 text-center">No store found. Please create one first.</div>
+    return <div className="py-20 text-center">{t('account.noStore')}</div>
   }
 
   const getNotifications = async (userId: number, storeId: number) => {
@@ -72,7 +74,7 @@ const Notification = () => {
       } else {
         setNotifications([])
         setSnackSeverity('error')
-        setSnackMessage('Could not load notification settings. Please try again.')
+        setSnackMessage(t('account.notifications.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -91,7 +93,7 @@ const Notification = () => {
     try {
       if (!id) {
         setSnackSeverity('error')
-        setSnackMessage('Notification settings are read-only for your role')
+        setSnackMessage(t('account.notifications.readOnlyRole'))
         setSnackOpen(true)
         return
       }
@@ -117,12 +119,12 @@ const Notification = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage(t('common.updatedSuccessfully'))
         setSnackOpen(true)
         await getNotifications(userId, storeId)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load notification settings. Please try again.')
+        setSnackMessage(t('account.notifications.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -138,38 +140,38 @@ const Notification = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <SectionHeader
-        title="Notifications"
-        description="Each toggle maps to a real event in your store. Turn off what you do not need."
+        title={t('account.notifications.title')}
+        description={t('account.notifications.description')}
       />
 
       <GuideChecklist
         guideId="account-notifications"
         storeId={storeId}
         compact
-        title="What these toggles control"
-        description="Three channels: in-app (here), store Email rules (Settings → Emails), and server Telegram ops (TELEGRAM_INFORM_*)."
+        title={t('account.notifications.guideTitle')}
+        description={t('account.notifications.guideDescription')}
         steps={[
           {
             id: 'security',
-            title: 'Keep Account & security on',
-            description: 'Login, password, 2FA, and API key changes.',
+            title: t('account.notifications.guideSecurity'),
+            description: t('account.notifications.guideSecurityDesc'),
             markable: true,
           },
           {
             id: 'invoice',
-            title: 'Enable invoice settled / expired if you operate the desk',
-            description: 'Pairs well with Email rules for buyers.',
+            title: t('account.notifications.guideInvoice'),
+            description: t('account.notifications.guideInvoiceDesc'),
             markable: true,
           },
           {
             id: 'escrow',
-            title: 'Turn on Escrow + CREATE2 sweeps when using those flows',
-            description: 'Held / release / refund and sweep job outcomes.',
+            title: t('account.notifications.guideEscrow'),
+            description: t('account.notifications.guideEscrowDesc'),
             markable: true,
           },
           {
             id: 'email',
-            title: 'Configure Email rules separately for outbound mail',
+            title: t('account.notifications.guideEmail'),
             href: '/settings?tab=emails',
             markable: true,
           },
@@ -180,11 +182,9 @@ const Notification = () => {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Bell className="h-4 w-4" />
-            Events
+            {t('account.notifications.events')}
           </CardTitle>
-          <CardDescription>
-            In-app alerts only — system Telegram ops alerts are configured on the server.
-          </CardDescription>
+          <CardDescription>{t('account.notifications.eventsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-1">
           {notifications && notifications.length > 0 ? (
@@ -216,7 +216,7 @@ const Notification = () => {
             ))
           ) : (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              No notification settings available
+              {t('account.notifications.noSettings')}
             </p>
           )}
         </CardContent>
@@ -226,8 +226,8 @@ const Notification = () => {
         <CardContent className="pt-6">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-sm font-medium">Disable all notifications</p>
-              <p className="text-sm text-muted-foreground">Turn off every notification at once</p>
+              <p className="text-sm font-medium">{t('account.notifications.disableAllTitle')}</p>
+              <p className="text-sm text-muted-foreground">{t('account.notifications.disableAllDesc')}</p>
             </div>
             <Button
               variant="destructive"
@@ -236,7 +236,7 @@ const Notification = () => {
               className="gap-2 shrink-0"
             >
               <BellOff className="h-4 w-4" />
-              {isUpdating ? 'Updating...' : 'Disable all'}
+              {isUpdating ? t('common.updating') : t('account.notifications.disableAll')}
             </Button>
           </div>
         </CardContent>

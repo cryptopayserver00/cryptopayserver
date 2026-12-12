@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Copy, ExternalLink, Info, PlugZap, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,6 +28,7 @@ type OrderLink = {
 }
 
 export const Shopify = () => {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -246,7 +248,7 @@ export const Shopify = () => {
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <LoadingBlock label="Loading Shopify…" />
+        <LoadingBlock label={t('plugins.shopify.loading')} />
       </div>
     )
   }
@@ -256,26 +258,23 @@ export const Shopify = () => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight">Shopify</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t('plugins.shopify.title')}</h1>
             <Badge variant={isMainnet ? 'default' : 'secondary'}>
-              {isMainnet ? 'Mainnet' : 'Testnet'}
+              {isMainnet ? t('plugins.mainnet') : t('plugins.testnet')}
             </Badge>
             {id > 0 && (
               <Badge variant={enabled ? 'default' : 'outline'}>
-                {enabled ? 'Enabled' : 'Disabled'}
+                {enabled ? t('common.enabled') : t('common.disabled')}
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Connect a Custom App, register the orders webhook, and CryptoPay will create checkout
-            invoices and mark Shopify orders paid when crypto settles.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('plugins.shopify.description')}</p>
         </div>
       </div>
 
       <Alert>
         <Info className="h-4 w-4" />
-        <AlertTitle>Setup</AlertTitle>
+        <AlertTitle>{t('plugins.shopify.setup')}</AlertTitle>
         <AlertDescription className="space-y-1 text-sm leading-relaxed">
           <p>1. In Shopify Admin → Settings → Apps → Develop apps, create a Custom App.</p>
           <p>
@@ -289,10 +288,8 @@ export const Shopify = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Credentials</CardTitle>
-          <CardDescription>
-            Secrets are encrypted at rest and never returned to the browser after save.
-          </CardDescription>
+          <CardTitle className="text-base">{t('plugins.shopify.credentials')}</CardTitle>
+          <CardDescription>{t('plugins.shopify.credentialsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">

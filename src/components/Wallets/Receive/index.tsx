@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/router'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -24,6 +25,7 @@ import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
 const WalletsReceive = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { chainId: chainIdQuery, storeId: storeIdQuery, network: networkQuery } = router.query
   const [address, setAddress] = useState<string>('')
@@ -101,14 +103,13 @@ const WalletsReceive = () => {
       } else {
         setSweepEnabled(false)
         setSweepMessage(
-          response.message ||
-            'Blockchain payment monitoring status is unavailable for this network.'
+          response.message || t('wallets.chain.network.sweepUnavailable')
         )
       }
     } catch (e) {
       console.error(e)
       setSweepEnabled(false)
-      setSweepMessage('Could not verify blockchain payment monitoring status.')
+      setSweepMessage(t('wallets.chain.network.sweepVerifyFailed'))
     }
   }
 
@@ -124,7 +125,7 @@ const WalletsReceive = () => {
     if (!address) return
     await navigator.clipboard.writeText(address)
     setCopied(true)
-    setSnackMessage('Address copied')
+    setSnackMessage(t('wallets.chain.receivePage.addressCopied'))
     setSnackSeverity('success')
     setSnackOpen(true)
     window.setTimeout(() => setCopied(false), 1600)
@@ -136,7 +137,7 @@ const WalletsReceive = () => {
         <Button variant="ghost" size="sm" className="gap-1.5 -ml-2" asChild>
           <Link href={backHref}>
             <ArrowLeft className="h-4 w-4" />
-            Back
+            {t('wallets.chain.receivePage.back')}
           </Link>
         </Button>
         <Badge variant="outline" className="font-normal capitalize">
@@ -159,17 +160,19 @@ const WalletsReceive = () => {
           </div>
         )}
         <h1 className="mt-3 text-3xl font-bold tracking-tight">
-          Receive {mainCoin?.name || chainName}
+          {t('wallets.chain.receivePage.receiveTitle', {
+            name: mainCoin?.name || chainName,
+          })}
         </h1>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Only send {chainName} assets to this address. Funds sent on another network may be lost.
+          {t('wallets.chain.receivePage.onlySendWarning', { chain: chainName })}
         </p>
       </div>
 
       <Card>
         <CardHeader className="border-b">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="text-base">Deposit address</CardTitle>
+            <CardTitle className="text-base">{t('wallets.chain.receivePage.depositAddress')}</CardTitle>
             <WalletConnectButton
               network={network === 'mainnet' ? 1 : 2}
               chainId={Number(chainId)}
@@ -194,10 +197,14 @@ const WalletsReceive = () => {
               />
             </div>
           ) : loading ? (
-            <LoadingBlock label="Loading address…" compact className="h-[220px] w-[220px] rounded-2xl border" />
+            <LoadingBlock
+              label={t('wallets.chain.receivePage.loadingAddress')}
+              compact
+              className="h-[220px] w-[220px] rounded-2xl border"
+            />
           ) : (
             <div className="flex h-[220px] w-[220px] items-center justify-center rounded-2xl border bg-muted/40 text-sm text-muted-foreground">
-              No address yet
+              {t('wallets.chain.receivePage.noAddressYet')}
             </div>
           )}
 
@@ -220,7 +227,7 @@ const WalletsReceive = () => {
             <div className="flex flex-wrap gap-2">
               <Button className="flex-1 gap-1.5" onClick={copyAddress} disabled={!address}>
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? 'Copied' : 'Copy address'}
+                {copied ? t('wallets.chain.receivePage.copied') : t('wallets.chain.receivePage.copyAddress')}
               </Button>
               <Button
                 variant="outline"
@@ -229,10 +236,10 @@ const WalletsReceive = () => {
                 onClick={() => setShowFullAddress((v) => !v)}
               >
                 {hideSensitiveInfo
-                  ? 'Hidden by privacy'
+                  ? t('wallets.chain.receivePage.hiddenPrivacy')
                   : showFullAddress
-                    ? 'Hide full address'
-                    : 'Show full address'}
+                    ? t('wallets.chain.receivePage.hideFull')
+                    : t('wallets.chain.receivePage.showFull')}
               </Button>
             </div>
           </div>
@@ -241,19 +248,17 @@ const WalletsReceive = () => {
 
       <div className="mt-10 space-y-4">
         <div>
-          <h2 className="text-xl font-semibold">Latest transactions</h2>
+          <h2 className="text-xl font-semibold">{t('wallets.chain.receivePage.latestTx')}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Monitored deposits only — transactions indexed by block scanning for this receive
-            address. Wallet pages may show fuller explorer history.
+            {t('wallets.chain.receivePage.latestTxDesc')}
           </p>
         </div>
         {sweepEnabled === false && (
           <Alert variant="destructive">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Payment monitoring unavailable</AlertTitle>
+            <AlertTitle>{t('wallets.chain.receivePage.monitoringTitle')}</AlertTitle>
             <AlertDescription>
-              {sweepMessage ||
-                'Block scanning is not enabled for this network. Incoming payments cannot be detected here until monitoring is turned on.'}
+              {sweepMessage || t('wallets.chain.receivePage.monitoringDesc')}
             </AlertDescription>
           </Alert>
         )}
@@ -272,7 +277,7 @@ const WalletsReceive = () => {
               'rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground'
             )}
           >
-            Missing wallet context. Open Receive from a chain wallet page.
+            {t('wallets.chain.receivePage.missingContext')}
           </p>
         )}
       </div>

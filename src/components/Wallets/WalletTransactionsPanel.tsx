@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import {
   ArrowDownLeft,
@@ -68,6 +69,7 @@ export default function WalletTransactionsPanel({
   className,
   defaultOpen = false,
 }: Props) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(defaultOpen)
   const rows = useMemo(() => (Array.isArray(transactions) ? transactions : []), [transactions])
   const isMainnet = network === 'mainnet'
@@ -82,7 +84,7 @@ export default function WalletTransactionsPanel({
           onClick={() => setOpen((v) => !v)}
         >
           <List className="h-4 w-4" />
-          Check transactions
+          {t('wallets.transactionsPanel.checkTransactions')}
           {rows.length > 0 && (
             <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background/20 px-1.5 text-xs font-semibold">
               {rows.length}
@@ -97,11 +99,11 @@ export default function WalletTransactionsPanel({
         <div className="overflow-hidden rounded-xl border bg-card shadow-sm animate-in fade-in-0 slide-in-from-top-1 duration-200">
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
             <div>
-              <p className="text-sm font-semibold">Transactions</p>
+              <p className="text-sm font-semibold">{t('wallets.transactionsPanel.title')}</p>
               <p className="text-xs text-muted-foreground">
                 {rows.length > 0
-                  ? `${rows.length} on-chain record${rows.length === 1 ? '' : 's'}`
-                  : 'No on-chain records for this address'}
+                  ? t('wallets.transactionsPanel.countRecords', { count: rows.length })
+                  : t('wallets.transactionsPanel.noRecords')}
               </p>
             </div>
           </div>
@@ -111,9 +113,9 @@ export default function WalletTransactionsPanel({
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
                 <Inbox className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="text-sm font-medium">There are no transactions yet</p>
+              <p className="text-sm font-medium">{t('wallets.transactionsPanel.emptyTitle')}</p>
               <p className="max-w-sm text-xs text-muted-foreground">
-                Incoming and outgoing transfers for this address will show up here.
+                {t('wallets.transactionsPanel.emptyDesc')}
               </p>
             </div>
           ) : (

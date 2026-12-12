@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import {
   assertSameOrigin,
   hashPassword,
+  isEmailVerificationBlocking,
   rateLimit,
   setPending2faCookie,
   setSessionCookie,
@@ -37,10 +38,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid password', result: false, data: null })
     }
 
+    const rawEmail = String(email).trim()
+    const normalizedEmail = rawEmail.toLowerCase()
     const user = await prisma.users.findFirst({
       where: {
-        email: email,
         status: 1,
+        OR: [{ email: normalizedEmail }, ...(rawEmail !== normalizedEmail ? [{ email: rawEmail }] : [])],
       },
     })
 
@@ -51,6 +54,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const { ok, needsRehash } = await verifyPassword(password, user.password)
     if (!ok) {
       return res.status(200).json({ message: 'Invalid credentials', result: false, data: null })
+    }
+
+    if (isEmailVerificationBlocking(user)) {
+      return res.status(200).json({
+        message: 'Please verify your email before signing in',
+        result: false,
+        data: {
+          requiresEmailVerification: true,
+          email: user.email,
+        },
+      })
     }
 
     let passwordHash = user.password

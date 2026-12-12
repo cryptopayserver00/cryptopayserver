@@ -1,0 +1,281 @@
+{
+  "welcome": {
+    "capabilities": "Capabilities",
+    "payments": "Payments",
+    "wallets": "Wallets",
+    "plugins": "Plugins",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "signIn": "Sign in",
+    "getStarted": "Get started",
+    "startAccepting": "Start accepting payments",
+    "viewSource": "View source",
+    "heroTitle": "Accept crypto on infrastructure you control.",
+    "heroBody": "Self-hosted invoices, wallets, payouts, and store plugins across Bitcoin, Lightning, EVM, Solana, TRON, TON, and more — without handing keys or history to a custodian.",
+    "builtForMerchants": "Built for merchants",
+    "capabilitiesTitle": "The same rails you run in the dashboard — invoices through wallets to plugins.",
+    "capabilitiesBody": "CryptoPayServer is the open-source gateway behind this stack: checkout, payouts, reporting, multi-chain custody on your host, and embeddable store plugins.",
+    "ctaTitle": "Run it on localhost:8888, or deploy your own instance.",
+    "ctaBody": "Switch mainnet and testnet in the app, claim faucet funds while you integrate, then go live when you are ready.",
+    "createAccount": "Create account",
+    "readDocs": "Read the docs",
+    "footerTag": "MIT · self-hosted",
+    "capabilityCards": [
+      {
+        "title": "Invoices",
+        "body": "Fixed-rate checkout with QR codes, expiry, partial payments, and live status — from the UI or store API key."
+      },
+      {
+        "title": "Payment requests",
+        "body": "Reusable shareable pages buyers can open later, with partial settlement tracked until the amount is filled."
+      },
+      {
+        "title": "Pull payments & payouts",
+        "body": "Refunds, rewards, and withdrawals recipients claim; payouts leave your store wallet to an address-book destination."
+      },
+      {
+        "title": "Multi-chain wallets",
+        "body": "One seed across UTXO, EVM, Solana, TRON, TON, and XRP — balances, fee estimates, send/receive, and Lightning."
+      },
+      {
+        "title": "Webhooks & reporting",
+        "body": "Signed payment callbacks for your backend, plus transaction lists and store reports you can export."
+      },
+      {
+        "title": "Self-hosted by design",
+        "body": "Keys stay on your infrastructure. Sessions, optional 2FA, RBAC, and MIT licensing — no custodian fee."
+      }
+    ],
+    "flows": [
+      {
+        "title": "Invoices",
+        "items": [
+          "Create from dashboard or API",
+          "Lock fiat rate at issue time",
+          "QR + deep-link checkout",
+          "Expire and settle automatically"
+        ]
+      },
+      {
+        "title": "Requests",
+        "items": [
+          "Public payment pages",
+          "Reuse one link many times",
+          "Track partial fills",
+          "Notify when paid"
+        ]
+      },
+      {
+        "title": "Pull & payout",
+        "items": [
+          "Issue claimable refunds",
+          "Approve payout destinations",
+          "Send from store wallets",
+          "Audit in Transactions"
+        ]
+      }
+    ],
+    "paymentsTitle": "Collect, request, refund, and pay out from one payment surface.",
+    "paymentsBody": "Matches what you already use under Payments: invoices, requests, pull payments, payouts, transactions, and reporting.",
+    "walletsTitle": "One seed, many networks — manage assets without leaving the store.",
+    "walletsBody": "Wallet management, per-chain send pages, address book destinations, and Lightning when you wire a backend.",
+    "walletPoints": [
+      {
+        "title": "Assets & networks",
+        "body": "Dashboard balances across every enabled chain. Switch mainnet and testnet in one toggle while you build."
+      },
+      {
+        "title": "Send, receive, Lightning",
+        "body": "On-chain sends with fee controls, receive addresses, and Bitcoin Lightning backends when you connect them."
+      },
+      {
+        "title": "Address book",
+        "body": "Save frequent destinations per store and network, then pick them on send and payout screens."
+      },
+      {
+        "title": "Wallet hygiene",
+        "body": "Mnemonic or private-key import, password protect, backup reminders, and per-store wallet management."
+      }
+    ],
+    "pluginsTitle": "Extend the store without giving up custody.",
+    "pluginsBody": "Built-in apps under Plugins — each tied to a store, settling into the same wallets and invoices.",
+    "storeOperations": "Store operations",
+    "storeOperationsTitle": "Settings that keep a merchant store runnable day to day.",
+    "storeOps": [
+      {
+        "title": "Public store page",
+        "body": "Publish /s/{slug} with your branding so buyers land on a page you control."
+      },
+      {
+        "title": "API keys",
+        "body": "Issue store API keys (X-API-Key) to create invoices from your own backend."
+      },
+      {
+        "title": "Team & security",
+        "body": "Role-based store access, session cookies, optional TOTP 2FA, and email reset."
+      },
+      {
+        "title": "Notifications",
+        "body": "In-app alerts for payment events so operators see settlements as they land."
+      }
+    ],
+    "howItWorks": "How it works",
+    "howItWorksTitle": "From empty server to first paid invoice.",
+    "steps": [
+      {
+        "n": "01",
+        "title": "Create a store & wallet",
+        "body": "Register, open a store, generate or import a mnemonic, then enable the coins you accept."
+      },
+      {
+        "n": "02",
+        "title": "Configure checkout",
+        "body": "Set rates, webhooks, API keys, and optional plugins — PoS, Pay Button, or Shopify."
+      },
+      {
+        "n": "03",
+        "title": "Issue an invoice",
+        "body": "Pick chain and asset, lock the rate, share the payment page or embed a button."
+      },
+      {
+        "n": "04",
+        "title": "Settle on-chain",
+        "body": "Watch status update as funds confirm. Use testnet faucet funds while you integrate."
+      }
+    ],
+    "ledger": {
+      "title": "Live ledger",
+      "demoBadge": "testnet · demo",
+      "kindInvoice": "Invoice",
+      "kindRequest": "Request",
+      "kindPayout": "Payout",
+      "statusSettled": "Settled",
+      "statusProcessing": "Processing",
+      "statusPending": "Pending",
+      "statusSent": "Sent"
+    },
+    "pluginCards": [
+      {
+        "title": "Point of Sale",
+        "body": "Tablet-friendly cart, keypad, and static views for in-person crypto checkout."
+      },
+      {
+        "title": "Pay Button",
+        "body": "Embed a payment button on any site that opens a CryptoPayServer invoice."
+      },
+      {
+        "title": "Crowdfund",
+        "body": "Collect contributions toward a goal with transparent on-chain settlement."
+      },
+      {
+        "title": "Shopify",
+        "body": "Connect a Shopify storefront so orders settle through your self-hosted gateway."
+      }
+    ]
+  },
+  "pricing": {
+    "title": "Pricing",
+    "pageDesc": "Self-host for free, or let us run Cloud / Enterprise for you — never a cut of payment volume.",
+    "sectionEyebrow": "Pricing",
+    "sectionTitle": "Three ways to run CryptoPayServer — zero payment cut on every tier.",
+    "sectionBody": "Free is full self-host. Cloud is managed hosting. Enterprise is a custom quote for white-label, SLA, and deep integrations. Contact us on Telegram for Cloud or Enterprise.",
+    "whatsIncluded": "What's included",
+    "perMonth": "/mo",
+    "faqEyebrow": "FAQ",
+    "faqTitle": "Common questions",
+    "recommended": "Recommended",
+    "plans": {
+      "free": {
+        "badge": "Self-host",
+        "name": "Free",
+        "price": "$0",
+        "priceNote": "forever · MIT open source",
+        "summary": "Run CryptoPayServer on your own VPS or laptop. Full product, zero software fee, zero payment cut — you only pay infrastructure and on-chain network fees.",
+        "cta": "View source & deploy",
+        "includes": [
+          "Complete gateway: invoices, payment requests, pull payments, payouts",
+          "Multi-chain wallets (UTXO, EVM, Solana, TRON, TON, XRP + Lightning backends)",
+          "Store API keys, signed webhooks, reports, and RBAC",
+          "Plugins surface (PoS, Pay Button, Crowdfund, Shopify connector)",
+          "Public store page /s/{slug} and testnet faucet workflows",
+          "You operate MySQL, Redis, TLS, backups, and Blockscan",
+          "Community support via docs + Telegram"
+        ]
+      },
+      "cloud": {
+        "badge": "Most popular",
+        "name": "Cloud",
+        "price": "$49",
+        "priceNote": "per month · billed monthly",
+        "summary": "We host and operate a dedicated CryptoPayServer instance for you — same zero-cut payment rails, without the devops burden. Ideal for merchants who want custody control of keys with managed uptime.",
+        "cta": "Talk on Telegram",
+        "includes": [
+          "Everything in Free, provisioned on managed infrastructure",
+          "Dedicated instance (your stores & data isolated)",
+          "TLS, upgrades, health checks, and routine backups handled for you",
+          "SMTP / system mail wiring for password reset & email verify",
+          "Priority queue for outages and version upgrades",
+          "Optional custom domain pointed at your instance",
+          "Still zero platform cut on payment volume"
+        ]
+      },
+      "enterprise": {
+        "badge": "Custom",
+        "name": "Enterprise",
+        "price": "Custom",
+        "priceNote": "scoped to your stack & SLA",
+        "summary": "White-label deployments, multi-region / multi-tenant ops, deep ecommerce integrations, and a named support channel. Pricing is quoted after a short scope call.",
+        "cta": "Contact on Telegram",
+        "includes": [
+          "Everything in Cloud, sized for production load",
+          "White-label branding, custom domains, and SSO / IdP options",
+          "Architecture review: HA, backup/restore drills, observability",
+          "Custom API & webhook integration (Shopify, booking, ERP, …)",
+          "Escrow / CREATE2 / multisig payout playbooks when needed",
+          "Training for ops & finance teams",
+          "Named Telegram / email support with agreed response targets",
+          "Commercial terms under NDA — quote only, no public list price"
+        ]
+      }
+    },
+    "faqs": [
+      {
+        "q": "Does CryptoPayServer take a cut of payments?",
+        "a": "No. Software fees are only Free ($0 self-host), Cloud (flat monthly host fee), or Enterprise (custom). There is no percentage of invoice volume — you only pay blockchain network fees."
+      },
+      {
+        "q": "What is the difference between Free and Cloud?",
+        "a": "Free is the same open-source product you run yourself (Docker/VPS). Cloud is that product operated for you: we handle servers, TLS, upgrades, and backups while you keep using non-custodial store wallets."
+      },
+      {
+        "q": "Who holds the private keys?",
+        "a": "You do. CryptoPayServer is non-custodial: mnemonics and keys stay in your wallet configuration. Hosted Cloud still runs your instance — we do not custody merchant funds."
+      },
+      {
+        "q": "How do I get Enterprise pricing?",
+        "a": "Message the CryptoPayServer Telegram channel with your volume, chains, and integration needs. We reply with a scoped quote — there is no public Enterprise list price."
+      },
+      {
+        "q": "Can I start on Free and upgrade later?",
+        "a": "Yes. Export or migrate your store data / deploy the same schema on a managed instance. Most teams prototype on Free or testnet, then move to Cloud or Enterprise for production ops."
+      },
+      {
+        "q": "Is email verification and 2FA included?",
+        "a": "Yes on all tiers. Self-host Free requires you to configure SMTP and SESSION_SECRET; Cloud and Enterprise include mail wiring as part of the managed setup."
+      }
+    ]
+  },
+  "common": {
+    "docs": "Docs",
+    "telegram": "Telegram",
+    "github": "GitHub",
+    "language": "Language",
+    "learnMore": "Learn more"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "pricing": "Pricing",
+    "faq": "FAQ"
+  },
+  "Contact us": "Contact us"
+}

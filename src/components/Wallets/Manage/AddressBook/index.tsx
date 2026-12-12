@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import {
   BookUser,
@@ -58,6 +59,7 @@ type ChainGroup = {
 }
 
 const ManageAddressBook = () => {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<AddressBookRowType[]>([])
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
@@ -146,7 +148,7 @@ const ManageAddressBook = () => {
 
   const onClickDelete = async (id: number) => {
     if (!id) {
-      showSnack('error', 'Nothing selected')
+      showSnack('error', t('wallets.manage.addressBook.nothingSelected'))
       return
     }
 
@@ -158,7 +160,7 @@ const ManageAddressBook = () => {
         await init(storeId, network)
         handleClose()
         setPendingDeleteId(0)
-        showSnack('success', 'Address deleted')
+        showSnack('success', t('wallets.manage.addressBook.addressDeleted'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -170,15 +172,15 @@ const ManageAddressBook = () => {
 
   const onClickConfirm = async () => {
     if (!name.trim()) {
-      showSnack('error', 'Please enter a valid name')
+      showSnack('error', t('wallets.manage.addressBook.invalidName'))
       return
     }
     if (!address.trim()) {
-      showSnack('error', 'Please enter a valid address')
+      showSnack('error', t('wallets.manage.addressBook.invalidAddress'))
       return
     }
     if (!chainName) {
-      showSnack('error', 'Please select a network')
+      showSnack('error', t('wallets.manage.addressBook.selectNetwork'))
       return
     }
 
@@ -196,11 +198,11 @@ const ManageAddressBook = () => {
         if (response.result) {
           await init(storeId, network)
           handleClose()
-          showSnack('success', 'Updated successfully')
+          showSnack('success', t('wallets.manage.addressBook.updated'))
         } else {
           showSnack(
             'error',
-            response.message || 'Update failed — incorrect address or already exists'
+            response.message || t('wallets.manage.addressBook.updateFailedDetail')
           )
         }
       } else {
@@ -216,11 +218,11 @@ const ManageAddressBook = () => {
         if (response.result && response.data.id) {
           await init(storeId, network)
           handleClose()
-          showSnack('success', 'Created successfully!')
+          showSnack('success', t('wallets.manage.addressBook.created'))
         } else {
           showSnack(
             'error',
-            response.message || 'Creation failed — incorrect address or already exists'
+            response.message || t('wallets.manage.addressBook.creationFailedDetail')
           )
         }
       }
@@ -256,7 +258,7 @@ const ManageAddressBook = () => {
       setCopiedId(item.id)
       window.setTimeout(() => setCopiedId((cur) => (cur === item.id ? 0 : cur)), 1600)
     } catch {
-      showSnack('error', 'Could not copy address')
+      showSnack('error', t('wallets.manage.addressBook.copyAddressFailed'))
     }
   }
 
@@ -296,8 +298,8 @@ const ManageAddressBook = () => {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <ManagePageHeader
-        title="Address book"
-        description="Save frequent payout and send destinations for this store."
+        title={t('wallets.manage.addressBook.title')}
+        description={t('wallets.manage.addressBook.description')}
         actions={
           <Button
             onClick={() => {
@@ -308,12 +310,14 @@ const ManageAddressBook = () => {
             className="gap-1.5"
           >
             <Plus className="h-4 w-4" />
-            Add address
+            {t('wallets.manage.addressBook.addAddress')}
           </Button>
         }
       />
 
-      {loading && rows.length === 0 ? <LoadingBlock label="Loading address book…" /> : null}
+      {loading && rows.length === 0 ? (
+        <LoadingBlock label={t('wallets.manage.addressBook.loading')} />
+      ) : null}
 
       {!loading || rows.length > 0 ? (
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -322,17 +326,20 @@ const ManageAddressBook = () => {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, address, or network"
+              placeholder={t('wallets.manage.addressBook.searchPlaceholder')}
               className="pl-9"
-              aria-label="Search address book"
+              aria-label={t('wallets.manage.addressBook.searchAria')}
             />
           </div>
           <Select value={chainFilter} onValueChange={setChainFilter}>
-            <SelectTrigger className="w-full sm:w-[180px]" aria-label="Filter by network">
-              <SelectValue placeholder="All networks" />
+            <SelectTrigger
+              className="w-full sm:w-[180px]"
+              aria-label={t('wallets.manage.addressBook.filterAria')}
+            >
+              <SelectValue placeholder={t('wallets.manage.addressBook.allNetworks')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All networks</SelectItem>
+              <SelectItem value="all">{t('wallets.manage.addressBook.allNetworks')}</SelectItem>
               {chainOptions.map((item) => (
                 <SelectItem key={item} value={item}>
                   {item}
@@ -348,9 +355,11 @@ const ManageAddressBook = () => {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <BookUser className="h-5 w-5" />
           </div>
-          <p className="text-sm font-medium text-foreground">No saved addresses yet</p>
+          <p className="text-sm font-medium text-foreground">
+            {t('wallets.manage.addressBook.emptyTitle')}
+          </p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Add destinations you use often to speed up sends and payouts.
+            {t('wallets.manage.addressBook.emptyDesc')}
           </p>
           <Button
             className="mt-5 gap-1.5"
@@ -360,14 +369,14 @@ const ManageAddressBook = () => {
             }}
           >
             <Plus className="h-4 w-4" />
-            Add address
+            {t('wallets.manage.addressBook.addAddress')}
           </Button>
         </div>
       ) : null}
 
       {!loading && rows.length > 0 && filteredRows.length === 0 ? (
         <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          No addresses match your search.
+          {t('wallets.manage.addressBook.noMatch')}
           <button
             type="button"
             className="ml-1 font-medium text-foreground underline-offset-2 hover:underline"
@@ -376,7 +385,7 @@ const ManageAddressBook = () => {
               setChainFilter('all')
             }}
           >
-            Clear filters
+            {t('wallets.manage.addressBook.clearFilters')}
           </button>
         </div>
       ) : null}
@@ -384,8 +393,11 @@ const ManageAddressBook = () => {
       {filteredRows.length > 0 ? (
         <div className={cn('space-y-5', loading && 'pointer-events-none opacity-60')}>
           <p className="text-xs text-muted-foreground">
-            Showing {filteredRows.length} of {rows.length} address
-            {rows.length === 1 ? '' : 'es'}
+            {t('wallets.manage.addressBook.showingCount', {
+              count: rows.length,
+              filtered: filteredRows.length,
+              total: rows.length,
+            })}
           </p>
 
           {groups.map((group) => (
@@ -452,7 +464,7 @@ const ManageAddressBook = () => {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                          aria-label={`Edit ${item.name}`}
+                          aria-label={t('wallets.manage.addressBook.editAria', { name: item.name })}
                           onClick={() => openEdit(item)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -461,7 +473,7 @@ const ManageAddressBook = () => {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          aria-label={`Delete ${item.name}`}
+                          aria-label={t('wallets.manage.addressBook.deleteAria', { name: item.name })}
                           onClick={() => setPendingDeleteId(item.id)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -484,23 +496,24 @@ const ManageAddressBook = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete address?</AlertDialogTitle>
+            <AlertDialogTitle>{t('wallets.manage.addressBook.deleteTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete ? (
                 <>
-                  Remove <strong>{pendingDelete.name}</strong> (
+                  {t('wallets.manage.addressBook.deleteDescBefore')}{' '}
+                  <strong>{pendingDelete.name}</strong> (
                   <span className="font-mono text-xs">
                     {maskAddress(pendingDelete.address, 6)}
                   </span>
-                  ) from your address book. You can add it again later.
+                  ) {t('wallets.manage.addressBook.deleteDescAfter')}
                 </>
               ) : (
-                'This removes the saved address from your address book. You can add it again later.'
+                t('wallets.manage.addressBook.deleteDescGeneric')
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={deleting}
@@ -509,7 +522,7 @@ const ManageAddressBook = () => {
                 void onClickDelete(pendingDeleteId)
               }}
             >
-              {deleting ? 'Deleting…' : 'Delete'}
+              {deleting ? t('common.deleting') : t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -518,35 +531,39 @@ const ManageAddressBook = () => {
       <Dialog open={open} onOpenChange={(o) => (o ? handleOpen() : handleClose())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{selectId ? 'Edit address' : 'Add address'}</DialogTitle>
+            <DialogTitle>
+              {selectId
+                ? t('wallets.manage.addressBook.editAddress')
+                : t('wallets.manage.addressBook.addAddress')}
+            </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="ab-name">Name</Label>
+              <Label htmlFor="ab-name">{t('wallets.manage.addressBook.nameLabel')}</Label>
               <Input
                 id="ab-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Treasury, Exchange hot wallet"
+                placeholder={t('wallets.manage.addressBook.namePlaceholder')}
                 maxLength={20}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ab-address">Address</Label>
+              <Label htmlFor="ab-address">{t('wallets.manage.addressBook.addressLabel')}</Label>
               <Input
                 id="ab-address"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Paste destination address"
+                placeholder={t('wallets.manage.addressBook.addressPlaceholder')}
                 className="font-mono text-sm"
               />
             </div>
             <div className="space-y-2">
-              <Label>Network</Label>
+              <Label>{t('wallets.manage.addressBook.networkLabel')}</Label>
               <Select value={chainName} onValueChange={(v) => setChainName(v as CHAINNAMES)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select the network" />
+                  <SelectValue placeholder={t('wallets.manage.addressBook.networkPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(CHAINNAMES).map((item, index) => (
@@ -561,10 +578,14 @@ const ManageAddressBook = () => {
 
           <DialogFooter>
             <Button variant="outline" onClick={handleClose} disabled={saving}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button onClick={() => void onClickConfirm()} disabled={saving}>
-              {saving ? 'Saving…' : selectId ? 'Save changes' : 'Add address'}
+              {saving
+                ? t('common.saving')
+                : selectId
+                  ? t('wallets.manage.addressBook.saveChanges')
+                  : t('wallets.manage.addressBook.addAddress')}
             </Button>
           </DialogFooter>
         </DialogContent>

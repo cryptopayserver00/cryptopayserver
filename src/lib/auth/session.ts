@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '@/lib/prisma'
 import {
+  EMAIL_VERIFY_MAX_AGE_SECONDS,
   getPending2faCookieName,
   getSessionCookieName,
   PENDING_2FA_MAX_AGE_SECONDS,
@@ -10,7 +11,7 @@ import {
   SESSION_MAX_AGE_SECONDS,
   useHostPrefixCookies,
 } from './constants'
-import { consumePasswordResetJti } from './reset-jti'
+import { consumeEmailVerifyJti, consumePasswordResetJti } from './reset-jti'
 
 export type SessionPayload = {
   userId: number
@@ -123,6 +124,42 @@ export async function verifyPasswordResetToken(
 export async function consumePasswordResetTokenJti(jti: string | null): Promise<boolean> {
   if (!jti) return false
   return consumePasswordResetJti(jti)
+}
+
+export async function createEmailVerifyToken(userId: number, email: string): Promise<string> {
+  const jti = randomBytes(16).toString('hex')
+  return new SignJWT({
+    userId,
+    email,
+    typ: 'email_verify',
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setJti(jti)
+    .setSubject(String(userId))
+    .setIssuedAt()
+    .setExpirationTime(`${EMAIL_VERIFY_MAX_AGE_SECONDS}s`)
+    .sign(getSessionSecret())
+}
+
+export async function verifyEmailVerifyToken(
+  token: string
+): Promise<{ userId: number; email: string; jti: string | null } | null> {
+  try {
+    const { payload } = await jwtVerify(token, getSessionSecret())
+    if (payload.typ !== 'email_verify') return null
+    const userId = Number(payload.userId ?? payload.sub)
+    const email = String(payload.email || '')
+    if (!Number.isFinite(userId) || userId <= 0 || !email) return null
+    const jti = typeof payload.jti === 'string' ? payload.jti : null
+    return { userId, email, jti }
+  } catch {
+    return null
+  }
+}
+
+export async function consumeEmailVerifyTokenJti(jti: string | null): Promise<boolean> {
+  if (!jti) return false
+  return consumeEmailVerifyJti(jti)
 }
 
 function payloadToSession(payload: JWTPayload): SessionPayload | null {

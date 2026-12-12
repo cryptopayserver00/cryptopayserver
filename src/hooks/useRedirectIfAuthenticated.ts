@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { useUserStoreHydrated } from '@/hooks/usePersistedStoreHydration'
 import { useUserPresistStore } from '@/lib/store'
 import axios from '@/utils/http/axios'
 import { Http } from '@/utils/http/http'
@@ -11,7 +12,8 @@ import { clearClientAuthState } from '@/utils/clear-client-auth'
  * sending the user to the app. Stale local state after cookie expiry must not
  * bounce /login ↔ /dashboard forever.
  */
-export function useRedirectIfAuthenticated(redirectTo = '/dashboard') {
+export function useRedirectIfAuthenticated(redirectTo = '/dashboard', enabled = true) {
+  const hydrated = useUserStoreHydrated()
   const { isLogin, userId } = useUserPresistStore(
     useShallow((state) => ({
       isLogin: state.isLogin,
@@ -20,7 +22,7 @@ export function useRedirectIfAuthenticated(redirectTo = '/dashboard') {
   )
 
   useEffect(() => {
-    if (!isLogin) return
+    if (!enabled || !hydrated || !isLogin) return
 
     if (!userId) {
       clearClientAuthState()
@@ -48,5 +50,5 @@ export function useRedirectIfAuthenticated(redirectTo = '/dashboard') {
     return () => {
       cancelled = true
     }
-  }, [isLogin, userId, redirectTo])
+  }, [enabled, hydrated, isLogin, userId, redirectTo])
 }

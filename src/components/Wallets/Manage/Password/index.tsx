@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Eye, EyeOff, X } from 'lucide-react'
 import { useSnackPresistStore, useWalletPresistStore } from '@/lib/store'
 import axios from '@/utils/http/axios'
@@ -21,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { useShallow } from 'zustand/react/shallow'
 
 const ManagePassword = () => {
+  const { t } = useTranslation()
   const [password, setPassword] = useState<string>('')
   const [isPassword, setIsPassword] = useState<boolean>(false)
   const [openSetPassword, setOpenSetPassword] = useState<boolean>(false)
@@ -49,7 +51,7 @@ const ManagePassword = () => {
   const onClickSetPassword = async () => {
     try {
       if (!password || !isValidPassword(password)) {
-        showSnack('error', 'Please enter a valid password')
+        showSnack('error', t('wallets.manage.password.invalidPassword'))
         return
       }
 
@@ -62,9 +64,7 @@ const ManagePassword = () => {
         oldPassword = entered
       } else {
         const { promptAccountPassword } = await import('@/utils/wallet-password')
-        const entered = await promptAccountPassword(
-          'Enter your account password to set a wallet password'
-        )
+        const entered = await promptAccountPassword(t('wallets.manage.password.promptAccountPassword'))
         if (!entered) return
         accountPassword = entered
       }
@@ -76,11 +76,11 @@ const ManagePassword = () => {
         account_password: accountPassword,
       })
       if (response.result) {
-        showSnack('success', 'Updated successfully!')
+        showSnack('success', t('common.updatedSuccessfully'))
         await init(walletId)
         setOpenSetPassword(false)
       } else {
-        showSnack('error', response.message || 'Update failed!')
+        showSnack('error', response.message || t('common.updateFailed'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -116,17 +116,19 @@ const ManagePassword = () => {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <ManagePageHeader
-        title="Payment password"
-        description="Require a wallet password before sending funds from this wallet."
+        title={t('wallets.manage.password.title')}
+        description={t('wallets.manage.password.description')}
       />
 
       <Card>
         <CardContent className="pt-6 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="font-medium">Password status</p>
+              <p className="font-medium">{t('wallets.manage.password.statusLabel')}</p>
               <p className="text-sm text-muted-foreground">
-                {isPassword ? 'A payment password is set for this wallet.' : 'No payment password yet.'}
+                {isPassword
+                  ? t('wallets.manage.password.passwordSet')
+                  : t('wallets.manage.password.passwordNotSet')}
               </p>
             </div>
             {isPassword ? (
@@ -137,12 +139,14 @@ const ManagePassword = () => {
           </div>
 
           <div className="flex items-center justify-between gap-3 border-t pt-4">
-            <p className="font-medium">Actions</p>
+            <p className="font-medium">{t('wallets.manage.password.actionsLabel')}</p>
             <Button
               className="bg-teal-800 hover:bg-teal-700"
               onClick={() => setOpenSetPassword(true)}
             >
-              {isPassword ? 'Change password' : 'Set password'}
+              {isPassword
+                ? t('wallets.manage.password.changePassword')
+                : t('wallets.manage.password.setPassword')}
             </Button>
           </div>
         </CardContent>
@@ -151,10 +155,12 @@ const ManagePassword = () => {
       <Dialog open={openSetPassword} onOpenChange={setOpenSetPassword}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{isPassword ? 'Change password' : 'Set password'}</DialogTitle>
-            <DialogDescription>
-              Use a strong password to protect outgoing payments from this wallet.
-            </DialogDescription>
+            <DialogTitle>
+              {isPassword
+                ? t('wallets.manage.password.changePassword')
+                : t('wallets.manage.password.setPassword')}
+            </DialogTitle>
+            <DialogDescription>{t('wallets.manage.password.dialogDescription')}</DialogDescription>
           </DialogHeader>
 
           <div className="relative">
@@ -173,7 +179,11 @@ const ManagePassword = () => {
               tabIndex={-1}
               onClick={() => setShowPassword((show) => !show)}
               className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={
+                showPassword
+                  ? t('wallets.manage.password.hidePassword')
+                  : t('wallets.manage.password.showPassword')
+              }
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -181,10 +191,10 @@ const ManagePassword = () => {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenSetPassword(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button className="bg-teal-800 hover:bg-teal-700" onClick={() => void onClickSetPassword()}>
-              Confirm
+              {t('common.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

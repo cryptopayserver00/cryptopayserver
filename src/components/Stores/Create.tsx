@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { ArrowLeft, Loader2, Store } from 'lucide-react'
 import { useWalletPresistStore } from '@/lib/store'
@@ -24,6 +25,7 @@ import {
 import { useShallow } from 'zustand/react/shallow'
 
 const CreateStore = () => {
+  const { t } = useTranslation()
   const [name, setName] = useState('')
   const [currency, setCurrency] = useState<string>(CURRENCY[0])
   const [priceSource, setPriceSource] = useState<string>(PRICE_RESOURCE[0])
@@ -126,7 +128,7 @@ const CreateStore = () => {
           <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5 text-muted-foreground">
             <Link href="/dashboard">
               <ArrowLeft className="h-4 w-4" />
-              Back to dashboard
+              {t('wallets.setup.backToDashboard')}
             </Link>
           </Button>
         </div>
@@ -134,10 +136,10 @@ const CreateStore = () => {
         <div className="mb-8 flex flex-col items-center text-center">
           <SiteLogo wordmark="CryptoPayServer" size="lg" />
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-foreground">
-            Create a store
+            {t('stores.create.title')}
           </h1>
           <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-            Set up a store to accept crypto payments, issue invoices, and manage payouts.
+            {t('stores.create.description')}
           </p>
         </div>
 

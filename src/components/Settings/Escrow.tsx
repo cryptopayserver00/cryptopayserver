@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, Loader2, PauseCircle, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -89,6 +90,7 @@ function SettingSwitchRow(props: {
 }
 
 const Escrow = () => {
+  const { t } = useTranslation()
   const [enabled, setEnabled] = useState(false)
   const [depositMode, setDepositMode] = useState('fixed')
   const [platformFeeBps, setPlatformFeeBps] = useState('2000')
@@ -189,7 +191,7 @@ const Escrow = () => {
     try {
       const feeBps = parseNumericInput(platformFeeBps)
       if (feeBps === null || feeBps < 0 || feeBps > 10000) {
-        showSnack('error', 'Platform fee must be between 0 and 10000 bps')
+        showSnack('error', t('settings.escrow.snacks.platformFeeInvalid'))
         return
       }
       setSaving(true)
@@ -211,10 +213,10 @@ const Escrow = () => {
         create2_treasury_address: treasuryAddress,
       })
       if (response.result) {
-        showSnack('success', 'Escrow settings updated')
+        showSnack('success', t('settings.escrow.snacks.updated'))
         await load()
       } else {
-        showSnack('error', response.message || 'Update failed')
+        showSnack('error', response.message || t('settings.escrow.snacks.updateFailed'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -237,7 +239,7 @@ const Escrow = () => {
         },
       })
       if (!response.result || !response.data?.plan) {
-        showSnack('error', response.message || 'Could not build deployment plan')
+        showSnack('error', response.message || t('settings.escrow.snacks.planFailed'))
         return
       }
       const plan = response.data.plan as DeployPlan
@@ -247,15 +249,15 @@ const Escrow = () => {
       setAlreadyConfiguredOnPreview(already)
       setForceRedeploy(false)
       if (already) {
-        showSnack(
-          'error',
-          'CREATE2 is already configured. Redeploy only if you intentionally want new contracts.'
-        )
+        showSnack('error', t('settings.escrow.snacks.alreadyConfigured'))
       } else if (plan.funding && !plan.funding.sufficient) {
         showSnack(
           'error',
           plan.funding.warning ||
-            `Deployer TRX too low (have ${plan.funding.trxBalance}, recommend ≥ ${plan.funding.recommendedMinTrx}).`
+            t('settings.escrow.snacks.trxTooLow', {
+              balance: plan.funding.trxBalance,
+              min: plan.funding.recommendedMinTrx,
+            })
         )
       }
       setConfirmOpen(true)
@@ -271,16 +273,14 @@ const Escrow = () => {
       if (!deployPlan || !deployWalletId) return
       setDeploying(true)
 
-      const accountPassword = await promptAccountPassword(
-        'Enter your account password to deploy DepositReceiver + DepositFactory'
-      )
+      const accountPassword = await promptAccountPassword(t('settings.escrow.snacks.accountPasswordPrompt'))
       if (accountPassword === null) return
 
       const walletPassword = await promptWalletPasswordIfNeeded(deployWalletId)
       if (walletPassword === null) return
 
       if (alreadyConfiguredOnPreview && !forceRedeploy) {
-        showSnack('error', 'Check “Force redeploy new contracts” to overwrite the existing factory.')
+        showSnack('error', t('settings.escrow.snacks.forceRedeployRequired'))
         return
       }
 
@@ -302,14 +302,17 @@ const Escrow = () => {
       )
 
       if (!response.result) {
-        showSnack('error', response.message || 'Deployment failed')
+        showSnack('error', response.message || t('settings.escrow.snacks.deploymentFailed'))
         return
       }
 
       const deployment = response.data?.deployment
       showSnack(
         'success',
-        `Deployed factory ${deployment?.factoryAddress || ''} on ${deployPlan.networkLabel}`
+        t('settings.escrow.snacks.deployedSuccess', {
+          address: deployment?.factoryAddress || '',
+          network: deployPlan.networkLabel,
+        })
       )
       setConfirmOpen(false)
       setDeployPlan(null)
@@ -326,14 +329,15 @@ const Escrow = () => {
   const beneficiaryPercent = ((10000 - clampedBps) / 100).toFixed(
     (10000 - clampedBps) % 100 === 0 ? 0 : 2
   )
-  const networkLabel = networkId === 1 ? 'Mainnet' : 'Nile testnet'
+  const networkLabel =
+    networkId === 1 ? t('settings.escrow.network.mainnet') : t('settings.escrow.network.nileTestnet')
   const allowlistCount = parseAllowlist().length
 
   if (loading) {
     return (
       <div className="flex min-h-[240px] items-center justify-center text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading escrow settings…
+        {t('settings.escrow.loading')}
       </div>
     )
   }
@@ -343,40 +347,40 @@ const Escrow = () => {
       <GuideChecklist
         guideId="settings-escrow"
         storeId={storeId}
-        title="Escrow & CREATE2 guide"
-        description="Recommended Nile path before mainnet. Mark steps as you complete them."
+        title={t('settings.escrow.guide.title')}
+        description={t('settings.escrow.guide.description')}
         steps={[
           {
             id: 'enable',
-            title: 'Enable escrow and set fee split',
-            description: 'Choose platform fee bps and platform address; optionally require beneficiary allowlist.',
+            title: t('settings.escrow.guide.steps.enable.title'),
+            description: t('settings.escrow.guide.steps.enable.description'),
             done: enabled,
             markable: true,
           },
           {
             id: 'deposit-mode',
-            title: 'Pick fixed vs CREATE2 deposits',
-            description: 'CREATE2 gives per-invoice addresses; needs factory deploy on this network.',
+            title: t('settings.escrow.guide.steps.depositMode.title'),
+            description: t('settings.escrow.guide.steps.depositMode.description'),
             markable: true,
           },
           {
             id: 'create2-deploy',
-            title: 'Preview + deploy CREATE2 contracts (testnet first)',
-            description: 'Use Preview deploy, fund deployer with TRX/energy, then confirm. Force redeploy only when upgrading bytecode.',
+            title: t('settings.escrow.guide.steps.create2Deploy.title'),
+            description: t('settings.escrow.guide.steps.create2Deploy.description'),
             done: create2Configured,
             markable: true,
           },
           {
             id: 'smoke',
-            title: 'Smoke-test one invoice',
-            description: 'Create a tiny invoice → pay → release or Broadcast CREATE2 sweep.',
+            title: t('settings.escrow.guide.steps.smoke.title'),
+            description: t('settings.escrow.guide.steps.smoke.description'),
             href: '/payments/invoices',
             markable: true,
           },
           {
             id: 'multisig',
-            title: 'Optional: Tron multisig treasury',
-            description: 'If treasury uses Account Permission, configure Payout → Multisig and use Propose/Sign/Broadcast on the invoice.',
+            title: t('settings.escrow.guide.steps.multisig.title'),
+            description: t('settings.escrow.guide.steps.multisig.description'),
             href: '/settings?tab=payoutprocessors',
             markable: true,
           },
@@ -385,10 +389,8 @@ const Escrow = () => {
 
       <div className="space-y-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">Escrow</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Hold settled funds until confirmation, then split platform and beneficiary payouts.
-          </p>
+          <h2 className="text-xl font-semibold tracking-tight">{t('settings.escrow.header.title')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t('settings.escrow.header.description')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -398,18 +400,23 @@ const Escrow = () => {
             ) : (
               <Shield className="h-3.5 w-3.5" />
             )}
-            {enabled ? 'Escrow on' : 'Escrow off'}
+            {enabled ? t('settings.escrow.badges.escrowOn') : t('settings.escrow.badges.escrowOff')}
           </Badge>
           <Badge variant="outline" className="font-normal">
-            {depositMode === 'create2' ? 'CREATE2 deposits' : 'Fixed deposits'}
+            {depositMode === 'create2'
+              ? t('settings.escrow.badges.create2Deposits')
+              : t('settings.escrow.badges.fixedDeposits')}
           </Badge>
           <Badge variant="outline" className="font-normal">
-            {platformPercent}% / {beneficiaryPercent}% split
+            {t('settings.escrow.badges.split', {
+              platform: platformPercent,
+              beneficiary: beneficiaryPercent,
+            })}
           </Badge>
           {payoutsPaused ? (
             <Badge variant="destructive" className="gap-1 font-normal">
               <PauseCircle className="h-3.5 w-3.5" />
-              Payouts paused
+              {t('settings.escrow.badges.payoutsPaused')}
             </Badge>
           ) : null}
           {depositMode === 'create2' && !create2Configured ? (
@@ -418,7 +425,7 @@ const Escrow = () => {
               className="gap-1 border-amber-500/50 text-amber-700 dark:text-amber-400 font-normal"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
-              Factory incomplete
+              {t('settings.escrow.badges.factoryIncomplete')}
             </Badge>
           ) : null}
         </div>
@@ -426,40 +433,38 @@ const Escrow = () => {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">Hold & split</CardTitle>
-          <CardDescription>
-            Core escrow behavior after an invoice settles.
-          </CardDescription>
+          <CardTitle className="text-base">{t('settings.escrow.cards.holdSplit.title')}</CardTitle>
+          <CardDescription>{t('settings.escrow.cards.holdSplit.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <SettingSwitchRow
             id="escrow-enabled"
-            label="Enable escrow"
-            description="Settled invoices move to Held and wait for release or refund."
+            label={t('settings.escrow.switches.enableEscrow.label')}
+            description={t('settings.escrow.switches.enableEscrow.description')}
             checked={enabled}
             onCheckedChange={setEnabled}
           />
 
           <div className="space-y-2">
-            <Label htmlFor="deposit-mode">Deposit mode</Label>
+            <Label htmlFor="deposit-mode">{t('settings.escrow.depositMode.label')}</Label>
             <Select value={depositMode} onValueChange={setDepositMode}>
               <SelectTrigger id="deposit-mode" className="w-full sm:max-w-md">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="fixed">Fixed store address</SelectItem>
-                <SelectItem value="create2">CREATE2 per invoice (Tron)</SelectItem>
+                <SelectItem value="fixed">{t('settings.escrow.depositMode.fixed')}</SelectItem>
+                <SelectItem value="create2">{t('settings.escrow.depositMode.create2')}</SelectItem>
               </SelectContent>
             </Select>
             {depositMode === 'create2' && !create2Configured ? (
               <p className="text-sm text-amber-700 dark:text-amber-400">
-                Factory addresses are incomplete — deploy below or paste them manually.
+                {t('settings.escrow.depositMode.factoryIncompleteWarning')}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {depositMode === 'create2'
-                  ? 'Each invoice gets a deterministic deposit address from DepositFactory.'
-                  : 'Invoices reuse the store payment address.'}
+                  ? t('settings.escrow.depositMode.create2Hint')
+                  : t('settings.escrow.depositMode.fixedHint')}
               </p>
             )}
           </div>
@@ -467,7 +472,7 @@ const Escrow = () => {
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-3">
               <div className="space-y-2 flex-1">
-                <Label htmlFor="platform-fee">Platform fee (basis points)</Label>
+                <Label htmlFor="platform-fee">{t('settings.escrow.platformFee.label')}</Label>
                 <NumericInput
                   id="platform-fee"
                   className="sm:max-w-[200px]"
@@ -477,7 +482,7 @@ const Escrow = () => {
                 />
               </div>
               <p className="pb-2 text-sm tabular-nums text-muted-foreground">
-                {clampedBps} bps
+                {t('settings.escrow.platformFee.bps', { count: clampedBps })}
               </p>
             </div>
 
@@ -494,25 +499,27 @@ const Escrow = () => {
               </div>
               <div className="grid grid-cols-2 gap-2 px-3 py-2.5 text-sm">
                 <div>
-                  <p className="text-xs text-muted-foreground">Platform</p>
+                  <p className="text-xs text-muted-foreground">{t('settings.escrow.platformFee.platform')}</p>
                   <p className="font-medium tabular-nums">{platformPercent}%</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">Beneficiary</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('settings.escrow.platformFee.beneficiary')}
+                  </p>
                   <p className="font-medium tabular-nums">{beneficiaryPercent}%</p>
                 </div>
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">2000 bps = 20% platform / 80% beneficiary.</p>
+            <p className="text-xs text-muted-foreground">{t('settings.escrow.platformFee.exampleHint')}</p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="platform-address">Platform payout address</Label>
+            <Label htmlFor="platform-address">{t('settings.escrow.platformAddress.label')}</Label>
             <Input
               id="platform-address"
               value={platformAddress}
               onChange={(e) => setPlatformAddress(e.target.value)}
-              placeholder="Receives the platform share on release"
+              placeholder={t('settings.escrow.platformAddress.placeholder')}
               className="font-mono text-sm"
             />
           </div>
@@ -521,43 +528,39 @@ const Escrow = () => {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">Beneficiaries & policy</CardTitle>
-          <CardDescription>
-            Restrict school addresses and when funds may leave Held.
-          </CardDescription>
+          <CardTitle className="text-base">{t('settings.escrow.cards.beneficiaries.title')}</CardTitle>
+          <CardDescription>{t('settings.escrow.cards.beneficiaries.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <SettingSwitchRow
             id="require-allowlist"
-            label="Require beneficiary allowlist"
-            description="Invoice create and escrow release must use a listed address."
+            label={t('settings.escrow.switches.requireAllowlist.label')}
+            description={t('settings.escrow.switches.requireAllowlist.description')}
             checked={requireAllowlist}
             onCheckedChange={setRequireAllowlist}
           />
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="beneficiary-allowlist">Beneficiary allowlist</Label>
+              <Label htmlFor="beneficiary-allowlist">{t('settings.escrow.allowlist.label')}</Label>
               <span className="text-xs text-muted-foreground">
-                {allowlistCount} address{allowlistCount === 1 ? '' : 'es'}
+                {t('settings.escrow.allowlist.count', { count: allowlistCount })}
               </span>
             </div>
             <Textarea
               id="beneficiary-allowlist"
               value={beneficiaryAllowlist}
               onChange={(e) => setBeneficiaryAllowlist(e.target.value)}
-              placeholder={'TSchool1…\nTSchool2…'}
+              placeholder={t('settings.escrow.allowlist.placeholder')}
               className="min-h-[96px] font-mono text-sm"
             />
-            <p className="text-xs text-muted-foreground">
-              One address per line, or comma-separated.
-            </p>
+            <p className="text-xs text-muted-foreground">{t('settings.escrow.allowlist.hint')}</p>
           </div>
 
           <SettingSwitchRow
             id="allow-before-release"
-            label="Allow payouts before release"
-            description="Keep off when Held funds must stay frozen until booking confirmation."
+            label={t('settings.escrow.switches.allowBeforeRelease.label')}
+            description={t('settings.escrow.switches.allowBeforeRelease.description')}
             checked={allowBeforeRelease}
             onCheckedChange={setAllowBeforeRelease}
           />
@@ -566,22 +569,22 @@ const Escrow = () => {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">Safety</CardTitle>
-          <CardDescription>Operational freeze without disabling invoice holds.</CardDescription>
+          <CardTitle className="text-base">{t('settings.escrow.cards.safety.title')}</CardTitle>
+          <CardDescription>{t('settings.escrow.cards.safety.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <SettingSwitchRow
             id="payouts-paused"
-            label="Emergency pause escrow payouts"
-            description="Blocks release and platform / beneficiary / refund payout sends until cleared."
+            label={t('settings.escrow.switches.payoutsPaused.label')}
+            description={t('settings.escrow.switches.payoutsPaused.description')}
             checked={payoutsPaused}
             onCheckedChange={setPayoutsPaused}
             tone="danger"
           />
           <SettingSwitchRow
             id="auto-sweep"
-            label="Auto-sweep CREATE2 deposits"
-            description="Cron broadcasts deployDeposit + sweepToken when treasury equals the store Tron payment wallet. Leave off for multisig treasury — use Propose multisig sweep on the invoice instead."
+            label={t('settings.escrow.switches.autoSweep.label')}
+            description={t('settings.escrow.switches.autoSweep.description')}
             checked={autoSweep}
             onCheckedChange={setAutoSweep}
           />
@@ -590,19 +593,16 @@ const Escrow = () => {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">CREATE2 factory</CardTitle>
+          <CardTitle className="text-base">{t('settings.escrow.cards.create2Factory.title')}</CardTitle>
           <CardDescription>
-            Deploy DepositReceiver + DepositFactory on {networkLabel}, or paste existing addresses.
+            {t('settings.escrow.cards.create2Factory.description', { networkLabel })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-3 rounded-lg border border-dashed bg-muted/15 p-4">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Guided deploy signs two contract creations from your store Tron payment address.
-              Review the plan, then confirm with account and wallet passwords.
-              {create2Configured
-                ? ' Factory is already saved — redeploy only when you need a new stack.'
-                : ''}
+              {t('settings.escrow.create2.deployIntro')}
+              {create2Configured ? t('settings.escrow.create2.deployIntroConfiguredSuffix') : ''}
             </p>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <Button
@@ -614,12 +614,12 @@ const Escrow = () => {
                 {previewLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Preparing…
+                    {t('settings.escrow.create2.preparing')}
                   </>
                 ) : create2Configured ? (
-                  `Preview redeploy on ${networkLabel}`
+                  t('settings.escrow.create2.previewRedeploy', { networkLabel })
                 ) : (
-                  `Preview deploy on ${networkLabel}`
+                  t('settings.escrow.create2.previewDeploy', { networkLabel })
                 )}
               </Button>
               <div className="flex items-center gap-2">
@@ -629,7 +629,7 @@ const Escrow = () => {
                   id="enable-create2-after"
                 />
                 <Label htmlFor="enable-create2-after" className="font-normal text-sm">
-                  Switch to CREATE2 after success
+                  {t('settings.escrow.create2.enableAfterSuccess')}
                 </Label>
               </div>
             </div>
@@ -639,32 +639,34 @@ const Escrow = () => {
 
           <div className="grid gap-4">
             <div className="space-y-2">
-              <Label htmlFor="factory-address">Factory address</Label>
+              <Label htmlFor="factory-address">{t('settings.escrow.create2.factoryAddress')}</Label>
               <Input
                 id="factory-address"
                 value={factoryAddress}
                 onChange={(e) => setFactoryAddress(e.target.value)}
-                placeholder="DepositFactory"
+                placeholder={t('settings.escrow.create2.factoryPlaceholder')}
                 className="font-mono text-sm"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="implementation-address">Implementation address</Label>
+              <Label htmlFor="implementation-address">
+                {t('settings.escrow.create2.implementationAddress')}
+              </Label>
               <Input
                 id="implementation-address"
                 value={implementationAddress}
                 onChange={(e) => setImplementationAddress(e.target.value)}
-                placeholder="DepositReceiver implementation"
+                placeholder={t('settings.escrow.create2.implementationPlaceholder')}
                 className="font-mono text-sm"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="treasury-address">Treasury address</Label>
+              <Label htmlFor="treasury-address">{t('settings.escrow.create2.treasuryAddress')}</Label>
               <Input
                 id="treasury-address"
                 value={treasuryAddress}
                 onChange={(e) => setTreasuryAddress(e.target.value)}
-                placeholder="Authorized to sweep deposits (defaults to deployer)"
+                placeholder={t('settings.escrow.create2.treasuryPlaceholder')}
                 className="font-mono text-sm"
               />
             </div>
@@ -674,17 +676,15 @@ const Escrow = () => {
 
       <div className="sticky bottom-0 z-10 -mx-1 border-t bg-background/95 px-1 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">
-            Saves hold, policy, pause, and CREATE2 addresses together.
-          </p>
+          <p className="text-xs text-muted-foreground">{t('settings.escrow.footer.hint')}</p>
           <Button onClick={onSave} disabled={saving} className="sm:min-w-[160px]">
             {saving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving…
+                {t('settings.escrow.footer.saving')}
               </>
             ) : (
-              'Save escrow settings'
+              t('settings.escrow.footer.save')
             )}
           </Button>
         </div>
@@ -693,22 +693,23 @@ const Escrow = () => {
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm CREATE2 deployment</AlertDialogTitle>
+            <AlertDialogTitle>{t('settings.escrow.deployDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3 text-sm text-muted-foreground">
                 {deployPlan ? (
                   <>
                     <p>
-                      Network: <span className="text-foreground">{deployPlan.networkLabel}</span>
+                      {t('settings.escrow.deployDialog.network')}{' '}
+                      <span className="text-foreground">{deployPlan.networkLabel}</span>
                     </p>
                     <p>
-                      Deployer:{' '}
+                      {t('settings.escrow.deployDialog.deployer')}{' '}
                       <span className="break-all font-mono text-foreground">
                         {deployPlan.deployerAddress}
                       </span>
                     </p>
                     <p>
-                      Treasury:{' '}
+                      {t('settings.escrow.deployDialog.treasury')}{' '}
                       <span className="break-all font-mono text-foreground">
                         {deployPlan.treasuryAddress}
                       </span>
@@ -716,11 +717,19 @@ const Escrow = () => {
                     <ul className="list-disc space-y-1 pl-5">
                       {deployPlan.contracts.map((c) => (
                         <li key={c.name}>
-                          {c.name} — {c.role} ({c.bytecodeBytes} bytes)
+                          {t('settings.escrow.deployDialog.contractLine', {
+                            name: c.name,
+                            role: c.role,
+                            bytes: c.bytecodeBytes,
+                          })}
                         </li>
                       ))}
                     </ul>
-                    <p>Fee limit per deploy: {deployPlan.feeLimitSun.toLocaleString()} sun</p>
+                    <p>
+                      {t('settings.escrow.deployDialog.feeLimit', {
+                        sun: deployPlan.feeLimitSun.toLocaleString(),
+                      })}
+                    </p>
                     {deployPlan.funding ? (
                       <p
                         className={
@@ -729,21 +738,20 @@ const Escrow = () => {
                             : 'font-medium text-amber-700 dark:text-amber-400'
                         }
                       >
-                        Deployer balance: {deployPlan.funding.trxBalance} TRX
-                        {!deployPlan.funding.sufficient
-                          ? ` (recommend ≥ ${deployPlan.funding.recommendedMinTrx} TRX)`
-                          : ''}
+                        {deployPlan.funding.sufficient
+                          ? t('settings.escrow.deployDialog.deployerBalance', {
+                              balance: deployPlan.funding.trxBalance,
+                            })
+                          : t('settings.escrow.deployDialog.deployerBalanceLow', {
+                              balance: deployPlan.funding.trxBalance,
+                              min: deployPlan.funding.recommendedMinTrx,
+                            })}
                       </p>
                     ) : null}
                     {alreadyConfiguredOnPreview ? (
                       <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-300">
-                        <p className="font-medium">
-                          CREATE2 addresses are already saved for this store.
-                        </p>
-                        <p>
-                          Redeploying creates a new factory and does not migrate old invoice deposit
-                          addresses. Existing held invoices still use the previous factory.
-                        </p>
+                        <p className="font-medium">{t('settings.escrow.deployDialog.alreadySavedTitle')}</p>
+                        <p>{t('settings.escrow.deployDialog.alreadySavedBody')}</p>
                         <div className="flex items-center gap-2 pt-1">
                           <Switch
                             id="force-redeploy"
@@ -751,7 +759,7 @@ const Escrow = () => {
                             onCheckedChange={setForceRedeploy}
                           />
                           <Label htmlFor="force-redeploy" className="font-normal text-sm">
-                            Force redeploy new contracts
+                            {t('settings.escrow.deployDialog.forceRedeploy')}
                           </Label>
                         </div>
                       </div>
@@ -763,13 +771,13 @@ const Escrow = () => {
                     </ul>
                   </>
                 ) : (
-                  <p>Loading plan…</p>
+                  <p>{t('settings.escrow.deployDialog.loadingPlan')}</p>
                 )}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deploying}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deploying}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault()
@@ -782,12 +790,12 @@ const Escrow = () => {
               }
             >
               {deploying
-                ? 'Deploying…'
+                ? t('settings.escrow.deployDialog.deploying')
                 : alreadyConfiguredOnPreview
-                  ? 'Redeploy factory'
+                  ? t('settings.escrow.deployDialog.redeployFactory')
                   : deployPlan?.funding && !deployPlan.funding.sufficient
-                    ? 'Deploy anyway'
-                    : 'Confirm & deploy'}
+                    ? t('settings.escrow.deployDialog.deployAnyway')
+                    : t('settings.escrow.deployDialog.confirmDeploy')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

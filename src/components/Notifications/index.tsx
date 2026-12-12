@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
@@ -77,6 +78,7 @@ const Notifications = () => {
 export default Notifications
 
 function NotificationsPanel() {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [loading, setLoading] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
@@ -203,9 +205,9 @@ function NotificationsPanel() {
       )
       const failed = results.some((item: any) => !item?.result)
       if (failed) {
-        showSnack('error', 'Some notifications could not be updated')
+        showSnack('error', t('notificationsPage.markAllFailed'))
       } else {
-        showSnack('success', 'All notifications marked as read')
+        showSnack('success', t('notificationsPage.markAllSuccess'))
       }
       await init(storeId, network)
     } catch (e) {
@@ -224,13 +226,11 @@ function NotificationsPanel() {
             <Store className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="space-y-1">
-            <p className="font-medium text-foreground">No store selected</p>
-            <p className="text-sm text-muted-foreground">
-              Create or select a store to view notifications.
-            </p>
+            <p className="font-medium text-foreground">{t('notificationsPage.noStoreTitle')}</p>
+            <p className="text-sm text-muted-foreground">{t('notificationsPage.noStoreDesc')}</p>
           </div>
           <Button asChild className="mt-2">
-            <Link href="/stores/create">Create store</Link>
+            <Link href="/stores/create">{t('notificationsPage.createStore')}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -240,11 +240,11 @@ function NotificationsPanel() {
   return (
     <>
       <PageHeader
-        title="Notifications"
+        title={t('notificationsPage.title')}
         description={
           storeName
-            ? `Activity for ${storeName} — invoices, payouts, and system updates.`
-            : 'Store activity, invoices, payouts, and system updates.'
+            ? t('notificationsPage.descriptionStore', { storeName })
+            : t('notificationsPage.description')
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -256,10 +256,12 @@ function NotificationsPanel() {
                   : 'border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-200'
               )}
             >
-              {network === 'testnet' ? 'Testnet' : 'Mainnet'}
+              {network === 'testnet' ? t('plugins.testnet') : t('plugins.mainnet')}
             </Badge>
             {unreadCount > 0 ? (
-              <Badge className="rounded-full px-2">{unreadCount} unread</Badge>
+              <Badge className="rounded-full px-2">
+                {t('notificationsPage.unread', { count: unreadCount })}
+              </Badge>
             ) : null}
             <Button
               variant="outline"
@@ -269,9 +271,14 @@ function NotificationsPanel() {
               onClick={() => void onMarkAllRead()}
             >
               <CheckCheck className="h-4 w-4" />
-              {markingAll ? 'Updating…' : 'Mark all read'}
+              {markingAll ? t('common.updating') : t('notificationsPage.markAllRead')}
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Notification settings" asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('notificationsPage.settingsAria')}
+              asChild
+            >
               <Link href="/account?tab=notifications">
                 <Settings className="h-5 w-5" />
               </Link>
@@ -287,19 +294,19 @@ function NotificationsPanel() {
       >
         <TabsList className="h-auto w-full justify-start gap-1 bg-muted/60 p-1 sm:w-auto">
           <TabsTrigger value="all" className="gap-1.5 px-3">
-            All
+            {t('notificationsPage.all')}
             <span className="rounded-md bg-background/70 px-1.5 text-[11px] text-muted-foreground tabular-nums dark:bg-background/40">
               {rows.length}
             </span>
           </TabsTrigger>
           <TabsTrigger value="unread" className="gap-1.5 px-3">
-            Unread
+            {t('notificationsPage.unreadTab')}
             <span className="rounded-md bg-background/70 px-1.5 text-[11px] text-muted-foreground tabular-nums dark:bg-background/40">
               {unreadCount}
             </span>
           </TabsTrigger>
           <TabsTrigger value="read" className="gap-1.5 px-3">
-            Read
+            {t('notificationsPage.readTab')}
             <span className="rounded-md bg-background/70 px-1.5 text-[11px] text-muted-foreground tabular-nums dark:bg-background/40">
               {readCount}
             </span>

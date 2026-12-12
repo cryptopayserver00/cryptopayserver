@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Archive, ChevronLeft, ChevronRight, Copy, ExternalLink, MoreHorizontal } from 'lucide-react'
 import {
   AlertDialog,
@@ -34,6 +35,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { gridPageOf } from '@/utils/payments-i18n'
 
 interface RowType {
   itemId: number
@@ -75,6 +77,7 @@ function statusBadge(status: string) {
 }
 
 export default function PaymentRequestDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const { source } = props
 
   const [rows, setRows] = useState<RowType[]>([])
@@ -116,13 +119,13 @@ export default function PaymentRequestDataGrid(props: GridType) {
   const onCopyLink = async (row: RowType) => {
     if (!row.accessToken) {
       setSnackSeverity('error')
-      setSnackMessage('Share link is unavailable for this request.')
+      setSnackMessage(t('payments.snack.shareUnavailableRequest'))
       setSnackOpen(true)
       return
     }
     await navigator.clipboard.writeText(publicUrl(row))
     setSnackSeverity('success')
-    setSnackMessage('Payment request link copied.')
+    setSnackMessage(t('payments.snack.linkCopiedRequest'))
     setSnackOpen(true)
   }
 
@@ -136,12 +139,12 @@ export default function PaymentRequestDataGrid(props: GridType) {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Payment request archived.')
+        setSnackMessage(t('payments.snack.archivedRequest'))
         setSnackOpen(true)
         await init(storeId, network, props.paymentRequestStatus, props.paymentRequestId)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed!')
+        setSnackMessage(t('payments.snack.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -185,14 +188,14 @@ export default function PaymentRequestDataGrid(props: GridType) {
             title: item.title,
             expirationDate: item.expirationAt
               ? new Date(item.expirationAt).toLocaleString()
-              : 'No expiry',
+              : t('grid.noExpiry'),
             status: item.paymentRequestStatus,
             accessToken: item.accessToken || '',
           }))
         )
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('grid.couldNotLoad'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -218,7 +221,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
       : displayRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   if (loading && rows.length === 0) {
-    return <LoadingBlock label="Loading payment requests…" />
+    return <LoadingBlock label={t('grid.loading.paymentRequests')} />
   }
 
   return (
@@ -227,11 +230,11 @@ export default function PaymentRequestDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Request</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Expires</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('grid.request')}</TableHead>
+              <TableHead>{t('grid.amount')}</TableHead>
+              <TableHead>{t('grid.status')}</TableHead>
+              <TableHead>{t('grid.expires')}</TableHead>
+              <TableHead className="text-right">{t('grid.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -240,7 +243,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
                 <TableRow key={row.paymentRequestId}>
                   <TableCell>
                     <div className="space-y-0.5">
-                      <div className="font-medium text-sm">{row.title || 'Untitled'}</div>
+                      <div className="font-medium text-sm">{row.title || t('grid.untitled')}</div>
                       <div className="font-mono text-xs text-muted-foreground">
                         #{row.paymentRequestId}
                       </div>
@@ -259,7 +262,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
                         onClick={() => onClickView(row)}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
-                        Open
+                        {t('grid.invoiceUi.open')}
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -275,7 +278,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => void onCopyLink(row)}>
                             <Copy className="mr-2 h-3.5 w-3.5" />
-                            Copy share link
+                            {t('grid.invoiceUi.copyShareLink')}
                           </DropdownMenuItem>
                           {row.status !== PAYMENT_REQUEST_STATUS.Archived ? (
                             <>
@@ -285,7 +288,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
                                 onClick={() => setPendingArchive(row)}
                               >
                                 <Archive className="mr-2 h-3.5 w-3.5" />
-                                Archive
+                                {t('grid.invoiceUi.archive')}
                               </DropdownMenuItem>
                             </>
                           ) : null}
@@ -298,7 +301,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
             ) : (
               <TableRow>
                 <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                  No payment requests found
+                  {t('grid.empty.paymentRequests')}
                 </TableCell>
               </TableRow>
             )}
@@ -309,10 +312,10 @@ export default function PaymentRequestDataGrid(props: GridType) {
       {source !== 'dashboard' && totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
+            {gridPageOf(t, page + 1, totalPages)}
           </span>
           <Button
-            aria-label="Previous page"
+            aria-label={t('grid.pagination.previousPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -322,7 +325,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Next page"
+            aria-label={t('grid.pagination.nextPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -342,13 +345,11 @@ export default function PaymentRequestDataGrid(props: GridType) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Archive payment request?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Archived payment requests stop accepting new payments. History stays available.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('grid.invoiceUi.archiveTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('grid.invoiceUi.archiveDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={archivingId !== null}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={archivingId !== null}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={archivingId !== null}
               onClick={(e) => {
@@ -358,7 +359,7 @@ export default function PaymentRequestDataGrid(props: GridType) {
                 }
               }}
             >
-              {archivingId !== null ? 'Archiving...' : 'Archive'}
+              {archivingId !== null ? t('grid.invoiceUi.archiving') : t('grid.invoiceUi.archive')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

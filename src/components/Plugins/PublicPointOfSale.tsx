@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,6 +11,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 
 export default function PublicPointOfSale() {
+  const { t } = useTranslation()
   const router = useRouter()
   const publicId = String(router.query.id || '')
   const token = String(router.query.t || '')
@@ -19,8 +21,8 @@ export default function PublicPointOfSale() {
 
   useEffect(() => {
     if (!router.isReady) return
-    if (!publicId || !token) setError('Invalid point of sale link')
-  }, [router.isReady, publicId, token])
+    if (!publicId || !token) setError(t('public.plugins.pointOfSale.invalidLink'))
+  }, [router.isReady, publicId, token, t])
 
   const onCharge = async () => {
     try {
@@ -35,7 +37,7 @@ export default function PublicPointOfSale() {
         window.location.href = response.data.checkoutUrl
         return
       }
-      setError(response.message || 'Unable to create invoice')
+      setError(response.message || t('public.plugins.pointOfSale.unableCreateInvoice'))
     } catch (e) {
       setError(getApiErrorMessage(e))
     } finally {
@@ -46,7 +48,7 @@ export default function PublicPointOfSale() {
   if (!router.isReady) {
     return (
       <div className="mx-auto max-w-md px-4 py-16">
-        <LoadingBlock label="Loading…" />
+        <LoadingBlock label={t('public.plugins.pointOfSale.loading')} />
       </div>
     )
   }
@@ -55,11 +57,11 @@ export default function PublicPointOfSale() {
     <div className="mx-auto max-w-md px-4 py-16">
       <Card>
         <CardHeader>
-          <CardTitle>Point of Sale</CardTitle>
+          <CardTitle>{t('public.plugins.pointOfSale.title')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount">{t('public.plugins.pointOfSale.amount')}</Label>
             <Input
               id="amount"
               inputMode="decimal"
@@ -74,7 +76,9 @@ export default function PublicPointOfSale() {
             disabled={loading || !amount || !publicId || !token}
             onClick={onCharge}
           >
-            {loading ? 'Creating invoice…' : 'Charge'}
+            {loading
+              ? t('public.plugins.pointOfSale.creatingInvoice')
+              : t('public.plugins.pointOfSale.charge')}
           </Button>
         </CardContent>
       </Card>

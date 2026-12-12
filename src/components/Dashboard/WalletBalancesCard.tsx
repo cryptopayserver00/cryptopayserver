@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, RefreshCw, Wallet } from 'lucide-react'
@@ -47,6 +48,7 @@ type SummaryResponse = {
 }
 
 export default function WalletBalancesCard() {
+  const { t } = useTranslation()
   const [data, setData] = useState<SummaryResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -101,7 +103,7 @@ export default function WalletBalancesCard() {
       } else {
         setData(null)
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Could not load balances')
+        setSnackMessage(response.message || t('wallets.balances.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -127,13 +129,14 @@ export default function WalletBalancesCard() {
     <Card>
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-4">
         <div>
-          <CardTitle className="text-base">Wallet balances</CardTitle>
+          <CardTitle className="text-base">{t('wallets.balances.title')}</CardTitle>
           <CardDescription className="mt-1">
-            On-chain balances for this store&apos;s payment addresses
+            {t('wallets.balances.description')}
             {data ? (
               <span className="ml-1 font-medium text-foreground">
                 · {currencyCode ? `${currencyCode} ` : ''}
-                <SensitiveValue kind="amount" value={data.totalBalance} prefix={symbol} /> total
+                <SensitiveValue kind="amount" value={data.totalBalance} prefix={symbol} />{' '}
+                {t('common.total')}
               </span>
             ) : null}
           </CardDescription>
@@ -148,11 +151,11 @@ export default function WalletBalancesCard() {
             onClick={() => void load()}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
+            {t('common.refresh')}
           </Button>
           <Button asChild variant="outline" size="sm" className="gap-1.5">
             <Link href="/wallets/assets">
-              Assets
+              {t('wallets.balances.assets')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
@@ -160,15 +163,15 @@ export default function WalletBalancesCard() {
       </CardHeader>
       <CardContent>
         {loading && !data ? (
-          <LoadingBlock label="Loading wallet balances…" />
+          <LoadingBlock label={t('wallets.balances.loading')} />
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-10 text-center">
             <Wallet className="h-5 w-5 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              No non-zero balances on configured payment addresses.
+              {t('wallets.balances.empty')}
             </p>
             <Button asChild variant="outline" size="sm" className="mt-1">
-              <Link href="/wallets/assets">Open wallets</Link>
+              <Link href="/wallets/assets">{t('wallets.balances.openWallets')}</Link>
             </Button>
           </div>
         ) : (
@@ -181,12 +184,12 @@ export default function WalletBalancesCard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Asset</TableHead>
-                  <TableHead>Chain</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
-                  <TableHead className="text-right">Fiat</TableHead>
-                  <TableHead className="text-right">24h</TableHead>
-                  <TableHead>Address</TableHead>
+                  <TableHead>{t('wallets.balances.asset')}</TableHead>
+                  <TableHead>{t('wallets.balances.chain')}</TableHead>
+                  <TableHead className="text-right">{t('wallets.balances.balance')}</TableHead>
+                  <TableHead className="text-right">{t('wallets.balances.fiat')}</TableHead>
+                  <TableHead className="text-right">{t('wallets.balances.change24h')}</TableHead>
+                  <TableHead>{t('wallets.balances.address')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

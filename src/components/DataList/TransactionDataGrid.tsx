@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import {
   ArrowDownLeft,
@@ -29,6 +30,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { SensitiveValue } from '@/components/Common/SensitiveValue'
 import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
+import { gridPageOf } from '@/utils/payments-i18n'
 
 interface RowType {
   id: number
@@ -64,6 +66,7 @@ function normalizeDirection(type?: string): 'received' | 'send' | 'other' {
 }
 
 export default function TransactionDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [page, setPage] = useState(1)
   const [pageSize] = useState(10)
@@ -206,16 +209,16 @@ export default function TransactionDataGrid(props: GridType) {
   const monitoringOff = props.monitoringEnabled === false
 
   const summaryText = !canFetch
-    ? 'Select a store to load transactions'
+    ? t('grid.transactionUi.selectStore')
     : monitoringOff
-      ? 'Monitoring disabled for this network'
+      ? t('grid.transactionUi.monitoringDisabled')
       : loading && rows.length === 0
-        ? 'Loading…'
+        ? t('common.loading')
         : rowCount > 0
-          ? `${rowCount} monitored record${rowCount === 1 ? '' : 's'}`
+          ? t('grid.transactionUi.monitoredRecords', { count: rowCount })
           : addressFilter
-            ? 'No monitored records for this filter'
-            : 'No monitored transactions yet'
+            ? t('grid.transactionUi.noRecordsFilter')
+            : t('grid.transactionUi.noTransactionsYet')
 
   return (
     <div className="w-full space-y-4">
@@ -223,7 +226,7 @@ export default function TransactionDataGrid(props: GridType) {
         {!props.hideChrome ? (
           <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
             <div>
-              <p className="text-sm font-semibold">Transactions</p>
+              <p className="text-sm font-semibold">{t('grid.transactionUi.title')}</p>
               <p className="text-xs text-muted-foreground">{summaryText}</p>
             </div>
           </div>
@@ -232,7 +235,7 @@ export default function TransactionDataGrid(props: GridType) {
         ) : null}
 
         {loading && rows.length === 0 && canFetch && !monitoringOff ? (
-          <LoadingBlock label="Loading transactions…" compact />
+          <LoadingBlock label={t('grid.loading.transactions')} compact />
         ) : !canFetch || rows.length === 0 || monitoringOff ? (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
@@ -240,19 +243,19 @@ export default function TransactionDataGrid(props: GridType) {
             </div>
             <p className="text-sm font-medium">
               {!canFetch
-                ? 'Waiting for store'
+                ? t('grid.transactionUi.waitingForStore')
                 : monitoringOff
-                  ? 'Payment monitoring is off'
-                  : 'No monitored transactions found'}
+                  ? t('grid.transactionUi.monitoringOff')
+                  : t('grid.transactionUi.noTransactionsFound')}
             </p>
             <p className="max-w-sm text-xs text-muted-foreground">
               {!canFetch
-                ? 'Open a store first, then transactions for its wallet addresses will load here.'
+                ? t('grid.transactionUi.waitingForStoreHint')
                 : monitoringOff
-                  ? 'Block scanning is not enabled for this network, so deposits cannot be indexed or shown here.'
+                  ? t('grid.transactionUi.monitoringOffHint')
                   : addressFilter
-                    ? 'Only deposits indexed by block scanning appear here. Explorer history on the wallet page may show more.'
-                    : 'Only deposits indexed by block scanning appear here once monitoring detects them.'}
+                    ? t('grid.transactionUi.filterHint')
+                    : t('grid.transactionUi.defaultHint')}
             </p>
           </div>
         ) : (
@@ -330,7 +333,11 @@ export default function TransactionDataGrid(props: GridType) {
                           )}
                           {counterparty ? (
                             <span className="font-mono">
-                              {direction === 'received' ? 'from ' : direction === 'send' ? 'to ' : ''}
+                              {direction === 'received'
+                                ? t('grid.transactionUi.from')
+                                : direction === 'send'
+                                  ? t('grid.transactionUi.to')
+                                  : ''}
                               {text(counterparty, 8)}
                             </span>
                           ) : null}
@@ -352,7 +359,7 @@ export default function TransactionDataGrid(props: GridType) {
       {canFetch && rowCount > 0 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
+            {gridPageOf(t, page, totalPages)}
           </span>
           <Button
             variant="outline"
@@ -362,7 +369,7 @@ export default function TransactionDataGrid(props: GridType) {
             onClick={() => fetchPage(page - 1)}
           >
             <ChevronLeft className="h-4 w-4" />
-            Previous
+            {t('grid.pagination.previous')}
           </Button>
           <Button
             variant="outline"
@@ -371,7 +378,7 @@ export default function TransactionDataGrid(props: GridType) {
             disabled={page >= totalPages}
             onClick={() => fetchPage(page + 1)}
           >
-            Next
+            {t('grid.pagination.next')}
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -429,6 +436,7 @@ function ExplorerLink({ href, children }: { href: string; children: React.ReactN
 }
 
 function TxDialog(props: TxDialogProps) {
+  const { t } = useTranslation()
   const { onClose, row, open, network } = props
   const { amount, address, text } = useHideSensitiveInfo()
 
@@ -440,31 +448,31 @@ function TxDialog(props: TxDialogProps) {
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Transaction</DialogTitle>
+          <DialogTitle>{t('grid.transactionUi.detailTitle')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-0.5 pt-2">
-          <DetailRow label="Chain">{row.chainName}</DetailRow>
-          <DetailRow label="Hash">
+          <DetailRow label={t('grid.chain')}>{row.chainName}</DetailRow>
+          <DetailRow label={t('grid.transactionUi.hash')}>
             <ExplorerLink href={GetBlockchainTxUrlByChainIds(isMainnet, row.chainId, row.hash)}>
               {text(row.hash, 10)}
             </ExplorerLink>
           </DetailRow>
-          <DetailRow label="Address">
+          <DetailRow label={t('grid.transactionUi.address')}>
             <ExplorerLink
               href={GetBlockchainAddressUrlByChainIds(isMainnet, row.chainId, row.address)}
             >
               {address(row.address, 10)}
             </ExplorerLink>
           </DetailRow>
-          <DetailRow label="From Address">
+          <DetailRow label={t('grid.transactionUi.fromAddress')}>
             <ExplorerLink
               href={GetBlockchainAddressUrlByChainIds(isMainnet, row.chainId, row.fromAddress)}
             >
               {address(row.fromAddress, 10)}
             </ExplorerLink>
           </DetailRow>
-          <DetailRow label="To Address">
+          <DetailRow label={t('grid.transactionUi.toAddress')}>
             <ExplorerLink
               href={GetBlockchainAddressUrlByChainIds(isMainnet, row.chainId, row.toAddress)}
             >
@@ -472,17 +480,17 @@ function TxDialog(props: TxDialogProps) {
             </ExplorerLink>
           </DetailRow>
           <Separator className="my-2" />
-          <DetailRow label="Token" bold>
+          <DetailRow label={t('grid.transactionUi.token')} bold>
             {row.token}
           </DetailRow>
-          <DetailRow label="Transaction Type">{row.transactionType}</DetailRow>
-          <DetailRow label="Amount" bold>
+          <DetailRow label={t('grid.transactionUi.transactionType')}>{row.transactionType}</DetailRow>
+          <DetailRow label={t('grid.amount')} bold>
             <span title={`${row.amount} ${row.token}`}>
               {amount(FormatCryptoDisplay(row.amount, { coin: row.token }))} {row.token}
             </span>
           </DetailRow>
           <Separator className="my-2" />
-          <DetailRow label="Block Timestamp">{row.blockTimestamp}</DetailRow>
+          <DetailRow label={t('grid.transactionUi.blockTimestamp')}>{row.blockTimestamp}</DetailRow>
         </div>
       </DialogContent>
     </Dialog>

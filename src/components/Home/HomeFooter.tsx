@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import { SiGithub } from '@icons-pack/react-simple-icons'
 
 const HomeFooter = () => {
+  const { t } = useTranslation()
   return (
     <footer className="mt-auto border-t border-slate-900/5 bg-[#f7f8f6]/90 dark:border-border dark:bg-background/90">
       <div className="mx-auto flex max-w-screen-xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6 lg:px-8 dark:text-muted-foreground">
@@ -10,7 +12,7 @@ const HomeFooter = () => {
             © {new Date().getFullYear()} CryptoPayServer
           </span>
           <span className="text-xs text-slate-400 dark:text-muted-foreground">
-            MIT · self-hosted · v0.1.0
+            {t('public.home.tagline')}
           </span>
         </div>
 
@@ -21,7 +23,7 @@ const HomeFooter = () => {
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900 dark:hover:text-foreground"
           >
-            <SiGithub className="h-3.5 w-3.5" /> GitHub
+            <SiGithub className="h-3.5 w-3.5" /> {t('public.home.github')}
           </Link>
           <Link
             href="https://docs.cryptopayserver.online"
@@ -29,7 +31,7 @@ const HomeFooter = () => {
             rel="noreferrer"
             className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
           >
-            Docs
+            {t('public.home.docs')}
           </Link>
           <Link
             href="https://t.me/cryptopayserver"
@@ -37,13 +39,13 @@ const HomeFooter = () => {
             rel="noreferrer"
             className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
           >
-            Telegram
+            {t('public.home.telegram')}
           </Link>
           <Link
             href="/"
             className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
           >
-            Home
+            {t('public.home.home')}
           </Link>
         </nav>
       </div>

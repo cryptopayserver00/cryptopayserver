@@ -47,6 +47,7 @@ import TonSVG from '@/assets/chain/ton.svg'
 import TronSVG from '@/assets/chain/tron.svg'
 import { useStorePresistStore, useUserPresistStore, useWalletPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 type HomeSidebarProps = {
@@ -193,6 +194,7 @@ const HomeSidebar = ({
   onMobileOpenChange,
 }: HomeSidebarProps) => {
   const router = useRouter()
+  const { t } = useTranslation()
 
   const [paymentsOpen, setPaymentsOpen] = useState(router.pathname.includes('/payments'))
   const [pluginsOpen, setPluginsOpen] = useState(router.pathname.includes('/plugins'))
@@ -250,7 +252,7 @@ const HomeSidebar = ({
           <NavItem
             href="/dashboard"
             icon={<LayoutDashboard size={18} />}
-            label="Dashboard"
+            label={t('nav.dashboard')}
             active={router.pathname === '/dashboard'}
             collapsed={iconOnly}
             onNavigate={closeMobile}
@@ -261,7 +263,7 @@ const HomeSidebar = ({
               <NavItem
                 href="/settings"
                 icon={<Settings size={18} />}
-                label="Store Settings"
+                label={t('nav.storeSettings')}
                 active={router.pathname === '/settings'}
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
@@ -269,7 +271,7 @@ const HomeSidebar = ({
               <NavItem
                 href="/account"
                 icon={<UserRound size={18} />}
-                label="Account Settings"
+                label={t('nav.accountSettings')}
                 active={router.pathname === '/account'}
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
@@ -282,14 +284,14 @@ const HomeSidebar = ({
                     iconOnly ? 'hidden' : 'block'
                   )}
                 >
-                  WALLETS
+                  {t('nav.wallets')}
                 </p>
               </div>
 
               <NavItem
                 href="/wallets/assets"
                 icon={<Wallet size={18} />}
-                label="My Assets"
+                label={t('nav.myAssets')}
                 active={
                   router.pathname === '/wallets/assets' ||
                   router.pathname.startsWith('/wallets/assets/')
@@ -300,7 +302,7 @@ const HomeSidebar = ({
               <NavItem
                 href="/wallets/manage"
                 icon={<Wrench size={18} />}
-                label="Wallet Management"
+                label={t('nav.walletManagement')}
                 active={
                   router.pathname === '/wallets/manage' ||
                   router.pathname.startsWith('/wallets/manage/')
@@ -319,11 +321,11 @@ const HomeSidebar = ({
                       'text-[#0098e5] font-semibold dark:text-sky-300',
                     iconOnly && 'justify-center'
                   )}
-                  title={iconOnly ? 'Networks' : undefined}
+                  title={iconOnly ? t('nav.networks') : undefined}
                 >
                   <div className="flex items-center gap-3">
                     <Network size={18} />
-                    {!iconOnly && <span>Networks</span>}
+                    {!iconOnly && <span>{t('nav.networks')}</span>}
                   </div>
                   {!iconOnly && (
                     <ChevronDown
@@ -368,7 +370,7 @@ const HomeSidebar = ({
                     iconOnly ? 'hidden' : 'block'
                   )}
                 >
-                  PAYMENTS
+                  {t('nav.payments')}
                 </p>
               </div>
 
@@ -385,7 +387,7 @@ const HomeSidebar = ({
                 >
                   <div className="flex items-center gap-3">
                     <CreditCard size={18} />
-                    {!iconOnly && <span>PAYMENTS</span>}
+                    {!iconOnly && <span>{t('nav.payments')}</span>}
                   </div>
                   {!iconOnly && (
                     <ChevronDown
@@ -403,7 +405,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/payments/transactions"
                       icon={<ArrowLeftRight size={18} />}
-                      label="Transactions"
+                      label={t('nav.transactions')}
                       active={router.pathname === '/payments/transactions'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -411,7 +413,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/payments/invoices"
                       icon={<FileText size={18} />}
-                      label="Invoices"
+                      label={t('nav.invoices')}
                       active={router.pathname === '/payments/invoices'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -419,7 +421,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/payments/reporting"
                       icon={<BarChart3 size={18} />}
-                      label="Reporting"
+                      label={t('nav.reporting')}
                       active={router.pathname === '/payments/reporting'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -427,7 +429,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/payments/requests"
                       icon={<ClipboardList size={18} />}
-                      label="Requests"
+                      label={t('nav.requests')}
                       active={router.pathname === '/payments/requests'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -435,7 +437,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/payments/pullpayments"
                       icon={<HandCoins size={18} />}
-                      label="Pull Payments"
+                      label={t('nav.pullPayments')}
                       active={router.pathname === '/payments/pullpayments'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -443,7 +445,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/payments/payouts"
                       icon={<Banknote size={18} />}
-                      label="Payouts"
+                      label={t('nav.payouts')}
                       active={router.pathname === '/payments/payouts'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -459,7 +461,7 @@ const HomeSidebar = ({
                     iconOnly ? 'hidden' : 'block'
                   )}
                 >
-                  PLUGINS
+                  {t('nav.plugins')}
                 </p>
               </div>
 
@@ -476,7 +478,7 @@ const HomeSidebar = ({
                 >
                   <div className="flex items-center gap-3">
                     <Puzzle size={18} />
-                    {!iconOnly && <span>PLUGINS</span>}
+                    {!iconOnly && <span>{t('nav.plugins')}</span>}
                   </div>
                   {!iconOnly && (
                     <ChevronDown
@@ -494,7 +496,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/plugins/shopify"
                       icon={<ShoppingBag size={18} />}
-                      label="Shopify"
+                      label={t('nav.shopify')}
                       active={router.pathname === '/plugins/shopify'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -502,7 +504,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/plugins/pointofsale"
                       icon={<StoreIcon size={18} />}
-                      label="Point of Sale"
+                      label={t('nav.pointOfSale')}
                       active={router.pathname === '/plugins/pointofsale'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -510,7 +512,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/plugins/paybutton"
                       icon={<MousePointerClick size={18} />}
-                      label="Pay Button"
+                      label={t('nav.payButton')}
                       active={router.pathname === '/plugins/paybutton'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -518,7 +520,7 @@ const HomeSidebar = ({
                     <NavItem
                       href="/plugins/crowdfund"
                       icon={<HeartHandshake size={18} />}
-                      label="Crowdfund"
+                      label={t('nav.crowdfund')}
                       active={router.pathname === '/plugins/crowdfund'}
                       collapsed={iconOnly}
                       onNavigate={closeMobile}
@@ -536,14 +538,14 @@ const HomeSidebar = ({
               type="button"
               onClick={() => onCollapsedChange(!collapsed)}
               className="flex items-center gap-2 w-full px-3 py-2 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? t('common.expand') : t('common.collapse')}
             >
               {iconOnly ? (
                 <PanelLeftOpen className="h-4 w-4 mx-auto" />
               ) : (
                 <>
                   <PanelLeftClose className="h-4 w-4" />
-                  <span>Collapse</span>
+                  <span>{t('common.collapse')}</span>
                 </>
               )}
             </button>

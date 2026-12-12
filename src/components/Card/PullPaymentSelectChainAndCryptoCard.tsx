@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import {
   Accordion,
@@ -24,6 +25,7 @@ interface SelectType {
 }
 
 export default function PullPaymentSelectChainAndCryptoCard(props: SelectType) {
+  const { t } = useTranslation()
   const [blockchains, setBlockchains] = useState<BLOCKCHAIN[]>([])
   const [selectCoinItem, setSelectCoinItem] = useState<COIN>()
   const [open, setOpen] = useState(false)
@@ -91,7 +93,7 @@ export default function PullPaymentSelectChainAndCryptoCard(props: SelectType) {
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-center text-lg">Select Chain and Crypto</CardTitle>
+          <CardTitle className="text-center text-lg">{t('coinSelect.selectChainAndCrypto')}</CardTitle>
         </CardHeader>
       </Card>
 

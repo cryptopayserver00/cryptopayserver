@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -68,6 +69,7 @@ function getSendPath(id: number): string | null {
 }
 
 const AssetsToken = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { chain, coin } = router.query
 
@@ -169,7 +171,7 @@ const AssetsToken = () => {
     const path = getSendPath(chainId)
     if (!path) {
       setSnackSeverity('error')
-      setSnackMessage('Send is not available for this chain yet')
+      setSnackMessage(t('wallets.assets.tokenPage.snack.sendUnavailable'))
       setSnackOpen(true)
       return
     }
@@ -184,7 +186,7 @@ const AssetsToken = () => {
   const handleCopyAddress = async () => {
     if (!assetWallet?.address) return
     await navigator.clipboard.writeText(String(assetWallet.address))
-    setSnackMessage('Address copied')
+    setSnackMessage(t('wallets.assets.tokenPage.snack.addressCopied'))
     setSnackSeverity('success')
     setSnackOpen(true)
   }
@@ -192,12 +194,15 @@ const AssetsToken = () => {
   if (!walletId || !storeId) {
     return (
       <PageShell>
-        <PageHeader title="Token details" description="Select a store wallet first." />
+        <PageHeader
+          title={t('wallets.assets.tokenPage.title')}
+          description={t('wallets.assets.tokenPage.selectWalletFirst')}
+        />
         <Card className="border-dashed">
           <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
-            <p className="text-sm text-muted-foreground">No active wallet for this store.</p>
+            <p className="text-sm text-muted-foreground">{t('wallets.assets.tokenPage.noActiveWallet')}</p>
             <Button asChild>
-              <Link href="/wallets/assets">Back to assets</Link>
+              <Link href="/wallets/assets">{t('wallets.assets.tokenPage.backToAssets')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -208,8 +213,8 @@ const AssetsToken = () => {
   if (loading && !assetWallet) {
     return (
       <PageShell>
-        <PageHeader title="Token details" />
-        <LoadingBlock label="Loading token…" />
+        <PageHeader title={t('wallets.assets.tokenPage.title')} />
+        <LoadingBlock label={t('wallets.assets.tokenPage.loading')} />
       </PageShell>
     )
   }
@@ -218,30 +223,32 @@ const AssetsToken = () => {
     <PageShell className={cn(loading ? 'opacity-60 pointer-events-none' : '')}>
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <Link href="/wallets/assets" className="hover:text-foreground hover:underline">
-          My assets
+          {t('wallets.assets.tokenPage.breadcrumbAssets')}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
-        <span className="text-foreground">{useCoin || 'Token'}</span>
+        <span className="text-foreground">{useCoin || t('wallets.assets.tokenPage.tokenFallback')}</span>
       </nav>
 
       <PageHeader
         className="-mt-2"
-        title={String(useCoin || 'Token')}
-        description={`${chainLabel || 'Chain'} · market chart, holdings, and recent activity`}
+        title={String(useCoin || t('wallets.assets.tokenPage.tokenFallback'))}
+        description={t('wallets.assets.tokenPage.description', {
+          chain: chainLabel || t('wallets.assets.tokenPage.chainFallback'),
+        })}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={onClickSend} className="gap-1.5">
               <ArrowUpRight className="h-4 w-4" />
-              Send
+              {t('wallets.chain.sendLabel')}
             </Button>
             <Button size="sm" variant="secondary" onClick={onClickReceive} className="gap-1.5">
               <ArrowDownLeft className="h-4 w-4" />
-              Receive
+              {t('wallets.chain.receiveLabel')}
             </Button>
             {blockchain?.explorerUrl ? (
               <Button size="sm" variant="outline" asChild>
                 <a href={blockchain.explorerUrl} target="_blank" rel="noreferrer" className="gap-1.5">
-                  Explorer
+                  {t('wallets.assets.tokenPage.explorer')}
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </Button>
@@ -255,7 +262,7 @@ const AssetsToken = () => {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Current price
+                {t('wallets.assets.tokenPage.currentPrice')}
               </p>
               <p className="mt-1 text-3xl font-semibold tracking-tight">
                 {assetWallet?.currencySymbol}
@@ -270,7 +277,9 @@ const AssetsToken = () => {
                     : 'border-rose-500/30 bg-rose-500/10 text-rose-600'
                 )}
               >
-                {FormatCryptoDisplay(change, { decimals: 2 })}% 24h
+                {t('wallets.assets.tokenPage.change24h', {
+                  change: FormatCryptoDisplay(change, { decimals: 2 }),
+                })}
               </Badge>
             </div>
             {coinMeta?.icon ? (
@@ -284,17 +293,17 @@ const AssetsToken = () => {
 
           <div className="mt-6 grid grid-cols-3 gap-4">
             <div>
-              <p className="text-sm text-muted-foreground">Day change</p>
+              <p className="text-sm text-muted-foreground">{t('wallets.assets.tokenPage.dayChange')}</p>
               <p className={cn('mt-1 font-semibold', change >= 0 ? 'text-emerald-600' : 'text-rose-600')}>
                 {FormatCryptoDisplay(activeCoin?.twentyFourHChange ?? 0, { decimals: 2 })}%
               </p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Market cap</p>
+              <p className="text-sm text-muted-foreground">{t('wallets.assets.tokenPage.marketCap')}</p>
               <p className="mt-1 font-semibold">{FormatNumberToEnglish(Number(activeCoin?.marketCap))}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Volume 24h</p>
+              <p className="text-sm text-muted-foreground">{t('wallets.assets.tokenPage.volume24h')}</p>
               <p className="mt-1 font-semibold">
                 {FormatNumberToEnglish(Number(activeCoin?.twentyFourHVol))}
               </p>
@@ -307,8 +316,8 @@ const AssetsToken = () => {
         <CardContent className="pt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-semibold">Holdings on this chain</h2>
-              <p className="text-sm text-muted-foreground">Tap a coin to switch the chart and price.</p>
+              <h2 className="text-lg font-semibold">{t('wallets.assets.tokenPage.holdingsTitle')}</h2>
+              <p className="text-sm text-muted-foreground">{t('wallets.assets.tokenPage.holdingsHint')}</p>
             </div>
             {assetWallet?.address ? (
               <Button variant="outline" size="sm" onClick={() => void handleCopyAddress()} className="gap-2">
@@ -321,7 +330,7 @@ const AssetsToken = () => {
           <div className="space-y-1">
             {(blockchain?.coins ?? []).length === 0 ? (
               <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                No coins configured for this network.
+                {t('wallets.assets.tokenPage.noCoinsNetwork')}
               </div>
             ) : (
               blockchain?.coins.map((item) => {
@@ -388,9 +397,9 @@ const AssetsToken = () => {
 
       <div className="space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Recent transactions</h2>
+          <h2 className="text-lg font-semibold">{t('wallets.assets.tokenPage.recentTx')}</h2>
           <p className="text-sm text-muted-foreground">
-            On-chain activity for this address
+            {t('wallets.assets.tokenPage.recentTxDesc')}
             {loading ? <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin" /> : null}
           </p>
         </div>
@@ -404,7 +413,7 @@ const AssetsToken = () => {
           />
         ) : (
           <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-            No address available for this chain.
+            {t('wallets.assets.tokenPage.noAddress')}
           </div>
         )}
       </div>

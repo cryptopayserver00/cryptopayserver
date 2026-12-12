@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BarChart,
   Bar,
@@ -25,17 +26,6 @@ type ChartPoint = {
   value: number
 }
 
-const TIME_LABELS: Record<string, string> = {
-  [STORE_STAT_TIME_TYPE.WEEK]: 'Week',
-  [STORE_STAT_TIME_TYPE.MONTH]: 'Month',
-  [STORE_STAT_TIME_TYPE.YEAR]: 'Year',
-}
-
-const METRIC_LABELS: Record<string, string> = {
-  [STORE_STAT_ITEM_TYPE.DEAL_AMOUNT]: 'Settled volume',
-  [STORE_STAT_ITEM_TYPE.TRANSACTION_VOLUME]: 'Invoice count',
-}
-
 const BAR_COLOR = '#0f766e'
 const BAR_MUTED = '#99f6e4'
 
@@ -50,6 +40,8 @@ function formatMetricValue(value: number, isVolume: boolean): string {
 }
 
 const PaymentAnalyticsChart = () => {
+  const { t } = useTranslation()
+  const a = 'dashboard.analyticsChart'
   const [chartData, setChartData] = useState<ChartPoint[]>([])
   const [loading, setLoading] = useState(true)
   const [timeAlignment, setTimeAlignment] = useState<string>(STORE_STAT_TIME_TYPE.WEEK)
@@ -77,6 +69,23 @@ const PaymentAnalyticsChart = () => {
 
   const isVolume = itemAlignment === STORE_STAT_ITEM_TYPE.DEAL_AMOUNT
 
+  const timeLabels = useMemo(
+    () => ({
+      [STORE_STAT_TIME_TYPE.WEEK]: t(`${a}.week`),
+      [STORE_STAT_TIME_TYPE.MONTH]: t(`${a}.month`),
+      [STORE_STAT_TIME_TYPE.YEAR]: t(`${a}.year`),
+    }),
+    [t]
+  )
+
+  const metricLabels = useMemo(
+    () => ({
+      [STORE_STAT_ITEM_TYPE.DEAL_AMOUNT]: t(`${a}.settledVolume`),
+      [STORE_STAT_ITEM_TYPE.TRANSACTION_VOLUME]: t(`${a}.invoiceCount`),
+    }),
+    [t]
+  )
+
   const totals = useMemo(() => {
     const sum = chartData.reduce((acc, point) => acc + (Number(point.value) || 0), 0)
     const peak = chartData.reduce((acc, point) => Math.max(acc, Number(point.value) || 0), 0)
@@ -84,76 +93,82 @@ const PaymentAnalyticsChart = () => {
     return { sum, peak, activeBuckets }
   }, [chartData])
 
-  const init = async (
-    currentNetwork: string,
-    currentStoreId: number,
-    time: string,
-    item: string
-  ) => {
-    try {
-      setLoading(true)
-      if (!currentStoreId) {
-        setChartData([])
-        return
-      }
-
-      const response: any = await axios.get(Http.find_store_stat, {
-        params: {
-          id: currentStoreId,
-          network: currentNetwork === 'mainnet' ? 1 : 2,
-          time,
-          item,
-        },
-      })
-
-      if (response.result) {
-        let labels: (string | number)[] = []
-
-        switch (time) {
-          case STORE_STAT_TIME_TYPE.WEEK:
-            labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-            break
-          case STORE_STAT_TIME_TYPE.MONTH:
-            labels = Array.from({ length: 30 }, (_, i) => i + 1)
-            break
-          case STORE_STAT_TIME_TYPE.YEAR:
-            labels = [
-              'Jan',
-              'Feb',
-              'Mar',
-              'Apr',
-              'May',
-              'Jun',
-              'Jul',
-              'Aug',
-              'Sep',
-              'Oct',
-              'Nov',
-              'Dec',
-            ]
-            break
+  const init = useCallback(
+    async (currentNetwork: string, currentStoreId: number, time: string, item: string) => {
+      try {
+        setLoading(true)
+        if (!currentStoreId) {
+          setChartData([])
+          return
         }
 
-        const data: ChartPoint[] = labels.map((label, index) => ({
-          label,
-          value: Number(response.data?.[index] ?? 0) || 0,
-        }))
+        const response: any = await axios.get(Http.find_store_stat, {
+          params: {
+            id: currentStoreId,
+            network: currentNetwork === 'mainnet' ? 1 : 2,
+            time,
+            item,
+          },
+        })
 
-        setChartData(data)
+        if (response.result) {
+          let labels: (string | number)[] = []
+
+          switch (time) {
+            case STORE_STAT_TIME_TYPE.WEEK:
+              labels = [
+                t(`${a}.weekdays.mon`),
+                t(`${a}.weekdays.tue`),
+                t(`${a}.weekdays.wed`),
+                t(`${a}.weekdays.thu`),
+                t(`${a}.weekdays.fri`),
+                t(`${a}.weekdays.sat`),
+                t(`${a}.weekdays.sun`),
+              ]
+              break
+            case STORE_STAT_TIME_TYPE.MONTH:
+              labels = Array.from({ length: 30 }, (_, i) => i + 1)
+              break
+            case STORE_STAT_TIME_TYPE.YEAR:
+              labels = [
+                t(`${a}.months.jan`),
+                t(`${a}.months.feb`),
+                t(`${a}.months.mar`),
+                t(`${a}.months.apr`),
+                t(`${a}.months.may`),
+                t(`${a}.months.jun`),
+                t(`${a}.months.jul`),
+                t(`${a}.months.aug`),
+                t(`${a}.months.sep`),
+                t(`${a}.months.oct`),
+                t(`${a}.months.nov`),
+                t(`${a}.months.dec`),
+              ]
+              break
+          }
+
+          const data: ChartPoint[] = labels.map((label, index) => ({
+            label,
+            value: Number(response.data?.[index] ?? 0) || 0,
+          }))
+
+          setChartData(data)
+        }
+      } catch (e) {
+        setSnackSeverity('error')
+        setSnackMessage(getApiErrorMessage(e))
+        setSnackOpen(true)
+        console.error(e)
+      } finally {
+        setLoading(false)
       }
-    } catch (e) {
-      setSnackSeverity('error')
-      setSnackMessage(getApiErrorMessage(e))
-      setSnackOpen(true)
-      console.error(e)
-    } finally {
-      setLoading(false)
-    }
-  }
+    },
+    [setSnackSeverity, setSnackMessage, setSnackOpen, t]
+  )
 
   useEffect(() => {
     init(network, storeId, timeAlignment, itemAlignment)
-  }, [network, storeId, timeAlignment, itemAlignment])
+  }, [network, storeId, timeAlignment, itemAlignment, init])
 
   const xInterval =
     timeAlignment === STORE_STAT_TIME_TYPE.MONTH
@@ -167,7 +182,7 @@ const PaymentAnalyticsChart = () => {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Period
+            {t(`${a}.period`)}
           </p>
           <RadioGroup
             value={timeAlignment}
@@ -181,7 +196,7 @@ const PaymentAnalyticsChart = () => {
                   htmlFor={`time-${key}`}
                   className="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-normal text-muted-foreground transition-colors peer-data-[state=checked]:border-teal-700 peer-data-[state=checked]:bg-teal-700 peer-data-[state=checked]:text-white"
                 >
-                  {TIME_LABELS[value] ?? value}
+                  {timeLabels[value] ?? value}
                 </Label>
               </div>
             ))}
@@ -190,7 +205,7 @@ const PaymentAnalyticsChart = () => {
 
         <div className="space-y-2">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Metric
+            {t(`${a}.metric`)}
           </p>
           <RadioGroup
             value={itemAlignment}
@@ -204,7 +219,7 @@ const PaymentAnalyticsChart = () => {
                   htmlFor={`item-${key}`}
                   className="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-normal text-muted-foreground transition-colors peer-data-[state=checked]:border-teal-700 peer-data-[state=checked]:bg-teal-700 peer-data-[state=checked]:text-white"
                 >
-                  {METRIC_LABELS[value] ?? value}
+                  {metricLabels[value] ?? value}
                 </Label>
               </div>
             ))}
@@ -214,19 +229,19 @@ const PaymentAnalyticsChart = () => {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border bg-muted/30 px-3 py-2.5">
-          <p className="text-xs text-muted-foreground">Period total</p>
+          <p className="text-xs text-muted-foreground">{t(`${a}.periodTotal`)}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
             {formatMetricValue(totals.sum, isVolume)}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/30 px-3 py-2.5">
-          <p className="text-xs text-muted-foreground">Peak bucket</p>
+          <p className="text-xs text-muted-foreground">{t(`${a}.peakBucket`)}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
             {formatMetricValue(totals.peak, isVolume)}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/30 px-3 py-2.5">
-          <p className="text-xs text-muted-foreground">Active buckets</p>
+          <p className="text-xs text-muted-foreground">{t(`${a}.activeBuckets`)}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
             {totals.activeBuckets}
             <span className="ml-1 text-sm font-normal text-muted-foreground">
@@ -238,10 +253,10 @@ const PaymentAnalyticsChart = () => {
 
       <div className={cn('h-[280px] w-full', loading && chartData.length > 0 && 'opacity-60')}>
         {loading && chartData.length === 0 ? (
-          <LoadingBlock label="Loading analytics…" className="h-full" />
+          <LoadingBlock label={t(`${a}.loading`)} className="h-full" />
         ) : chartData.every((p) => !p.value) ? (
           <div className="flex h-full items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-            No settled activity in this period yet.
+            {t(`${a}.empty`)}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -274,7 +289,7 @@ const PaymentAnalyticsChart = () => {
                 labelStyle={{ color: '#64748b', marginBottom: 4 }}
                 formatter={(value) => [
                   formatMetricValue(Number(value ?? 0), isVolume),
-                  isVolume ? 'Volume' : 'Invoices',
+                  isVolume ? t(`${a}.tooltipVolume`) : t(`${a}.tooltipInvoices`),
                 ]}
               />
               <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={42}>

@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import { Instrument_Serif, DM_Sans } from 'next/font/google'
 import { SiGithub } from '@icons-pack/react-simple-icons'
 import { SiteLogo } from '@/components/Logo/SiteLogo'
+import { LanguageSwitcher } from '@/components/Common/LanguageSwitcher'
 import { cn } from '@/lib/utils'
 
 const display = Instrument_Serif({
@@ -26,6 +28,7 @@ type AuthShellProps = {
 }
 
 export function AuthShell({ title, subtitle, children, className }: AuthShellProps) {
+  const { t } = useTranslation()
   return (
     <div
       className={cn(
@@ -49,20 +52,23 @@ export function AuthShell({ title, subtitle, children, className }: AuthShellPro
         <div className="absolute bottom-8 left-[-60px] h-[240px] w-[240px] rounded-full border border-slate-900/10 bg-slate-900/[0.04] animate-[cps-float_14s_ease-in-out_infinite_reverse] dark:border-white/10 dark:bg-white/[0.04]" />
       </div>
 
-      <header className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between px-6 pt-8 sm:pt-12">
+      <header className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between gap-3 px-6 pt-8 sm:pt-12">
         <SiteLogo href="/" wordmark="CryptoPayServer" size="md" displayWordmark />
-        <Link
-          href="/"
-          className="text-sm text-slate-500 transition-colors hover:text-slate-900 dark:text-muted-foreground dark:hover:text-foreground"
-        >
-          Home
-        </Link>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher variant="header" />
+          <Link
+            href="/"
+            className="shrink-0 text-sm text-slate-500 transition-colors hover:text-slate-900 dark:text-muted-foreground dark:hover:text-foreground"
+          >
+            {t('auth.shell.home')}
+          </Link>
+        </div>
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10">
         <div className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-800 dark:text-teal-300">
-            Self-hosted payments
+            {t('auth.shell.tagline')}
           </p>
           <h1
             className="mt-3 text-3xl leading-tight text-slate-900 sm:text-4xl dark:text-foreground"
@@ -91,7 +97,7 @@ export function AuthShell({ title, subtitle, children, className }: AuthShellPro
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900 dark:hover:text-foreground"
           >
-            <SiGithub className="h-3.5 w-3.5" /> GitHub
+            <SiGithub className="h-3.5 w-3.5" /> {t('auth.shell.github')}
           </Link>
         </div>
       </footer>

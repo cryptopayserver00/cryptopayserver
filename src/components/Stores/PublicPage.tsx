@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -23,6 +24,7 @@ import { cn } from '@/lib/utils'
 import type { PublicStoreProfile } from '@/lib/store/public-store'
 
 export default function StorePublicPage() {
+  const { t } = useTranslation()
   const router = useRouter()
   const slugOrId = typeof router.query.slug === 'string' ? router.query.slug : ''
 
@@ -40,7 +42,7 @@ export default function StorePublicPage() {
     if (!router.isReady) return
     if (!slugOrId) {
       setLoading(false)
-      setError('Invalid store link')
+      setError(t('public.store.invalidLink'))
       return
     }
 
@@ -62,7 +64,7 @@ export default function StorePublicPage() {
           }
         } else {
           setStore(null)
-          setError(response.message || 'This store page is unavailable')
+          setError(response.message || t('public.store.unavailable'))
         }
       } catch (e) {
         if (cancelled) return
@@ -105,7 +107,7 @@ export default function StorePublicPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
-        <LoadingBlock label="Loading store…" />
+        <LoadingBlock label={t('public.store.loading')} />
       </div>
     )
   }
@@ -114,9 +116,9 @@ export default function StorePublicPage() {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
         <SiteLogo href="/" wordmark="CryptoPayServer" size="md" />
-        <h1 className="mt-8 text-2xl font-semibold tracking-tight">Store not found</h1>
+        <h1 className="mt-8 text-2xl font-semibold tracking-tight">{t('public.store.notFound')}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {error || 'This promotion page is unpublished or no longer available.'}
+          {error || t('public.store.unavailableDesc')}
         </p>
         <Button asChild className="mt-6">
           <Link href="/">Back home</Link>
@@ -209,12 +211,12 @@ export default function StorePublicPage() {
               </Button>
               <Button variant="outline" onClick={() => void handleCopy()} className="gap-2">
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? t('public.store.copied') : t('public.store.copyLink')}
               </Button>
               {store.website ? (
                 <Button variant="secondary" asChild className="gap-2">
                   <a href={store.website} target="_blank" rel="noreferrer">
-                    Visit website
+                    {t('public.store.visitWebsite')}
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>

@@ -20,6 +20,7 @@ export function isAuthPagePath(pathname: string): boolean {
   return (
     pathname.startsWith('/login') ||
     pathname.startsWith('/register') ||
-    pathname.startsWith('/forgot-password')
+    pathname.startsWith('/forgot-password') ||
+    pathname.startsWith('/verify-email')
   )
 }

@@ -1,0 +1,281 @@
+{
+  "welcome": {
+    "capabilities": "기능",
+    "payments": "결제",
+    "wallets": "지갑",
+    "plugins": "플러그인",
+    "pricing": "요금",
+    "faq": "자주 묻는 질문",
+    "signIn": "로그인",
+    "getStarted": "시작하기",
+    "startAccepting": "결제 받기",
+    "viewSource": "소스 보기",
+    "heroTitle": "내가 통제하는 인프라에서 암호화폐 결제를 받으세요.",
+    "heroBody": "Bitcoin, Lightning, EVM, Solana, TRON, TON 등을 아우르는 셀프호스트 인보이스, 지갑, 지급, 스토어 플러그인 — 키나 거래 이력을 커스터디에 맡기지 않습니다.",
+    "builtForMerchants": "판매자를 위해 설계",
+    "capabilitiesTitle": "대시보드와 동일한 레일 — 인보이스부터 지갑, 플러그인까지.",
+    "capabilitiesBody": "CryptoPayServer는 이 스택의 오픈소스 게이트웨이입니다: 체크아웃, 지급, 리포트, 자체 호스팅 멀티체인, 임베드 가능한 스토어 플러그인.",
+    "ctaTitle": "localhost:8888에서 실행하거나 전용 인스턴스를 배포하세요.",
+    "ctaBody": "앱에서 메인넷과 테스트넷을 전환하고, 통합 중에는 faucet 자금을 사용한 뒤 준비되면 라이브로 전환하세요.",
+    "createAccount": "계정 만들기",
+    "readDocs": "문서 읽기",
+    "footerTag": "MIT · 셀프호스트",
+    "capabilityCards": [
+      {
+        "title": "인보이스",
+        "body": "고정 환율 체크아웃: QR 코드, 만료, 부분 결제, 실시간 상태 — UI 또는 스토어 API 키로 생성."
+      },
+      {
+        "title": "결제 요청",
+        "body": "나중에 다시 열 수 있는 공유 페이지, 부분 입금을 추적해 금액이 채워질 때까지 관리."
+      },
+      {
+        "title": "Pull Payments 및 지급",
+        "body": "환불, 리워드, 수령형 출금; 지급은 스토어 지갑에서 주소록 목적지로."
+      },
+      {
+        "title": "멀티체인 지갑",
+        "body": "하나의 시드로 UTXO, EVM, Solana, TRON, TON, XRP — 잔액, 수수료 예측, 송수신, Lightning."
+      },
+      {
+        "title": "Webhook 및 리포트",
+        "body": "백엔드용 서명 결제 콜백, 내보내기 가능한 거래 목록과 스토어 리포트."
+      },
+      {
+        "title": "셀프호스트 설계",
+        "body": "키는 내 인프라에 유지. 세션, 선택적 2FA, RBAC, MIT 라이선스 — 커스터디 수수료 없음."
+      }
+    ],
+    "flows": [
+      {
+        "title": "인보이스",
+        "items": [
+          "대시보드 또는 API에서 생성",
+          "발행 시 법정통화 환율 고정",
+          "QR + 딥링크 체크아웃",
+          "만료 및 정산 자동 처리"
+        ]
+      },
+      {
+        "title": "요청",
+        "items": [
+          "공개 결제 페이지",
+          "한 링크를 여러 번 재사용",
+          "부분 입금 추적",
+          "결제 완료 시 알림"
+        ]
+      },
+      {
+        "title": "Pull 및 지급",
+        "items": [
+          "수령 가능한 환불 발행",
+          "지급 목적지 승인",
+          "스토어 지갑에서 전송",
+          "거래에서 감사"
+        ]
+      }
+    ],
+    "paymentsTitle": "하나의 결제 화면에서 수취, 요청, 환불, 지급.",
+    "paymentsBody": "「결제」에서 쓰는 것과 동일: 인보이스, 요청, Pull Payments, 지급, 거래, 리포트.",
+    "walletsTitle": "하나의 시드, 여러 네트워크 — 스토어를 떠나지 않고 자산 관리.",
+    "walletsBody": "지갑 관리, 체인별 송금 페이지, 주소록, Lightning 백엔드 연결 시 Lightning 지원.",
+    "walletPoints": [
+      {
+        "title": "자산 및 네트워크",
+        "body": "활성화된 체인 잔액을 대시보드에 표시. 개발 중 메인넷·테스트넷을 한 번에 전환."
+      },
+      {
+        "title": "송금, 수취, Lightning",
+        "body": "수수료 제어가 있는 온체인 송금, 수취 주소, 연결한 Bitcoin Lightning 백엔드."
+      },
+      {
+        "title": "주소록",
+        "body": "스토어·네트워크별 자주 쓰는 목적지를 저장하고 송금·지급 화면에서 선택."
+      },
+      {
+        "title": "지갑 관리",
+        "body": "니모닉 또는 개인키 가져오기, 비밀번호 보호, 백업 알림, 스토어별 지갑 관리."
+      }
+    ],
+    "pluginsTitle": "커스터디를 포기하지 않고 스토어 확장.",
+    "pluginsBody": "「플러그인」의 내장 앱 — 스토어에 연결되어 같은 지갑과 인보이스로 정산.",
+    "storeOperations": "스토어 운영",
+    "storeOperationsTitle": "상점을 매일 운영하기 위한 설정.",
+    "storeOps": [
+      {
+        "title": "공개 스토어 페이지",
+        "body": "브랜딩과 함께 /s/{slug}를 게시해 구매자가 내가 통제하는 페이지로 유입."
+      },
+      {
+        "title": "API 키",
+        "body": "스토어 API 키(X-API-Key)를 발급해 자체 백엔드에서 인보이스 생성."
+      },
+      {
+        "title": "팀 및 보안",
+        "body": "역할 기반 스토어 접근, 세션 쿠키, 선택적 TOTP 2FA, 이메일 재설정."
+      },
+      {
+        "title": "알림",
+        "body": "결제 이벤트 인앱 알림으로 정산이 들어올 때 바로 확인."
+      }
+    ],
+    "howItWorks": "작동 방식",
+    "howItWorksTitle": "빈 서버에서 첫 결제 완료 인보이스까지.",
+    "steps": [
+      {
+        "n": "01",
+        "title": "스토어와 지갑 만들기",
+        "body": "가입, 스토어 개설, 니모닉 생성 또는 가져오기, 수락할 코인 활성화."
+      },
+      {
+        "n": "02",
+        "title": "체크아웃 구성",
+        "body": "환율, Webhook, API 키, 선택 플러그인 — PoS, Pay Button, Shopify."
+      },
+      {
+        "n": "03",
+        "title": "인보이스 발행",
+        "body": "체인과 자산 선택, 환율 고정, 결제 페이지 공유 또는 버튼 임베드."
+      },
+      {
+        "n": "04",
+        "title": "온체인 정산",
+        "body": "자금 확인 시 상태 업데이트. 통합 중에는 테스트넷 faucet 자금 사용."
+      }
+    ],
+    "ledger": {
+      "title": "실시간 원장",
+      "demoBadge": "testnet · demo",
+      "kindInvoice": "인보이스",
+      "kindRequest": "요청",
+      "kindPayout": "지급",
+      "statusSettled": "정산 완료",
+      "statusProcessing": "처리 중",
+      "statusPending": "대기",
+      "statusSent": "전송됨"
+    },
+    "pluginCards": [
+      {
+        "title": "Point of Sale",
+        "body": "태블릿 친화적 장바구니, 키패드, 고정 뷰로 대면 암호화폐 체크아웃."
+      },
+      {
+        "title": "Pay Button",
+        "body": "어떤 사이트에도 임베드해 CryptoPayServer 인보이스를 여는 결제 버튼."
+      },
+      {
+        "title": "Crowdfund",
+        "body": "목표에 대한 기부를 모으고 온체인 정산을 투명하게."
+      },
+      {
+        "title": "Shopify",
+        "body": "Shopify 스토어프론트를 연결해 주문을 셀프호스트 게이트웨이로 정산."
+      }
+    ]
+  },
+  "pricing": {
+    "title": "요금",
+    "pageDesc": "무료 셀프호스트 또는 Cloud / Enterprise 운영 대행 — 결제 금액에서 수수료를 따지지 않습니다.",
+    "sectionEyebrow": "요금",
+    "sectionTitle": "CryptoPayServer 운영의 세 가지 방법 — 모든 플랜에서 결제 수수료 제로.",
+    "sectionBody": "Free는 전체 셀프호스트. Cloud는 관리형 호스팅. Enterprise는 화이트라벨, SLA, 심층 연동을 위한 맞춤 견적. Cloud / Enterprise는 Telegram으로 문의하세요.",
+    "whatsIncluded": "포함 사항",
+    "perMonth": "/월",
+    "faqEyebrow": "자주 묻는 질문",
+    "faqTitle": "자주 묻는 질문",
+    "recommended": "추천",
+    "plans": {
+      "free": {
+        "badge": "셀프호스트",
+        "name": "Free",
+        "price": "$0",
+        "priceNote": "영구 · MIT 오픈소스",
+        "summary": "자체 VPS나 노트북에서 CryptoPayServer 실행. 전체 제품, 소프트웨어 비용 제로, 결제 수수료 제로 — 인프라와 온체인 네트워크 수수료만 부담.",
+        "cta": "소스 보기 및 배포",
+        "includes": [
+          "완전한 게이트웨이: 인보이스, 결제 요청, Pull Payments, 지급",
+          "멀티체인 지갑(UTXO, EVM, Solana, TRON, TON, XRP + Lightning)",
+          "스토어 API 키, 서명 Webhook, 리포트, RBAC",
+          "플러그인(PoS, Pay Button, Crowdfund, Shopify 커넥터)",
+          "공개 스토어 페이지 /s/{slug} 및 테스트넷 faucet 워크플로",
+          "MySQL, Redis, TLS, 백업, Blockscan 직접 운영",
+          "문서와 Telegram 커뮤니티 지원"
+        ]
+      },
+      "cloud": {
+        "badge": "가장 인기",
+        "name": "Cloud",
+        "price": "$49",
+        "priceNote": "월 · 월별 청구",
+        "summary": "전용 CryptoPayServer 인스턴스를 호스팅·운영 — 동일한 제로 컷 결제 레일, DevOps 부담 없음. 키는 직접 관리하면서 가용성은 맡기고 싶은 판매자에게 적합.",
+        "cta": "Telegram으로 상담",
+        "includes": [
+          "Free의 모든 기능, 관리형 인프라에 프로비저닝",
+          "전용 인스턴스(스토어 및 데이터 격리)",
+          "TLS, 업그레이드, 헬스 체크, 정기 백업 대행",
+          "비밀번호 재설정·이메일 인증용 SMTP / 시스템 메일 연동",
+          "장애 및 버전 업그레이드 우선 대응",
+          "선택적 커스텀 도메인을 인스턴스에 연결",
+          "결제 볼륨에 대한 플랫폼 수수료 여전히 제로"
+        ]
+      },
+      "enterprise": {
+        "badge": "맞춤",
+        "name": "Enterprise",
+        "price": "맞춤",
+        "priceNote": "스택 및 SLA에 따른 견적",
+        "summary": "화이트라벨 배포, 멀티 리전 / 멀티 테넌트 운영, 이커머스 심층 연동, 전담 지원 채널. 짧은 스코프 통화 후 견적 제공.",
+        "cta": "Telegram으로 연락",
+        "includes": [
+          "Cloud의 모든 기능, 프로덕션 부하에 맞게 규모 조정",
+          "화이트라벨 브랜딩, 커스텀 도메인, SSO / IdP 옵션",
+          "아키텍처 리뷰: HA, 백업/복구 훈련, 옵저버빌리티",
+          "맞춤 API 및 Webhook 연동(Shopify, 예약, ERP 등)",
+          "필요 시 Escrow / CREATE2 / 멀티시그 지급 플레이북",
+          "운영·재무 팀 교육",
+          "합의된 응답 목표의 Telegram / 이메일 전담 지원",
+          "NDA 하의 상용 조건 — 견적만, 공개 가격표 없음"
+        ]
+      }
+    },
+    "faqs": [
+      {
+        "q": "CryptoPayServer가 결제에서 수수료를 뗍니까?",
+        "a": "아니요. 소프트웨어 비용은 Free($0 셀프호스트), Cloud(정액 월 요금), Enterprise(맞춤)뿐입니다. 인보이스 볼륨 비율은 없습니다 — 블록체인 네트워크 수수료만 지불합니다."
+      },
+      {
+        "q": "Free와 Cloud의 차이는?",
+        "a": "Free는 동일한 오픈소스 제품을 직접 운영(Docker/VPS). Cloud는 당사가 대신 운영: 서버, TLS, 업그레이드, 백업을 처리하며 비커스터디 스토어 지갑은 그대로 사용합니다."
+      },
+      {
+        "q": "개인키는 누가 보관합니까?",
+        "a": "귀하입니다. CryptoPayServer는 비커스터디: 니모닉과 키는 지갑 설정에 남습니다. 호스팅 Cloud도 귀하의 인스턴스를 실행할 뿐, 판매자 자금을 보관하지 않습니다."
+      },
+      {
+        "q": "Enterprise 요금은 어떻게 받나요?",
+        "a": "CryptoPayServer Telegram 채널에 거래량, 체인, 연동 요구를 보내 주세요. 범위에 맞는 견적을 회신합니다 — Enterprise 공개 가격표는 없습니다."
+      },
+      {
+        "q": "Free에서 나중에 업그레이드할 수 있나요?",
+        "a": "예. 스토어 데이터 내보내기/마이그레이션 또는 관리형 인스턴스에 동일 스키마 배포가 가능합니다. 대부분 Free나 테스트넷에서 검증한 뒤 프로덕션에서 Cloud 또는 Enterprise로 이동합니다."
+      },
+      {
+        "q": "이메일 인증과 2FA가 포함되나요?",
+        "a": "모든 플랜에서 가능합니다. 셀프호스트 Free는 SMTP와 SESSION_SECRET 설정이 필요하고, Cloud와 Enterprise는 관리형 설정에 메일 연동이 포함됩니다."
+      }
+    ]
+  },
+  "common": {
+    "docs": "문서",
+    "telegram": "Telegram",
+    "github": "GitHub",
+    "language": "언어",
+    "learnMore": "자세히 보기"
+  },
+  "nav": {
+    "dashboard": "대시보드",
+    "pricing": "요금",
+    "faq": "자주 묻는 질문"
+  },
+  "Contact us": "문의하기"
+}

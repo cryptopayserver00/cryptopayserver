@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Archive,
   ChevronLeft,
@@ -42,6 +43,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { gridPageOf } from '@/utils/payments-i18n'
 
 interface RowType {
   pullPaymentId: number
@@ -61,6 +63,7 @@ interface GridType {
 const PAGE_SIZE = 10
 
 export default function PullPaymentDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -110,12 +113,12 @@ export default function PullPaymentDataGrid(props: GridType) {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Pull payment archived.')
+        setSnackMessage(t('payments.snack.archivedPull'))
         setSnackOpen(true)
         await init(network, storeId, props.status)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed!')
+        setSnackMessage(t('payments.snack.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -131,13 +134,13 @@ export default function PullPaymentDataGrid(props: GridType) {
   const onCopyLink = async (row: RowType) => {
     if (!row.accessToken) {
       setSnackSeverity('error')
-      setSnackMessage('Share link is unavailable for this pull payment.')
+      setSnackMessage(t('payments.snack.shareUnavailablePull'))
       setSnackOpen(true)
       return
     }
     await navigator.clipboard.writeText(publicUrl(row))
     setSnackSeverity('success')
-    setSnackMessage('Pull payment link copied.')
+    setSnackMessage(t('payments.snack.linkCopiedPull'))
     setSnackOpen(true)
   }
 
@@ -178,7 +181,7 @@ export default function PullPaymentDataGrid(props: GridType) {
         )
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('grid.couldNotLoad'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -214,7 +217,7 @@ export default function PullPaymentDataGrid(props: GridType) {
         }}
       >
         <ExternalLink className="h-3.5 w-3.5" />
-        Open
+        {t('grid.pullPaymentUi.open')}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -231,7 +234,7 @@ export default function PullPaymentDataGrid(props: GridType) {
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem onClick={() => void onCopyLink(row)}>
             <Copy className="mr-2 h-3.5 w-3.5" />
-            Copy share link
+            {t('grid.pullPaymentUi.copyShareLink')}
           </DropdownMenuItem>
           {props.status === PULL_PAYMENT_STATUS.Active ? (
             <DropdownMenuItem
@@ -240,7 +243,7 @@ export default function PullPaymentDataGrid(props: GridType) {
               }}
             >
               <Wallet className="mr-2 h-3.5 w-3.5" />
-              View payouts
+              {t('grid.pullPaymentUi.viewPayouts')}
             </DropdownMenuItem>
           ) : null}
           {canArchive ? (
@@ -251,7 +254,7 @@ export default function PullPaymentDataGrid(props: GridType) {
                 onClick={() => setPendingArchive(row)}
               >
                 <Archive className="mr-2 h-3.5 w-3.5" />
-                Archive
+                {t('grid.pullPaymentUi.archive')}
               </DropdownMenuItem>
             </>
           ) : null}
@@ -261,7 +264,7 @@ export default function PullPaymentDataGrid(props: GridType) {
   )
 
   if (loading && rows.length === 0) {
-    return <LoadingBlock label="Loading pull payments…" />
+    return <LoadingBlock label={t('grid.loading.pullPayments')} />
   }
 
   return (
@@ -270,11 +273,11 @@ export default function PullPaymentDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Pull payment</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Claims</TableHead>
-              <TableHead>Window</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('grid.pullPaymentLabel')}</TableHead>
+              <TableHead>{t('grid.amount')}</TableHead>
+              <TableHead>{t('grid.claims')}</TableHead>
+              <TableHead>{t('grid.window')}</TableHead>
+              <TableHead className="text-right">{t('grid.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -296,11 +299,11 @@ export default function PullPaymentDataGrid(props: GridType) {
                         </span>
                         {row.autoApprove ? (
                           <Badge variant="secondary" className="font-normal">
-                            Auto-approve
+                            {t('grid.pullPaymentUi.autoApprove')}
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="font-normal">
-                            Manual approve
+                            {t('grid.pullPaymentUi.manualApprove')}
                           </Badge>
                         )}
                       </div>
@@ -309,12 +312,12 @@ export default function PullPaymentDataGrid(props: GridType) {
                   <TableCell className="font-medium tabular-nums">{row.amount}</TableCell>
                   <TableCell>
                     <span className="tabular-nums text-sm">{row.claimCount}</span>
-                    <span className="text-xs text-muted-foreground"> payouts</span>
+                    <span className="text-xs text-muted-foreground"> {t('grid.pullPaymentUi.payoutsSuffix')}</span>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     <div className="space-y-0.5 whitespace-nowrap">
-                      <div>From {row.createdDate}</div>
-                      <div>Until {row.expirationDate}</div>
+                      <div>{t('grid.pullPaymentUi.windowFrom', { date: row.createdDate })}</div>
+                      <div>{t('grid.pullPaymentUi.windowUntil', { date: row.expirationDate })}</div>
                     </div>
                   </TableCell>
                   <TableCell className="text-right">{renderActions(row)}</TableCell>
@@ -323,7 +326,7 @@ export default function PullPaymentDataGrid(props: GridType) {
             ) : (
               <TableRow>
                 <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                  No pull payments in this status
+                  {t('grid.empty.pullPayments')}
                 </TableCell>
               </TableRow>
             )}
@@ -334,10 +337,10 @@ export default function PullPaymentDataGrid(props: GridType) {
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
+            {gridPageOf(t, page + 1, totalPages)}
           </span>
           <Button
-            aria-label="Previous page"
+            aria-label={t('grid.pagination.previousPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -347,7 +350,7 @@ export default function PullPaymentDataGrid(props: GridType) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Next page"
+            aria-label={t('grid.pagination.nextPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -367,14 +370,11 @@ export default function PullPaymentDataGrid(props: GridType) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Archive pull payment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Archived pull payments stop accepting new claims. Existing payout history remains
-              visible.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('grid.pullPaymentUi.archiveTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('grid.pullPaymentUi.archiveDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={archivingId !== null}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={archivingId !== null}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={archivingId !== null}
               onClick={(e) => {
@@ -384,7 +384,7 @@ export default function PullPaymentDataGrid(props: GridType) {
                 }
               }}
             >
-              {archivingId !== null ? 'Archiving...' : 'Archive'}
+              {archivingId !== null ? t('grid.invoiceUi.archiving') : t('grid.pullPaymentUi.archive')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

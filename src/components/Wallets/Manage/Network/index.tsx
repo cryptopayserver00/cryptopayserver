@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import { useUserPresistStore } from '@/lib/store'
 import { BLOCKCHAIN, BLOCKCHAINNAMES } from '@/packages/constants/blockchain'
@@ -18,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { useShallow } from 'zustand/react/shallow'
 
 const ManageNetwork = () => {
+  const { t } = useTranslation()
   const [blockchains, setBlockchains] = useState<BLOCKCHAIN[]>([])
   const [currentItem, setCurrentItem] = useState<BLOCKCHAIN>()
   const [open, setOpen] = useState(false)
@@ -38,8 +40,8 @@ const ManageNetwork = () => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <ManagePageHeader
-        title="Networks"
-        description={`Built-in RPC and explorer endpoints for the current ${network} mode. Custom network add is not available yet.`}
+        title={t('wallets.manage.network.title')}
+        description={t('wallets.manage.network.description', { network })}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -52,7 +54,7 @@ const ManageNetwork = () => {
                   <CardTitle className="truncate text-base">{item.name}</CardTitle>
                 </div>
                 <Badge className="shrink-0 border-transparent bg-green-100 text-green-800 hover:bg-green-100">
-                  Active
+                  {t('wallets.manage.network.active')}
                 </Badge>
               </div>
               <CardDescription className="line-clamp-3">{item.desc}</CardDescription>
@@ -66,7 +68,7 @@ const ManageNetwork = () => {
                   setOpen(true)
                 }}
               >
-                View details
+                {t('wallets.manage.network.viewDetails')}
               </Button>
             </CardContent>
           </Card>
@@ -75,7 +77,7 @@ const ManageNetwork = () => {
 
       {blockchains.length === 0 ? (
         <div className="rounded-xl border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">
-          No networks configured for this mode.
+          {t('wallets.manage.network.empty')}
         </div>
       ) : null}
 
@@ -87,46 +89,46 @@ const ManageNetwork = () => {
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Network name</Label>
+              <Label>{t('wallets.manage.network.networkName')}</Label>
               <Input value={currentItem?.name ?? ''} disabled />
             </div>
 
             <div className="space-y-1.5">
-              <Label>RPC URL</Label>
+              <Label>{t('wallets.manage.network.rpcUrl')}</Label>
               <div className="space-y-2">
                 {(currentItem?.rpc ?? []).map((rpc) => (
                   <Input key={rpc} value={rpc} disabled className="font-mono text-xs" />
                 ))}
                 {(currentItem?.rpc ?? []).length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No RPC endpoints listed.</p>
+                  <p className="text-sm text-muted-foreground">{t('wallets.manage.network.noRpc')}</p>
                 ) : null}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label>Chain ID</Label>
+              <Label>{t('wallets.manage.network.chainId')}</Label>
               <Input value={currentItem?.chainId ?? ''} disabled />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Symbol</Label>
+              <Label>{t('wallets.manage.network.symbol')}</Label>
               <Input value={currentItem?.coins[0]?.symbol ?? ''} disabled />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Website</Label>
+              <Label>{t('wallets.manage.network.website')}</Label>
               <Input value={currentItem?.websiteUrl ?? ''} disabled />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Blockchain explorer</Label>
+              <Label>{t('wallets.manage.network.blockchainExplorer')}</Label>
               <Input value={currentItem?.explorerUrl ?? ''} disabled />
             </div>
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Close
+              {t('common.close')}
             </Button>
           </DialogFooter>
         </DialogContent>

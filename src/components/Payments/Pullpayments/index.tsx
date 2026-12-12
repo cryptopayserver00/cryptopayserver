@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,8 +26,10 @@ import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from 
 import PullPaymentDataGrid from '@/components/DataList/PullPaymentDataGrid'
 import { parseNumericInput } from '@/utils/number'
 import { useShallow } from 'zustand/react/shallow'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 const Pullpayments = () => {
+  const { t } = useTranslation()
   const [openCreatePullPayment, setOpenCreatePullPayment] = useState<boolean>(false)
 
   const [name, setName] = useState<string>('')
@@ -159,15 +162,15 @@ const Pullpayments = () => {
       {openCreatePullPayment ? (
         <div className="space-y-6">
           <PageHeader
-            title="Create Pull Payment"
-            description="Let receivers claim funds from your wallet after approval."
+            title={t('payments.pullPayments.createTitle')}
+            description={t('payments.pullPayments.createDescription')}
             actions={
               <>
                 <Button variant="outline" onClick={() => setOpenCreatePullPayment(false)}>
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
+                  {t('common.back')}
                 </Button>
-                <Button onClick={onClickCreate}>Create</Button>
+                <Button onClick={onClickCreate}>{t('common.create')}</Button>
               </>
             }
           />
@@ -265,12 +268,12 @@ const Pullpayments = () => {
       ) : (
         <div className="space-y-6">
           <PageHeader
-            title="Pull Payments"
-            description="Let receivers claim against a budget. Approved claims show up under Payouts to send."
+            title={t('payments.pullPayments.title')}
+            description={t('payments.pullPayments.description')}
             actions={
               <Button onClick={() => setOpenCreatePullPayment(true)} className="gap-1.5">
                 <Plus className="h-4 w-4" />
-                Create Pull Payment
+                {t('payments.pullPayments.createPullPayment')}
               </Button>
             }
           />
@@ -284,7 +287,7 @@ const Pullpayments = () => {
                     value={tab.key}
                     className="whitespace-nowrap px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
                   >
-                    {tab.label}
+                    {tPaymentLabel(t, tab.label)}
                   </TabsTrigger>
                 ))}
               </TabsList>

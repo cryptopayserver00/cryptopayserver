@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
@@ -16,6 +17,7 @@ import { IsValidEmail, isValidPassword } from '@/utils/verify'
 import { useShallow } from 'zustand/react/shallow'
 
 const ForgotPassword = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const [email, setEmail] = useState<string>('')
   const [password, setPassword] = useState<string>('')
@@ -61,7 +63,7 @@ const ForgotPassword = () => {
 
   const onSendResetEmail = async () => {
     if (!email || !IsValidEmail(email)) {
-      showSnack('error', 'Please enter a valid email')
+      showSnack('error', t('auth.invalidEmail'))
       return
     }
 
@@ -70,9 +72,9 @@ const ForgotPassword = () => {
       const response: any = await axios.post(Http.send_reset_email, { email })
 
       if (response.result) {
-        showSnack('success', 'If the account exists, a reset email has been sent')
+        showSnack('success', t('auth.resetSent'))
       } else {
-        showSnack('error', 'Unable to send reset email')
+        showSnack('error', t('auth.unableSendReset'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -84,15 +86,15 @@ const ForgotPassword = () => {
 
   const onSetNewPassword = async () => {
     if (!token) {
-      showSnack('error', 'Missing reset token')
+      showSnack('error', t('auth.missingResetToken'))
       return
     }
     if (!password || !isValidPassword(password)) {
-      showSnack('error', 'Please enter a valid password')
+      showSnack('error', t('auth.invalidPassword'))
       return
     }
     if (password !== confirmPassword) {
-      showSnack('error', 'Passwords do not match')
+      showSnack('error', t('auth.passwordsDoNotMatch'))
       return
     }
 
@@ -104,12 +106,12 @@ const ForgotPassword = () => {
       })
 
       if (response.result) {
-        showSnack('success', 'Password updated. Please sign in.')
+        showSnack('success', t('auth.passwordUpdated'))
         setTimeout(() => {
           window.location.href = '/login'
         }, 800)
       } else {
-        showSnack('error', response.message || 'Unable to reset password')
+        showSnack('error', response.message || t('auth.unableResetPassword'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -121,17 +123,13 @@ const ForgotPassword = () => {
 
   return (
     <AuthShell
-      title={token ? 'Set a new password' : 'Reset password'}
-      subtitle={
-        token
-          ? 'Choose a strong password for your CryptoPayServer account.'
-          : 'We will email a reset link if an account exists for that address. SMTP must be configured on this instance.'
-      }
+      title={token ? t('auth.setNewPasswordTitle') : t('auth.forgotTitle')}
+      subtitle={token ? t('auth.setNewPasswordSubtitle') : t('auth.forgotSubtitleEmail')}
     >
       {!token ? (
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('auth.email')}</Label>
             <Input
               id="email"
               type="email"
@@ -152,20 +150,20 @@ const ForgotPassword = () => {
             disabled={loading}
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Send reset email
+            {t('auth.sendReset')}
           </Button>
 
           <p className="text-center text-sm text-slate-500">
-            Remembered it?{' '}
+            {t('auth.rememberedPassword')}{' '}
             <Link href="/login" className="font-medium text-teal-800 hover:text-teal-700">
-              Back to sign in
+              {t('auth.backToSignIn')}
             </Link>
           </p>
         </div>
       ) : (
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="password">New password</Label>
+            <Label htmlFor="password">{t('auth.newPassword')}</Label>
             <Input
               id="password"
               type="password"
@@ -175,7 +173,7 @@ const ForgotPassword = () => {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirm">Confirm password</Label>
+            <Label htmlFor="confirm">{t('auth.confirmPassword')}</Label>
             <Input
               id="confirm"
               type="password"
@@ -195,12 +193,12 @@ const ForgotPassword = () => {
             disabled={loading}
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Update password
+            {t('auth.updatePassword')}
           </Button>
 
           <p className="text-center text-sm text-slate-500">
             <Link href="/login" className="font-medium text-teal-800 hover:text-teal-700">
-              Back to sign in
+              {t('auth.backToSignIn')}
             </Link>
           </p>
         </div>

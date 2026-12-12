@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 type ManagePageHeaderProps = {
@@ -16,11 +17,13 @@ export function ManagePageHeader({
   className,
   actions,
 }: ManagePageHeaderProps) {
+  const { t } = useTranslation()
+
   return (
     <div className={cn('mb-6', className)}>
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <Link href="/wallets/manage" className="hover:text-foreground hover:underline">
-          Wallet Management
+          {t('wallets.manage.breadcrumb')}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
         <span className="text-foreground">{title}</span>

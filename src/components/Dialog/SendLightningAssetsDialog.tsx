@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Zap, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -35,6 +36,7 @@ function DetailRow({ label, value }: { label: string; value?: string }) {
 }
 
 export default function SendLightningAssetsDialog(props: DialogType) {
+  const { t } = useTranslation()
   const [invoice, setInvoice] = useState('')
   const [decodeInfo, setDecodeInfo] = useState<PaymentRequestObject>()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -83,7 +85,7 @@ export default function SendLightningAssetsDialog(props: DialogType) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Zap className="h-5 w-5" />
-            Send Lightning Network Assets
+            {t('dialogs.sendLightning.title')}
           </DialogTitle>
         </DialogHeader>
 

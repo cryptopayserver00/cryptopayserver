@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router'
+import { useTranslation } from 'react-i18next'
 import Head from 'next/head'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
@@ -42,6 +43,7 @@ import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { PaymentRequestRowType, PaymentRequestType } from '@/utils/types'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 const DetailRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex items-start justify-between gap-4 py-2">
@@ -79,6 +81,7 @@ function orderStatusTone(status: string) {
 }
 
 const PaymentRequestsDetails = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { id, t: accessTokenQuery } = router.query
   const accessToken = String(accessTokenQuery || '')
@@ -212,7 +215,7 @@ const PaymentRequestsDetails = () => {
             response.data.paymentRequestId
           )
         } else {
-          setError(response.message || 'Could not find the payment request.')
+          setError(response.message || t('payments.publicSnack.notFoundRequest'))
         }
       } catch (e) {
         setError(getApiErrorMessage(e))
@@ -228,7 +231,7 @@ const PaymentRequestsDetails = () => {
     if (!id) return
     if (!accessToken) {
       setLoading(false)
-      setError('Invalid or missing access token')
+      setError(t('payments.publicSnack.invalidAccessToken'))
       return
     }
     init(String(id))
@@ -236,7 +239,7 @@ const PaymentRequestsDetails = () => {
 
   const onClickCoin = async (item: COIN, cryptoAmount: string, rate: number) => {
     if (!item || !cryptoAmount || !rate) {
-      showSnack('error', 'Missing or invalid parameters')
+      showSnack('error', t('payments.publicSnack.missingParams'))
       return
     }
 
@@ -258,13 +261,13 @@ const PaymentRequestsDetails = () => {
       })
 
       if (response.result && response.data.orderId) {
-        showSnack('success', 'Invoice created')
+        showSnack('success', t('payments.publicSnack.invoiceCreated'))
         const token = response.data.accessToken
           ? `?t=${encodeURIComponent(response.data.accessToken)}`
           : ''
         window.location.href = '/invoices/' + response.data.orderId + token
       } else {
-        showSnack('error', response.message || 'Could not create invoice')
+        showSnack('error', response.message || t('payments.publicSnack.couldNotCreateInvoice'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -277,7 +280,7 @@ const PaymentRequestsDetails = () => {
   const copyLink = async () => {
     await navigator.clipboard.writeText(websiteUrl || window.location.href)
     setCopied(true)
-    showSnack('success', 'Link copied')
+    showSnack('success', t('payments.publicSnack.linkCopied'))
     window.setTimeout(() => setCopied(false), 1600)
   }
 
@@ -291,7 +294,7 @@ const PaymentRequestsDetails = () => {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Loading payment request…</p>
+        <p className="text-sm text-muted-foreground">{t('public.paymentRequest.loading')}</p>
       </div>
     )
   }
@@ -306,22 +309,24 @@ const PaymentRequestsDetails = () => {
         </div>
         <div>
           <h1 className="text-xl font-semibold">
-            {isRateLimited ? 'Please wait a moment' : 'Unable to open payment request'}
+            {isRateLimited
+              ? t('public.invoice.rateLimited')
+              : t('public.paymentRequest.unableOpen')}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           {isAuthError ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Public links need a valid access token (`?t=`).
+              {t('public.common.accessTokenHint')}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" onClick={() => id && init(String(id))}>
-            Try again
+            {t('public.common.tryAgain')}
           </Button>
           {isAuthError ? (
             <Button asChild>
-              <Link href="/login">Sign in</Link>
+              <Link href="/login">{t('auth.signIn')}</Link>
             </Button>
           ) : null}
         </div>
@@ -346,11 +351,11 @@ const PaymentRequestsDetails = () => {
         {paymentRequestData.network === 2 && (
           <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
             <AlertTriangle className="h-4 w-4 !text-amber-600" />
-            <AlertTitle>Test network</AlertTitle>
+            <AlertTitle>{t('public.common.testNetworkTitle')}</AlertTitle>
             <AlertDescription className="text-amber-800">
-              Coins on this network have no real value.{' '}
+              {t('public.common.testNetworkDesc')}{' '}
               <Link href="/freecoin" className="font-medium underline underline-offset-2">
-                Get free coins
+                {t('public.common.getFreeCoins')}
               </Link>
             </AlertDescription>
           </Alert>
@@ -359,16 +364,16 @@ const PaymentRequestsDetails = () => {
         {paymentRequestData.paymentRequestStatus === PAYMENT_REQUEST_STATUS.Settled && (
           <Alert className="mb-4 border-emerald-200 bg-emerald-50 text-emerald-900">
             <CheckCircle2 className="h-4 w-4 !text-emerald-600" />
-            <AlertTitle>Settled</AlertTitle>
-            <AlertDescription>This payment request has been fully paid.</AlertDescription>
+            <AlertTitle>{t('public.common.settled')}</AlertTitle>
+            <AlertDescription>{t('public.paymentRequest.settledDesc')}</AlertDescription>
           </Alert>
         )}
 
         {paymentRequestData.paymentRequestStatus === PAYMENT_REQUEST_STATUS.Expired && (
           <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
             <AlertTriangle className="h-4 w-4 !text-amber-600" />
-            <AlertTitle>Expired</AlertTitle>
-            <AlertDescription>New payments are closed for this request.</AlertDescription>
+            <AlertTitle>{t('public.common.expired')}</AlertTitle>
+            <AlertDescription>{t('public.paymentRequest.expiredDesc')}</AlertDescription>
           </Alert>
         )}
 
@@ -376,7 +381,7 @@ const PaymentRequestsDetails = () => {
           <div className="flex min-w-0 items-center gap-3">
             {paymentRequestData.storeLogoUrl ? (
               <Image
-                alt={paymentRequestData.storeName || 'Store'}
+                alt={paymentRequestData.storeName || t('public.invoice.store')}
                 src={paymentRequestData.storeLogoUrl}
                 width={120}
                 height={40}
@@ -402,7 +407,9 @@ const PaymentRequestsDetails = () => {
                 <p className="truncate font-semibold">{paymentRequestData.storeName}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                Request #{paymentRequestData.paymentRequestId}
+                {t('public.paymentRequest.requestNumber', {
+                  id: paymentRequestData.paymentRequestId,
+                })}
               </p>
             </div>
           </div>
@@ -410,19 +417,19 @@ const PaymentRequestsDetails = () => {
           <div className="flex flex-wrap items-center gap-2">
             {paymentRequestData.network === 2 && (
               <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">
-                Test mode
+                {t('public.common.testMode')}
               </Badge>
             )}
             <Badge
               variant="outline"
               className={cn('font-medium', statusTone(paymentRequestData.paymentRequestStatus))}
             >
-              {paymentRequestData.paymentRequestStatus}
+              {tPaymentLabel(t, paymentRequestData.paymentRequestStatus)}
             </Badge>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Payment help"
+              aria-label={t('public.common.paymentHelp')}
               onClick={() => setOpenDrawer(true)}
             >
               <HelpCircle className="h-5 w-5" />
@@ -433,26 +440,34 @@ const PaymentRequestsDetails = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="text-base">Request details</CardTitle>
+              <CardTitle className="text-base">{t('public.paymentRequest.detailsTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-5">
               <div className="rounded-xl border bg-muted/30 px-4 py-5">
-                <p className="text-sm text-muted-foreground">Amount</p>
+                <p className="text-sm text-muted-foreground">{t('public.common.amount')}</p>
                 <p className="mt-1 text-3xl font-bold tracking-tight">
                   {fiatSymbol}
                   {FormatCryptoAmount(paymentRequestData.amount, 2)}{' '}
                   <span className="text-xl font-semibold">{paymentRequestData.currency}</span>
                 </p>
                 <p className="mt-1 text-sm font-medium text-foreground">
-                  {paymentRequestData.title || 'Payment request'}
+                  {paymentRequestData.title || t('public.common.defaultTitle')}
                 </p>
               </div>
 
               <div className="mt-5 space-y-3">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Paid {fiatSymbol}{FormatCryptoAmount(paidAmount, 2)}</span>
-                    <span>Remaining {fiatSymbol}{remaining}</span>
+                    <span>
+                      {t('public.paymentRequest.paidRemaining', {
+                        paid: `${fiatSymbol}${FormatCryptoAmount(paidAmount, 2)}`,
+                      })}
+                    </span>
+                    <span>
+                      {t('public.paymentRequest.remaining', {
+                        remaining: `${fiatSymbol}${remaining}`,
+                      })}
+                    </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div
@@ -463,22 +478,22 @@ const PaymentRequestsDetails = () => {
                 </div>
 
                 <DetailRow
-                  label="Due date"
+                  label={t('public.common.dueDate')}
                   value={
                     paymentRequestData.expirationAt
                       ? new Date(paymentRequestData.expirationAt).toLocaleString()
-                      : 'No due date'
+                      : t('public.common.noDueDate')
                   }
                 />
                 {paymentRequestData.memo ? (
-                  <DetailRow label="Memo" value={paymentRequestData.memo} />
+                  <DetailRow label={t('public.common.memo')} value={paymentRequestData.memo} />
                 ) : null}
               </div>
 
               <Separator className="my-5" />
 
               <div>
-                <p className="mb-3 text-sm font-medium">Payment history</p>
+                <p className="mb-3 text-sm font-medium">{t('public.paymentRequest.paymentHistory')}</p>
                 {paymentRequestRows.length > 0 ? (
                   <ul className="divide-y rounded-xl border">
                     {paymentRequestRows.map((row) => (
@@ -496,7 +511,7 @@ const PaymentRequestsDetails = () => {
                             window.location.href = '/invoices/' + row.orderId + token
                           }}
                         >
-                          Invoice #{row.orderId}
+                          {t('public.paymentRequest.invoiceNumber', { id: row.orderId })}
                         </button>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium">
@@ -507,7 +522,7 @@ const PaymentRequestsDetails = () => {
                             variant="outline"
                             className={cn('font-normal', orderStatusTone(row.orderStatus))}
                           >
-                            {row.orderStatus}
+                            {tPaymentLabel(t, row.orderStatus)}
                           </Badge>
                         </div>
                       </li>
@@ -515,7 +530,7 @@ const PaymentRequestsDetails = () => {
                   </ul>
                 ) : (
                   <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-                    No payments yet
+                    {t('public.common.noPaymentsYet')}
                   </p>
                 )}
               </div>
@@ -523,7 +538,8 @@ const PaymentRequestsDetails = () => {
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                 <div className="inline-flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5" />
-                  Secured by <span className="font-medium text-foreground">CryptoPayServer</span>
+                  {t('public.common.securedBy')}{' '}
+                  <span className="font-medium text-foreground">CryptoPayServer</span>
                 </div>
                 <div className="inline-flex items-center gap-2">
                   <Link
@@ -532,7 +548,7 @@ const PaymentRequestsDetails = () => {
                     rel="noreferrer"
                     className="hover:underline"
                   >
-                    Terms
+                    {t('public.common.terms')}
                   </Link>
                   <span>·</span>
                   <Link
@@ -541,7 +557,7 @@ const PaymentRequestsDetails = () => {
                     rel="noreferrer"
                     className="hover:underline"
                   >
-                    Privacy
+                    {t('public.common.privacy')}
                   </Link>
                 </div>
               </div>
@@ -552,7 +568,9 @@ const PaymentRequestsDetails = () => {
             <CardHeader className="border-b">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">
-                  {page === 1 ? 'Pay this request' : 'Choose crypto'}
+                  {page === 1
+                    ? t('public.paymentRequest.payTitle')
+                    : t('public.paymentRequest.chooseCrypto')}
                 </CardTitle>
                 <Button
                   variant="outline"
@@ -561,7 +579,7 @@ const PaymentRequestsDetails = () => {
                   onClick={() => setOpenDialog(true)}
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Report
+                  {t('public.common.report')}
                 </Button>
               </div>
             </CardHeader>
@@ -569,7 +587,7 @@ const PaymentRequestsDetails = () => {
               {page === 1 && (
                 <>
                   <div className="rounded-xl border bg-muted/30 px-4 py-4">
-                    <p className="text-sm text-muted-foreground">You pay</p>
+                    <p className="text-sm text-muted-foreground">{t('public.paymentRequest.youPay')}</p>
                     <p className="mt-1 text-2xl font-bold">
                       {fiatSymbol}
                       {FormatCryptoAmount(payAmount, 2)}{' '}
@@ -577,33 +595,37 @@ const PaymentRequestsDetails = () => {
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {BigCmp(paidAmount, '0') > 0
-                        ? `Already paid ${fiatSymbol}${FormatCryptoAmount(paidAmount, 2)}`
+                        ? t('public.paymentRequest.alreadyPaid', {
+                            amount: `${fiatSymbol}${FormatCryptoAmount(paidAmount, 2)}`,
+                          })
                         : paymentRequestData.expirationAt
-                          ? `Due ${new Date(paymentRequestData.expirationAt).toLocaleString()}`
-                          : 'No due date'}
+                          ? t('public.paymentRequest.dueAt', {
+                              date: new Date(paymentRequestData.expirationAt).toLocaleString(),
+                            })
+                          : t('public.common.noDueDate')}
                     </p>
                   </div>
 
                   {canPay ? (
                     <Button size="lg" className="w-full" onClick={() => setPage(2)}>
-                      Continue to pay
+                      {t('public.paymentRequest.continuePay')}
                     </Button>
                   ) : (
                     <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
                       {paymentRequestData.paymentRequestStatus === PAYMENT_REQUEST_STATUS.Pending
-                        ? 'Nothing left to pay.'
-                        : 'Payments are closed for this request status.'}
+                        ? t('public.paymentRequest.nothingLeft')
+                        : t('public.paymentRequest.paymentsClosed')}
                     </p>
                   )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="gap-1.5" onClick={copyLink}>
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      {copied ? 'Copied' : 'Copy link'}
+                      {copied ? t('public.common.copied') : t('public.common.copyLink')}
                     </Button>
                     <Button variant="outline" className="gap-1.5" onClick={() => setShowQR(true)}>
                       <QrCode className="h-4 w-4" />
-                      Show QR
+                      {t('public.common.showQr')}
                     </Button>
                   </div>
                 </>
@@ -619,12 +641,12 @@ const PaymentRequestsDetails = () => {
                     disabled={creating}
                   >
                     <ArrowLeft className="h-4 w-4" />
-                    Back
+                    {t('public.common.back')}
                   </Button>
                   {creating ? (
                     <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Creating invoice…
+                      {t('public.paymentRequest.creatingInvoice')}
                     </div>
                   ) : (
                     <PaymentRequestSelectChainAndCryptoCard

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { Copy, Check, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ interface DialogType {
 }
 
 export default function PullPaymentQRDialog(props: DialogType) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
@@ -28,13 +30,13 @@ export default function PullPaymentQRDialog(props: DialogType) {
     try {
       await navigator.clipboard.writeText(props.websiteUrl)
       setCopied(true)
-      setSnackMessage('Copied successfully')
+      setSnackMessage(t('dialogs.pullPaymentQr.copiedSuccess'))
       setSnackSeverity('success')
       setSnackOpen(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
       setSnackSeverity('error')
-      setSnackMessage('Failed to copy')
+      setSnackMessage(t('dialogs.pullPaymentQr.copyFailed'))
       setSnackOpen(true)
     }
   }
@@ -45,7 +47,7 @@ export default function PullPaymentQRDialog(props: DialogType) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <QrCode className="h-5 w-5" />
-            Share QR
+            {t('dialogs.pullPaymentQr.title')}
           </DialogTitle>
         </DialogHeader>
 
@@ -56,7 +58,7 @@ export default function PullPaymentQRDialog(props: DialogType) {
 
           <div className="w-full space-y-2">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Page link
+              {t('dialogs.pullPaymentQr.pageLink')}
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 truncate rounded-md bg-muted px-3 py-2 text-xs font-mono">
@@ -78,7 +80,7 @@ export default function PullPaymentQRDialog(props: DialogType) {
           </div>
 
           <p className="text-sm text-muted-foreground text-center">
-            Scan this QR code to open this page on your mobile device.
+            {t('dialogs.pullPaymentQr.scanHint')}
           </p>
         </div>
       </DialogContent>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import { Gift, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -45,6 +46,7 @@ interface DialogType {
 }
 
 export default function CreateFreeFundsDialog(props: DialogType) {
+  const { t } = useTranslation()
   const [addressOptions, setAddressOptions] = useState<AddressOption[]>([])
   const [address, setAddress] = useState('')
   const [amount, setAmount] = useState('')
@@ -234,7 +236,7 @@ export default function CreateFreeFundsDialog(props: DialogType) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Gift className="h-5 w-5" />
-            Claim Free Funds
+            {t('dialogs.createFreeFunds.title')}
           </DialogTitle>
         </DialogHeader>
 

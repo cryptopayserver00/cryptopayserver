@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Table,
   TableBody,
@@ -19,6 +20,7 @@ import { FindChainNamesByChains } from '@/utils/web3'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { gridPageOf, tPaymentLabel } from '@/utils/payments-i18n'
 
 interface RowType {
   orderId: number
@@ -42,29 +44,30 @@ interface GridType {
 const PAGE_SIZE = 10
 const DASHBOARD_PAGE_SIZE = 5
 
-function orderStatusBadge(status: string) {
+function orderStatusBadge(status: string, label: string) {
   switch (status) {
     case ORDER_STATUS.Settled:
       return (
         <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200 hover:bg-emerald-500/20">
-          Settled
+          {label}
         </Badge>
       )
     case ORDER_STATUS.Processing:
       return (
         <Badge className="bg-blue-500/10 text-blue-600 border-blue-200 hover:bg-blue-500/20">
-          Processing
+          {label}
         </Badge>
       )
     case ORDER_STATUS.Expired:
     case ORDER_STATUS.Invalid:
-      return <Badge variant="destructive">{status}</Badge>
+      return <Badge variant="destructive">{label}</Badge>
     default:
-      return <Badge variant="outline">{status || 'Unknown'}</Badge>
+      return <Badge variant="outline">{label}</Badge>
   }
 }
 
 export default function InvoiceDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const { source } = props
   const compact = source === 'dashboard'
 
@@ -129,7 +132,7 @@ export default function InvoiceDataGrid(props: GridType) {
         )
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('grid.couldNotLoad'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -154,7 +157,7 @@ export default function InvoiceDataGrid(props: GridType) {
     : displayRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   if (loading && rows.length === 0) {
-    return <LoadingBlock label="Loading invoices…" />
+    return <LoadingBlock label={t('grid.loading.invoices')} />
   }
 
   return (
@@ -163,12 +166,12 @@ export default function InvoiceDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Order</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Chain</TableHead>
-              <TableHead>Status</TableHead>
-              {!compact ? <TableHead>Created</TableHead> : null}
-              {!compact ? <TableHead>Expires</TableHead> : null}
+              <TableHead>{t('grid.order')}</TableHead>
+              <TableHead>{t('grid.amount')}</TableHead>
+              <TableHead>{t('grid.chain')}</TableHead>
+              <TableHead>{t('grid.status')}</TableHead>
+              {!compact ? <TableHead>{t('grid.created')}</TableHead> : null}
+              {!compact ? <TableHead>{t('grid.expires')}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -200,7 +203,7 @@ export default function InvoiceDataGrid(props: GridType) {
                   <TableCell className="whitespace-nowrap">{row.chain}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {orderStatusBadge(row.orderStatus)}
+                      {orderStatusBadge(row.orderStatus, tPaymentLabel(t, row.orderStatus) || t('grid.unknown'))}
                       {row.escrowStatus && row.escrowStatus !== 'none' ? (
                         <Badge
                           variant="outline"
@@ -229,7 +232,7 @@ export default function InvoiceDataGrid(props: GridType) {
                   colSpan={compact ? 4 : 6}
                   className="h-24 text-center text-muted-foreground"
                 >
-                  {compact ? 'No processing invoices' : 'No invoices found'}
+                  {compact ? t('grid.empty.invoicesProcessing') : t('grid.empty.invoices')}
                 </TableCell>
               </TableRow>
             )}
@@ -240,10 +243,10 @@ export default function InvoiceDataGrid(props: GridType) {
       {source !== 'dashboard' && totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
+            {gridPageOf(t, page + 1, totalPages)}
           </span>
           <Button
-            aria-label="Previous page"
+            aria-label={t('grid.pagination.previousPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -253,7 +256,7 @@ export default function InvoiceDataGrid(props: GridType) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Next page"
+            aria-label={t('grid.pagination.nextPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"

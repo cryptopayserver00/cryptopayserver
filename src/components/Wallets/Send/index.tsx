@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/router'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -63,6 +64,7 @@ function DetailRow({ label, value, suffix }: { label: string; value: string; suf
 }
 
 const WalletsSend = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { chainId, payoutId } = router.query
 
@@ -430,27 +432,27 @@ const WalletsSend = () => {
 
   const onClickSignTransaction = async () => {
     if (!(await checkAddress())) {
-      showSnack('error', 'The destination address cannot be empty or is invalid')
+      showSnack('error', t('wallets.chain.sendPage.snack.emptyDestination'))
       return
     }
 
     if (!checkAmount()) {
-      showSnack('error', 'Insufficient balance or invalid amount')
+      showSnack('error', t('wallets.chain.sendPage.snack.insufficientBalance'))
       return
     }
 
     if (!checkNonce()) {
-      showSnack('error', 'Please enter a valid nonce')
+      showSnack('error', t('wallets.chain.sendPage.snack.invalidNonce'))
       return
     }
 
     if (!checkMaxFee()) {
-      showSnack('error', 'Please enter a valid max fee')
+      showSnack('error', t('wallets.chain.sendPage.snack.invalidMaxFee'))
       return
     }
 
     if (!isBsc && !checkMaxPriortyFee()) {
-      showSnack('error', 'Please enter a valid max priority fee')
+      showSnack('error', t('wallets.chain.sendPage.snack.invalidPriorityFee'))
       return
     }
 
@@ -458,7 +460,7 @@ const WalletsSend = () => {
       setCalculating(true)
       try {
         if (!(await checkGasLimit())) {
-          showSnack('error', 'Could not estimate gas limit')
+          showSnack('error', t('wallets.chain.sendPage.snack.gasEstimateFailed'))
           return
         }
         setDisplaySign(true)
@@ -469,7 +471,7 @@ const WalletsSend = () => {
     }
 
     if (!networkFee || BigCmp(networkFee, '0') <= 0) {
-      showSnack('error', 'Network fee is not ready yet')
+      showSnack('error', t('wallets.chain.sendPage.snack.feeNotReady'))
       return
     }
 
@@ -477,11 +479,11 @@ const WalletsSend = () => {
     if (coin === mainCoin) {
       const needed = BigAdd(amount, gasReserve)
       if (BigCmp(needed, String(balance[String(mainCoin)] ?? '0')) > 0) {
-        showSnack('error', 'Insufficient balance for amount + gas')
+        showSnack('error', t('wallets.chain.sendPage.snack.insufficientForGas'))
         return
       }
     } else if (BigCmp(gasReserve, String(balance[String(mainCoin)] ?? '0')) > 0) {
-      showSnack('error', 'Insufficient gas fee balance')
+      showSnack('error', t('wallets.chain.sendPage.snack.insufficientGas'))
       return
     }
 
@@ -528,12 +530,12 @@ const WalletsSend = () => {
           })
 
           if (!update_payout_resp.result) {
-            showSnack('error', 'Could not update payout status.')
+            showSnack('error', t('wallets.chain.sendPage.snack.payoutUpdateFailed'))
             return
           }
         }
 
-        showSnack('success', 'Transaction submitted')
+        showSnack('success', t('wallets.chain.sendPage.snack.txSubmitted'))
         setBlockExplorerLink(
           GetBlockchainTxUrlByChainIds(network === 'mainnet', numericChainId, response.data.hash)
         )
@@ -551,7 +553,7 @@ const WalletsSend = () => {
     try {
       const text = (await navigator.clipboard.readText()).trim()
       if (!text) {
-        showSnack('error', 'Clipboard is empty')
+        showSnack('error', t('wallets.chain.sendPage.snack.clipboardEmpty'))
         return
       }
 
@@ -570,11 +572,11 @@ const WalletsSend = () => {
           updateAmountValidity(next)
         }
         if (response.data.token && !isDisableCoin) setCoin(response.data.token)
-        showSnack('success', 'Parsed from clipboard')
+        showSnack('success', t('wallets.chain.sendPage.snack.parsedClipboard'))
       } else {
         // Fallback: treat clipboard as raw address
         setDestinationAddress(text)
-        showSnack('success', 'Address pasted')
+        showSnack('success', t('wallets.chain.sendPage.snack.addressPasted'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -644,7 +646,9 @@ const WalletsSend = () => {
             className="h-12 w-12"
           />
         ) : null}
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">Send on {chainName}</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight">
+          {t('wallets.chain.sendPage.title', { chain: chainName })}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Review amounts carefully. Fees are estimated in {mainCoin || 'native coin'}.
         </p>
@@ -657,7 +661,7 @@ const WalletsSend = () => {
           <Card>
             <CardHeader className="border-b">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base">Transfer</CardTitle>
+                <CardTitle className="text-base">{t('wallets.chain.sendPage.transfer')}</CardTitle>
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={onClickParseClipboardText}>
                   <ClipboardPaste className="h-3.5 w-3.5" />
                   Paste / parse
@@ -666,12 +670,12 @@ const WalletsSend = () => {
             </CardHeader>
             <CardContent className="space-y-5 pt-5">
               <div className="space-y-2">
-                <Label>From</Label>
+                <Label>{t('wallets.chain.sendPage.from')}</Label>
                 <Input value={fromAddress ? OmitMiddleString(fromAddress, 10) : 'Loading…'} disabled />
               </div>
 
               <div className="space-y-2">
-                <Label>Destination</Label>
+                <Label>{t('wallets.chain.sendPage.destination')}</Label>
                 <Input
                   placeholder="0x…"
                   value={destinationAddress}
@@ -682,7 +686,7 @@ const WalletsSend = () => {
 
               {addressBookrows.length > 0 && (
                 <div className="space-y-2">
-                  <Label>Address book</Label>
+                  <Label>{t('wallets.chain.sendPage.addressBook')}</Label>
                   <div className="flex flex-wrap gap-2">
                     {addressBookrows.map((item) => (
                       <Badge
@@ -699,7 +703,10 @@ const WalletsSend = () => {
               )}
 
               <div className="space-y-2">
-                <Label>Asset{isDisableCoin ? ' (locked by payout)' : ''}</Label>
+                <Label>
+                  {t('wallets.chain.sendPage.asset')}
+                  {isDisableCoin ? t('wallets.chain.sendPage.assetLocked') : ''}
+                </Label>
                 <div className="flex flex-wrap gap-2">
                   {(isDisableCoin && coin
                     ? [[String(coin), balance[String(coin)] ?? '0'] as const]
@@ -738,7 +745,7 @@ const WalletsSend = () => {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Label>Amount</Label>
+                  <Label>{t('wallets.chain.sendPage.amount')}</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -780,11 +787,11 @@ const WalletsSend = () => {
 
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="text-base">Network fee</CardTitle>
+              <CardTitle className="text-base">{t('wallets.chain.sendPage.networkFee')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5 pt-5">
               <div className="space-y-2">
-                <Label>Nonce</Label>
+                <Label>{t('wallets.chain.sendPage.nonce')}</Label>
                 <Input
                   inputMode="numeric"
                   value={nonce}
@@ -808,15 +815,17 @@ const WalletsSend = () => {
                   onValueChange={handleChangeFees}
                   className="justify-start"
                 >
-                  <ToggleGroupItem value="high">High</ToggleGroupItem>
-                  <ToggleGroupItem value="average">Average</ToggleGroupItem>
-                  <ToggleGroupItem value="low">Low</ToggleGroupItem>
+                  <ToggleGroupItem value="high">{t('wallets.chain.sendPage.high')}</ToggleGroupItem>
+                  <ToggleGroupItem value="average">
+                    {t('wallets.chain.sendPage.average')}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="low">{t('wallets.chain.sendPage.low')}</ToggleGroupItem>
                 </ToggleGroup>
               </div>
 
               {!isBsc && (
                 <div className="space-y-2">
-                  <Label>Max priority fee (gwei)</Label>
+                  <Label>{t('wallets.chain.sendPage.maxPriorityFee')}</Label>
                   <Input
                     inputMode="decimal"
                     value={maxPriortyFee}
@@ -831,9 +840,11 @@ const WalletsSend = () => {
                     onValueChange={handleChangeMaxPriortyFee}
                     className="justify-start"
                   >
-                    <ToggleGroupItem value="fast">Fast</ToggleGroupItem>
-                    <ToggleGroupItem value="normal">Normal</ToggleGroupItem>
-                    <ToggleGroupItem value="slow">Slow</ToggleGroupItem>
+                    <ToggleGroupItem value="fast">{t('wallets.chain.sendPage.fast')}</ToggleGroupItem>
+                    <ToggleGroupItem value="normal">
+                      {t('wallets.chain.sendPage.normal')}
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="slow">{t('wallets.chain.sendPage.slow')}</ToggleGroupItem>
                   </ToggleGroup>
                 </div>
               )}
@@ -841,7 +852,7 @@ const WalletsSend = () => {
               {displaySign && (
                 <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
                   <div className="space-y-2">
-                    <Label>Gas limit</Label>
+                    <Label>{t('wallets.chain.sendPage.gasLimit')}</Label>
                     <Input
                       inputMode="numeric"
                       value={gasLimit}
@@ -891,7 +902,7 @@ const WalletsSend = () => {
       {page === 2 && (
         <Card>
           <CardHeader className="border-b">
-            <CardTitle className="text-base">Confirm & sign</CardTitle>
+            <CardTitle className="text-base">{t('wallets.chain.sendPage.confirmSign')}</CardTitle>
           </CardHeader>
           <CardContent className="pt-2">
             <DetailRow label="Send to" value={OmitMiddleString(destinationAddress, 10)} />
@@ -943,7 +954,7 @@ const WalletsSend = () => {
         <Card>
           <CardContent className="flex flex-col items-center py-12 text-center">
             <CheckCircle2 className="h-16 w-16 text-emerald-500" strokeWidth={1.5} />
-            <p className="mt-4 text-xl font-bold">Payment sent</p>
+            <p className="mt-4 text-xl font-bold">{t('wallets.chain.sendPage.paymentSent')}</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Your transaction was submitted to the network
             </p>
@@ -959,7 +970,7 @@ const WalletsSend = () => {
               </Link>
             ) : null}
             <Button size="lg" className="mt-10 w-full max-w-sm" asChild>
-              <Link href={backHref}>Done</Link>
+              <Link href={backHref}>{t('wallets.chain.sendPage.done')}</Link>
             </Button>
           </CardContent>
         </Card>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import {
   AlertTriangle,
@@ -21,45 +22,6 @@ import { Http } from '@/utils/http/http'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 
-const menuItems = [
-  {
-    href: '/wallets/manage/wallet',
-    label: 'Wallet & coins',
-    description: 'Rename wallet, check backup status, and enable tokens for invoices.',
-    icon: Wallet,
-  },
-  {
-    href: '/wallets/manage/password',
-    label: 'Payment password',
-    description: 'Require a wallet password before sending funds.',
-    icon: Lock,
-  },
-  {
-    href: '/wallets/manage/privatekey',
-    label: 'Private keys',
-    description: 'Export chain private keys after account verification.',
-    icon: KeyRound,
-  },
-  {
-    href: '/wallets/manage/addressbook',
-    label: 'Address book',
-    description: 'Save frequent payout and send destinations.',
-    icon: Contact,
-  },
-  {
-    href: '/wallets/manage/network',
-    label: 'Networks',
-    description: 'Review RPC endpoints and explorer URLs for each chain.',
-    icon: RadioTower,
-  },
-  {
-    href: '/wallets/manage/audit',
-    label: 'Security & open source',
-    description: 'Transparency notes and the CryptoPayServer GitHub repository.',
-    icon: ShieldCheck,
-  },
-]
-
 type WalletSummary = {
   name: string
   hasPassword: boolean
@@ -67,8 +29,51 @@ type WalletSummary = {
 }
 
 const Manage = () => {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [summary, setSummary] = useState<WalletSummary | null>(null)
+
+  const menuItems = useMemo(
+    () => [
+      {
+        href: '/wallets/manage/wallet',
+        label: t('wallets.manage.menuWallet'),
+        description: t('wallets.manage.menuWalletDesc'),
+        icon: Wallet,
+      },
+      {
+        href: '/wallets/manage/password',
+        label: t('wallets.manage.menuPassword'),
+        description: t('wallets.manage.menuPasswordDesc'),
+        icon: Lock,
+      },
+      {
+        href: '/wallets/manage/privatekey',
+        label: t('wallets.manage.menuPrivateKey'),
+        description: t('wallets.manage.menuPrivateKeyDesc'),
+        icon: KeyRound,
+      },
+      {
+        href: '/wallets/manage/addressbook',
+        label: t('wallets.manage.menuAddressBook'),
+        description: t('wallets.manage.menuAddressBookDesc'),
+        icon: Contact,
+      },
+      {
+        href: '/wallets/manage/network',
+        label: t('wallets.manage.menuNetwork'),
+        description: t('wallets.manage.menuNetworkDesc'),
+        icon: RadioTower,
+      },
+      {
+        href: '/wallets/manage/audit',
+        label: t('wallets.manage.menuAudit'),
+        description: t('wallets.manage.menuAuditDesc'),
+        icon: ShieldCheck,
+      },
+    ],
+    [t]
+  )
 
   const { walletId } = useWalletPresistStore(
     useShallow((state) => ({
@@ -104,7 +109,7 @@ const Manage = () => {
         if (cancelled) return
         if (response.result && response.data) {
           setSummary({
-            name: response.data.name || 'Untitled wallet',
+            name: response.data.name || t('wallets.manage.untitledWallet'),
             hasPassword: Boolean(response.data.hasPassword || response.data.password),
             isBackup: response.data.isBackup === 1 || response.data.isBackup === true,
           })
@@ -127,36 +132,32 @@ const Manage = () => {
     return () => {
       cancelled = true
     }
-  }, [walletId, setSnackSeverity, setSnackMessage, setSnackOpen])
+  }, [walletId, setSnackSeverity, setSnackMessage, setSnackOpen, t])
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Wallet Management</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Secure your seed, control which coins appear on invoices, and manage destinations.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('wallets.manage.title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('wallets.manage.description')}</p>
       </div>
 
       {loading ? (
-        <LoadingBlock label="Loading wallet…" compact />
+        <LoadingBlock label={t('wallets.manage.loadingWallet')} compact />
       ) : !walletId || !summary ? (
         <Card className="border-dashed">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              No active wallet
+              {t('wallets.manage.noActiveTitle')}
             </CardTitle>
-            <CardDescription>
-              Create or import a wallet for this store before using management tools.
-            </CardDescription>
+            <CardDescription>{t('wallets.manage.noActiveDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button asChild>
-              <Link href="/wallet/create">Create wallet</Link>
+              <Link href="/wallet/create">{t('wallets.manage.createWallet')}</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/wallet/import">Import wallet</Link>
+              <Link href="/wallet/import">{t('wallets.manage.importWallet')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -165,7 +166,7 @@ const Manage = () => {
           <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Active wallet
+                {t('wallets.manage.activeWallet')}
               </p>
               <p className="mt-1 truncate text-lg font-semibold">{summary.name}</p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -177,7 +178,7 @@ const Manage = () => {
                       : 'bg-amber-100 text-amber-900 hover:bg-amber-100'
                   )}
                 >
-                  {summary.isBackup ? 'Backed up' : 'Backup needed'}
+                  {summary.isBackup ? t('wallets.manage.backedUp') : t('wallets.manage.backupNeeded')}
                 </Badge>
                 <Badge
                   className={cn(
@@ -187,18 +188,20 @@ const Manage = () => {
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-100'
                   )}
                 >
-                  {summary.hasPassword ? 'Payment password on' : 'No payment password'}
+                  {summary.hasPassword
+                    ? t('wallets.manage.paymentPasswordOn')
+                    : t('wallets.manage.noPaymentPassword')}
                 </Badge>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               {!summary.isBackup ? (
                 <Button asChild className="bg-teal-800 hover:bg-teal-700">
-                  <Link href="/wallet/phrase/intro">Back up now</Link>
+                  <Link href="/wallet/phrase/intro">{t('wallets.manage.backupNow')}</Link>
                 </Button>
               ) : null}
               <Button variant="outline" asChild>
-                <Link href="/wallets/manage/wallet">Open wallet settings</Link>
+                <Link href="/wallets/manage/wallet">{t('wallets.manage.openWalletSettings')}</Link>
               </Button>
             </div>
           </CardContent>

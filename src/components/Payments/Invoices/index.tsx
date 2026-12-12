@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import { AlertTriangle, ArrowLeft, Plus, Search } from 'lucide-react'
 
@@ -38,8 +39,10 @@ import { BigDiv, RoundToTokenDecimals, parseNumericInput } from '@/utils/number'
 import { FindChainIdsByChainNames, FindTokensByMainnetAndName } from '@/utils/web3'
 import { GetImgSrcByChain, GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 const PaymentInvoices = () => {
+  const { t } = useTranslation()
   const [openCreateInvoice, setOpenCreateInvoice] = useState<boolean>(false)
 
   const [amount, setAmount] = useState<string>('')
@@ -107,7 +110,7 @@ const PaymentInvoices = () => {
         const rate = response.data?.[ids]?.[currency.toLowerCase()]
         if (!rate || !Number.isFinite(Number(rate))) {
           setSnackSeverity('error')
-          setSnackMessage('Could not fetch exchange rate')
+          setSnackMessage(t('payments.invoices.snack.fetchRateFailed'))
           setSnackOpen(true)
           return
         }
@@ -171,15 +174,14 @@ const PaymentInvoices = () => {
         } else {
           setSweepEnabled(false)
           setSweepMessage(
-            response.message ||
-              'Blockchain payment monitoring is unavailable for this network.'
+            response.message || t('payments.invoices.snack.sweepUnavailable')
           )
         }
       } catch (e) {
         if (cancelled) return
         console.error(e)
         setSweepEnabled(false)
-        setSweepMessage('Could not verify blockchain payment monitoring status.')
+        setSweepMessage(t('payments.invoices.snack.sweepVerifyFailed'))
       }
     }
     void loadSweep()
@@ -222,21 +224,21 @@ const PaymentInvoices = () => {
   const onClickCreateInvoice = async () => {
     if (amountNumber == null || amountNumber <= 0) {
       setSnackSeverity('error')
-      setSnackMessage('Please enter a valid amount')
+      setSnackMessage(t('payments.invoices.snack.invalidAmount'))
       setSnackOpen(true)
       return
     }
 
     if (!CURRENCY.includes(currency)) {
       setSnackSeverity('error')
-      setSnackMessage('Please select a valid currency')
+      setSnackMessage(t('payments.invoices.snack.invalidCurrency'))
       setSnackOpen(true)
       return
     }
 
     if (!chainName) {
       setSnackSeverity('error')
-      setSnackMessage('Please select a network')
+      setSnackMessage(t('payments.invoices.snack.selectNetwork'))
       setSnackOpen(true)
       return
     }
@@ -244,8 +246,7 @@ const PaymentInvoices = () => {
     if (sweepEnabled === false) {
       setSnackSeverity('error')
       setSnackMessage(
-        sweepMessage ||
-          'Blockchain payment monitoring is not enabled for this network. Invoice creation is blocked.'
+        sweepMessage || t('payments.invoices.snack.sweepBlocked')
       )
       setSnackOpen(true)
       return
@@ -253,35 +254,35 @@ const PaymentInvoices = () => {
 
     if (!crypto) {
       setSnackSeverity('error')
-      setSnackMessage('Please select a cryptocurrency')
+      setSnackMessage(t('payments.invoices.snack.selectCrypto'))
       setSnackOpen(true)
       return
     }
 
     if (!IsValidEmail(buyerEmail)) {
       setSnackSeverity('error')
-      setSnackMessage('Please enter a valid email')
+      setSnackMessage(t('payments.invoices.snack.invalidEmail'))
       setSnackOpen(true)
       return
     }
 
     if (metadata !== '' && !IsValidJSON(metadata)) {
       setSnackSeverity('error')
-      setSnackMessage('Metadata must be valid JSON')
+      setSnackMessage(t('payments.invoices.snack.metadataInvalidJson'))
       setSnackOpen(true)
       return
     }
 
     if (notificationEmail !== '' && !IsValidEmail(notificationEmail)) {
       setSnackSeverity('error')
-      setSnackMessage('Please enter a valid email')
+      setSnackMessage(t('payments.invoices.snack.invalidEmail'))
       setSnackOpen(true)
       return
     }
 
     if (notificationUrl !== '' && !IsValidHTTPUrl(notificationUrl)) {
       setSnackSeverity('error')
-      setSnackMessage('Please enter a valid notification URL')
+      setSnackMessage(t('payments.invoices.snack.invalidNotificationUrl'))
       setSnackOpen(true)
       return
     }
@@ -311,7 +312,7 @@ const PaymentInvoices = () => {
 
       if (response.result && response.data.orderId) {
         setSnackSeverity('success')
-        setSnackMessage('Created successfully!')
+        setSnackMessage(t('payments.invoices.snack.createdSuccess'))
         setSnackOpen(true)
         setTimeout(() => {
           window.location.href = '/payments/invoices/' + response.data.orderId
@@ -330,16 +331,16 @@ const PaymentInvoices = () => {
       {openCreateInvoice ? (
         <div className="space-y-6">
           <PageHeader
-            title="Create Invoice"
-            description="Issue a fixed-rate invoice that must be paid before it expires."
+            title={t('payments.invoices.createTitle')}
+            description={t('payments.invoices.createDescription')}
             actions={
               <>
                 <Button variant="outline" onClick={() => setOpenCreateInvoice(false)}>
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
+                  {t('common.back')}
                 </Button>
                 <Button onClick={onClickCreateInvoice} disabled={sweepEnabled === false}>
-                  Create
+                  {t('common.create')}
                 </Button>
               </>
             }
@@ -349,31 +350,31 @@ const PaymentInvoices = () => {
             guideId="invoice-create"
             storeId={storeId}
             compact
-            title="First invoice checklist"
-            description="Fill amount and chain, then optional buyer email / notifications. Escrow holds after settlement when enabled."
+            title={t('payments.invoices.guide.createTitle')}
+            description={t('payments.invoices.guide.createDescription')}
             steps={[
               {
                 id: 'amount',
-                title: 'Set amount, currency, chain, and crypto',
-                description: 'Rate is locked when the invoice is created.',
+                title: t('payments.invoices.guide.createStepAmount'),
+                description: t('payments.invoices.guide.createStepAmountDesc'),
                 markable: true,
               },
               {
                 id: 'buyer',
-                title: 'Add buyer email if you want Email rules to reach them',
-                description: 'Also used when a rule has “send to buyer” enabled.',
+                title: t('payments.invoices.guide.createStepBuyer'),
+                description: t('payments.invoices.guide.createStepBuyerDesc'),
                 markable: true,
               },
               {
                 id: 'notify',
-                title: 'Optional: notification URL / email on the invoice',
-                description: 'Store webhooks are preferred for production integrations.',
+                title: t('payments.invoices.guide.createStepNotify'),
+                description: t('payments.invoices.guide.createStepNotifyDesc'),
                 markable: true,
               },
               {
                 id: 'escrow',
-                title: 'If escrow is on, set beneficiary when known',
-                description: 'Can also be supplied at release time.',
+                title: t('payments.invoices.guide.createStepEscrow'),
+                description: t('payments.invoices.guide.createStepEscrowDesc'),
                 markable: true,
                 done: !escrowEnabled,
               },
@@ -383,23 +384,25 @@ const PaymentInvoices = () => {
           {sweepEnabled === false && (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Blockchain monitoring disabled</AlertTitle>
+              <AlertTitle>{t('payments.invoices.form.monitoringDisabledTitle')}</AlertTitle>
               <AlertDescription>
-                {sweepMessage ||
-                  'This network is not being scanned for payments. Incoming on-chain deposits cannot be detected, so invoices cannot be created until monitoring is enabled.'}
+                {sweepMessage || t('payments.invoices.form.monitoringDisabledDesc')}
               </AlertDescription>
             </Alert>
           )}
 
           <Card>
             <CardHeader className="pb-4">
-              <CardTitle className="text-base font-semibold">Invoice Details</CardTitle>
+              <CardTitle className="text-base font-semibold">
+                {t('payments.invoices.form.invoiceDetails')}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div className="space-y-2">
                   <Label className="flex items-center gap-0.5">
-                    Amount <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.amount')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <NumericInput
                     value={amount}
@@ -411,7 +414,8 @@ const PaymentInvoices = () => {
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-0.5">
-                    Currency <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.currency')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Select value={currency} onValueChange={(val) => setCurrency(val)}>
                     <SelectTrigger>
@@ -429,7 +433,8 @@ const PaymentInvoices = () => {
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-0.5">
-                    Network <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.network')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Select
                     value={chainName}
@@ -466,7 +471,8 @@ const PaymentInvoices = () => {
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-0.5">
-                    Crypto <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.crypto')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Select value={crypto} onValueChange={(val) => setCrypto(val as COINS)}>
                     <SelectTrigger>
@@ -493,14 +499,16 @@ const PaymentInvoices = () => {
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-0.5">
-                    Rate <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.rate')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Input value={rate} disabled className="bg-muted text-muted-foreground" />
                 </div>
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-0.5">
-                    Crypto Amount <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.cryptoAmount')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Input value={cryptoAmount} disabled className="bg-muted text-muted-foreground" />
                 </div>
@@ -508,19 +516,21 @@ const PaymentInvoices = () => {
 
               <div className="space-y-2 pt-2">
                 <Label className="flex items-center gap-0.5">
-                  Item Description <span className="text-destructive">*</span>
+                  {t('payments.invoices.form.itemDescription')}{' '}
+                  <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Enter item description"
+                  placeholder={t('payments.invoices.form.itemDescriptionPlaceholder')}
                 />
               </div>
 
               {chainName === CHAINNAMES.BITCOIN && (
                 <div className="space-y-3 pt-2">
                   <Label className="flex items-center gap-0.5">
-                    Supported Transaction Currencies <span className="text-destructive">*</span>
+                    {t('payments.invoices.form.supportedTxCurrencies')}{' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <div className="flex flex-wrap gap-6 pt-1">
                     <div className="flex items-center space-x-2">
@@ -557,18 +567,21 @@ const PaymentInvoices = () => {
 
           <Card>
             <CardHeader className="pb-4">
-              <CardTitle className="text-base font-semibold">Customer Information</CardTitle>
+              <CardTitle className="text-base font-semibold">
+                {t('payments.invoices.form.customerInfo')}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2 max-w-xl">
                 <Label className="flex items-center gap-0.5">
-                  Buyer Email <span className="text-destructive">*</span>
+                  {t('payments.invoices.form.buyerEmail')}{' '}
+                  <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   type="email"
                   value={buyerEmail}
                   onChange={(e) => setBuyerEmail(e.target.value)}
-                  placeholder="buyer@example.com"
+                  placeholder={t('payments.invoices.form.buyerEmailPlaceholder')}
                 />
               </div>
             </CardContent>
@@ -577,24 +590,25 @@ const PaymentInvoices = () => {
           {escrowEnabled ? (
             <Card>
               <CardHeader className="pb-4">
-                <CardTitle className="text-base font-semibold">Escrow</CardTitle>
-                <CardDescription>
-                  Escrow is on for this store. After settlement the invoice moves to Held until
-                  release or refund.
-                </CardDescription>
+                <CardTitle className="text-base font-semibold">
+                  {t('payments.invoices.form.escrowTitle')}
+                </CardTitle>
+                <CardDescription>{t('payments.invoices.form.escrowCardDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 max-w-xl">
-                  <Label htmlFor="beneficiary-address">Beneficiary address</Label>
+                  <Label htmlFor="beneficiary-address">
+                    {t('payments.invoices.form.beneficiaryAddress')}
+                  </Label>
                   <Input
                     id="beneficiary-address"
                     value={beneficiaryAddress}
                     onChange={(e) => setBeneficiaryAddress(e.target.value)}
-                    placeholder="School / merchant receive address (can also set on release)"
+                    placeholder={t('payments.invoices.form.beneficiaryPlaceholder')}
                     className="font-mono text-xs"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Optional at create time; required when releasing escrow if allowlist is enforced.
+                    {t('payments.invoices.form.beneficiaryHint')}
                   </p>
                 </div>
               </CardContent>
@@ -603,18 +617,20 @@ const PaymentInvoices = () => {
 
           <Card>
             <CardHeader className="pb-4">
-              <CardTitle className="text-base font-semibold">Additional Options</CardTitle>
+              <CardTitle className="text-base font-semibold">
+                {t('payments.invoices.form.additionalOptions')}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <Accordion type="single" collapsible className="w-full">
                 <AccordionItem value="metadata">
-                  <AccordionTrigger className="text-sm font-medium">Metadata</AccordionTrigger>
+                  <AccordionTrigger className="text-sm font-medium">
+                    {t('payments.invoices.form.metadata')}
+                  </AccordionTrigger>
                   <AccordionContent className="space-y-3 pt-2">
-                    <CardDescription>
-                      Custom data to expand the invoice. This data is a JSON object.
-                    </CardDescription>
+                    <CardDescription>{t('payments.invoices.form.metadataDesc')}</CardDescription>
                     <div className="space-y-1.5 max-w-2xl">
-                      <Label className="text-xs">Metadata (JSON)</Label>
+                      <Label className="text-xs">{t('payments.invoices.form.metadataJson')}</Label>
                       <Textarea
                         rows={6}
                         value={metadata}
@@ -628,27 +644,27 @@ const PaymentInvoices = () => {
 
                 <AccordionItem value="notifications">
                   <AccordionTrigger className="text-sm font-medium">
-                    Invoice Notifications
+                    {t('payments.invoices.form.notifications')}
                   </AccordionTrigger>
                   <AccordionContent className="space-y-4 pt-2 max-w-2xl">
                     <div className="space-y-2">
-                      <Label>Notification URL</Label>
+                      <Label>{t('payments.invoices.form.notificationUrl')}</Label>
                       <Input
                         value={notificationUrl}
                         onChange={(e) => setNotificationUrl(e.target.value)}
-                        placeholder="https://example.com/webhook"
+                        placeholder={t('payments.invoices.form.notificationUrlPlaceholder')}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Notification Email</Label>
+                      <Label>{t('payments.invoices.form.notificationEmail')}</Label>
                       <Input
                         type="email"
                         value={notificationEmail}
                         onChange={(e) => setNotificationEmail(e.target.value)}
-                        placeholder="notifications@example.com"
+                        placeholder={t('payments.invoices.form.notificationEmailPlaceholder')}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Receive updates for this invoice.
+                        {t('payments.invoices.form.notificationEmailHint')}
                       </p>
                     </div>
                   </AccordionContent>
@@ -660,12 +676,12 @@ const PaymentInvoices = () => {
       ) : (
         <div className="space-y-6">
           <PageHeader
-            title="Invoices"
-            description="Fixed-rate checkout invoices. Settled rows may move into escrow Hold until release or refund."
+            title={t('payments.invoices.title')}
+            description={t('payments.invoices.description')}
             actions={
               <Button onClick={() => setOpenCreateInvoice(true)} className="gap-1.5">
                 <Plus className="h-4 w-4" />
-                Create Invoice
+                {t('payments.invoices.createInvoice')}
               </Button>
             }
           />
@@ -674,25 +690,25 @@ const PaymentInvoices = () => {
             guideId="invoices-list"
             storeId={storeId}
             compact
-            title="Invoice workflow"
-            description="Create → customer pays → settled (optional escrow held) → release / refund / CREATE2 sweep."
+            title={t('payments.invoices.guide.listTitle')}
+            description={t('payments.invoices.guide.listDescription')}
             steps={[
               {
                 id: 'create',
-                title: 'Create an invoice',
-                description: 'Use Create Invoice with the chain your store wallet supports.',
+                title: t('payments.invoices.guide.listStepCreate'),
+                description: t('payments.invoices.guide.listStepCreateDesc'),
                 markable: true,
               },
               {
                 id: 'pay',
-                title: 'Have the customer pay the destination address',
-                description: 'Blockscan must be monitoring the network for settlement.',
+                title: t('payments.invoices.guide.listStepPay'),
+                description: t('payments.invoices.guide.listStepPayDesc'),
                 markable: true,
               },
               {
                 id: 'escrow',
-                title: 'If held, open the invoice and use Escrow actions',
-                description: 'Release split, refund, or Broadcast / Propose CREATE2 sweep.',
+                title: t('payments.invoices.guide.listStepEscrow'),
+                description: t('payments.invoices.guide.listStepEscrowDesc'),
                 markable: true,
               },
             ]}
@@ -702,7 +718,7 @@ const PaymentInvoices = () => {
             <div className="relative max-w-md flex-1">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search order id…"
+                placeholder={t('payments.invoices.searchPlaceholder')}
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -717,7 +733,7 @@ const PaymentInvoices = () => {
                 <SelectContent>
                   {Object.entries(ORDER_STATUS).map(([_, val], index) => (
                     <SelectItem key={index} value={val}>
-                      {val}
+                      {tPaymentLabel(t, val)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -730,7 +746,7 @@ const PaymentInvoices = () => {
                 <SelectContent>
                   {Object.entries(ORDER_TIME).map(([_, val], index) => (
                     <SelectItem key={index} value={val}>
-                      {val}
+                      {tPaymentLabel(t, val)}
                     </SelectItem>
                   ))}
                 </SelectContent>

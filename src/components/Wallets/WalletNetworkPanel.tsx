@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export default function WalletNetworkPanel({
   className,
   disabled = false,
 }: Props) {
+  const { t } = useTranslation()
   const [info, setInfo] = useState<WalletNetworkInfo | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [sweepEnabled, setSweepEnabled] = useState<boolean | null>(null)
@@ -62,26 +64,25 @@ export default function WalletNetworkPanel({
       } else {
         setSweepEnabled(false)
         setSweepMessage(
-          sweepResp.message ||
-            'Blockchain payment monitoring status is unavailable for this network.'
+          sweepResp.message || t('wallets.chain.network.sweepUnavailable')
         )
       }
     } catch (e) {
       console.warn('[WalletNetworkPanel] load failed', e)
       setInfo(null)
       setSweepEnabled(false)
-      setSweepMessage('Could not verify blockchain payment monitoring status.')
+      setSweepMessage(t('wallets.chain.network.sweepVerifyFailed'))
     } finally {
       setRefreshing(false)
     }
-  }, [chainId, network])
+  }, [chainId, network, t])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const title = info?.title || 'Network'
-  const subtitle = info?.subtitle || 'Live network snapshot'
+  const title = info?.title || t('wallets.chain.network.title')
+  const subtitle = info?.subtitle || t('wallets.chain.network.subtitle')
   const metrics = info?.metrics ?? []
 
   return (
@@ -104,27 +105,23 @@ export default function WalletNetworkPanel({
           disabled={disabled || refreshing}
           onClick={() => void load()}
         >
-          {refreshing ? 'Refreshing…' : 'Refresh'}
+          {refreshing ? t('wallets.chain.network.refreshing') : t('wallets.chain.network.refresh')}
         </Button>
       </div>
 
       {sweepEnabled === false && (
         <Alert variant="destructive" className="mb-3">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Payment monitoring unavailable</AlertTitle>
+          <AlertTitle>{t('wallets.chain.network.monitoringUnavailable')}</AlertTitle>
           <AlertDescription>
-            {sweepMessage ||
-              'Block scanning is not enabled for this network. Incoming on-chain payments cannot be detected until monitoring is turned on.'}
+            {sweepMessage || t('wallets.chain.network.monitoringDesc')}
           </AlertDescription>
         </Alert>
       )}
       {sweepEnabled === true && (
         <Alert className="mb-3">
-          <AlertTitle>Payment monitoring active</AlertTitle>
-          <AlertDescription>
-            Block scanning is enabled for this network. Incoming deposits can be detected
-            automatically.
-          </AlertDescription>
+          <AlertTitle>{t('wallets.chain.network.monitoringActive')}</AlertTitle>
+          <AlertDescription>{t('wallets.chain.network.monitoringActiveDesc')}</AlertDescription>
         </Alert>
       )}
 
@@ -133,13 +130,13 @@ export default function WalletNetworkPanel({
           <Card>
             <CardContent className="px-5 py-5">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Status
+                {t('wallets.chain.network.status')}
               </p>
               <p className="mt-2 text-lg font-semibold">
-                {refreshing ? 'Loading…' : 'Unavailable'}
+                {refreshing ? t('common.loading') : t('wallets.chain.network.unavailable')}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Tap Refresh to try again
+                {t('wallets.chain.network.tapRefresh')}
               </p>
             </CardContent>
           </Card>

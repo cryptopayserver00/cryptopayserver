@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Plus, Search } from 'lucide-react'
 import dayjs from 'dayjs'
 import Link from 'next/link'
@@ -27,6 +28,7 @@ import PaymentRequestDataGrid from '@/components/DataList/PaymentRequestDataGrid
 import { IsValidEmail } from '@/utils/verify'
 import { parseNumericInput } from '@/utils/number'
 import { useShallow } from 'zustand/react/shallow'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 const formatForDateTimeInput = (date?: Date | dayjs.Dayjs) => {
   if (!date) return ''
@@ -34,6 +36,7 @@ const formatForDateTimeInput = (date?: Date | dayjs.Dayjs) => {
 }
 
 const Requests = () => {
+  const { t } = useTranslation()
   const [openCreateRequest, setOpenCreateRequest] = useState<boolean>(false)
 
   const [title, setTitle] = useState<string>('')
@@ -207,15 +210,15 @@ const Requests = () => {
       {openCreateRequest ? (
         <div className="space-y-6">
           <PageHeader
-            title="Create Payment Request"
-            description="Share a persistent page so the payer can settle at their convenience."
+            title={t('payments.requests.createTitle')}
+            description={t('payments.requests.createDescription')}
             actions={
               <>
                 <Button variant="outline" onClick={() => setOpenCreateRequest(false)}>
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
+                  {t('common.back')}
                 </Button>
-                <Button onClick={onClickCreate}>Create</Button>
+                <Button onClick={onClickCreate}>{t('common.create')}</Button>
               </>
             }
           />
@@ -374,12 +377,12 @@ const Requests = () => {
       ) : (
         <div className="space-y-6">
           <PageHeader
-            title="Payment Requests"
-            description="Shareable request pages at the live rate. Copy the link, or archive when you no longer want payments."
+            title={t('payments.requests.title')}
+            description={t('payments.requests.description')}
             actions={
               <Button onClick={() => setOpenCreateRequest(true)} className="gap-1.5">
                 <Plus className="h-4 w-4" />
-                Create Request
+                {t('payments.requests.createRequest')}
               </Button>
             }
           />
@@ -389,7 +392,7 @@ const Requests = () => {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-9"
-                placeholder="Search payment request id…"
+                placeholder={t('payments.requests.searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -407,7 +410,7 @@ const Requests = () => {
                   {PAYMENT_REQUEST_STATUS &&
                     Object.entries(PAYMENT_REQUEST_STATUS).map(([key, value]) => (
                       <SelectItem key={key} value={value}>
-                        {value}
+                        {tPaymentLabel(t, value)}
                       </SelectItem>
                     ))}
                 </SelectContent>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { QRCodeSVG } from 'qrcode.react'
 import { ArrowLeft, Copy, Check, Shield, ShieldOff, RefreshCw, Smartphone } from 'lucide-react'
@@ -17,6 +18,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const Authentication = () => {
+  const { t } = useTranslation()
   const [page, setPage] = useState<number>(1)
   const [isSetup, setIsSetup] = useState<boolean>(false)
   const [text, setText] = useState<string>('')
@@ -82,13 +84,18 @@ const Authentication = () => {
     try {
       const { requestSecretPrompt } = await import('@/lib/store/secret-prompt')
       const secrets = await requestSecretPrompt({
-        title: 'Reset two-factor authentication',
-        description: 'Confirm with your account password and current authenticator code.',
+        title: t('account.security.promptResetTitle'),
+        description: t('account.security.promptResetDesc'),
         fields: [
-          { id: 'password', label: 'Account password', type: 'password' },
-          { id: 'totp', label: 'Authenticator code', type: 'text', autoComplete: 'one-time-code' },
+          { id: 'password', label: t('account.security.promptAccountPassword'), type: 'password' },
+          {
+            id: 'totp',
+            label: t('account.security.promptAuthenticatorCode'),
+            type: 'text',
+            autoComplete: 'one-time-code',
+          },
         ],
-        confirmLabel: 'Reset 2FA',
+        confirmLabel: t('account.security.promptResetConfirm'),
       })
       if (!secrets) return
       const accountPassword = secrets.password
@@ -105,13 +112,13 @@ const Authentication = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Reset successful!')
+        setSnackMessage(t('account.security.resetSuccessful'))
         setSnackOpen(true)
         await init(userId)
         setPage(2)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Reset failed!')
+        setSnackMessage(response.message || t('account.security.resetFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -131,20 +138,22 @@ const Authentication = () => {
       try {
         const { requestSecretPrompt } = await import('@/lib/store/secret-prompt')
         const secrets = await requestSecretPrompt({
-          title: isSetup ? 'Replace authenticator' : 'Enable two-factor authentication',
-          description: 'Enter your account password to save this authenticator.',
+          title: isSetup
+            ? t('account.security.promptReplaceTitle')
+            : t('account.security.promptEnableTitle'),
+          description: t('account.security.promptSaveDesc'),
           fields: isSetup
             ? [
-                { id: 'password', label: 'Account password', type: 'password' },
+                { id: 'password', label: t('account.security.promptAccountPassword'), type: 'password' },
                 {
                   id: 'totp',
-                  label: 'Current authenticator code',
+                  label: t('account.security.promptCurrentTotp'),
                   type: 'text',
                   autoComplete: 'one-time-code',
                 },
               ]
-            : [{ id: 'password', label: 'Account password', type: 'password' }],
-          confirmLabel: 'Save',
+            : [{ id: 'password', label: t('account.security.promptAccountPassword'), type: 'password' }],
+          confirmLabel: t('account.security.promptSave'),
         })
         if (!secrets) return
         const accountPassword = secrets.password
@@ -171,12 +180,12 @@ const Authentication = () => {
 
         if (response.result) {
           setSnackSeverity('success')
-          setSnackMessage('Saved successfully!')
+          setSnackMessage(t('account.security.savedSuccessfully'))
           setSnackOpen(true)
           await init(userId)
         } else {
           setSnackSeverity('error')
-          setSnackMessage(response.message || 'Authentication failed!')
+          setSnackMessage(response.message || t('account.security.authFailed'))
           setSnackOpen(true)
         }
       } catch (e) {
@@ -189,7 +198,7 @@ const Authentication = () => {
         clearData()
       }
     } else {
-      setSnackMessage('Verification failed!')
+      setSnackMessage(t('account.security.verificationFailed'))
       setSnackSeverity('error')
       setSnackOpen(true)
     }
@@ -203,13 +212,13 @@ const Authentication = () => {
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
-      setSnackMessage('Copied successfully')
+      setSnackMessage(t('common.copySuccess'))
       setSnackSeverity('success')
       setSnackOpen(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
       setSnackSeverity('error')
-      setSnackMessage('Failed to copy')
+      setSnackMessage(t('common.copyFailed'))
       setSnackOpen(true)
     }
   }
@@ -219,33 +228,33 @@ const Authentication = () => {
       {page === 1 && (
         <>
           <SectionHeader
-            title="Two-factor authentication"
-            description="Add a second proof on login with an authenticator app or a FIDO2 security device."
+            title={t('account.security.title')}
+            description={t('account.security.description')}
           />
 
           <GuideChecklist
             guideId="account-2fa"
             storeId={storeId || undefined}
             compact
-            title="2FA setup guide"
-            description="Required for anyone who can approve payouts or broadcast transactions."
+            title={t('account.security.guideTitle')}
+            description={t('account.security.guideDescription')}
             steps={[
               {
                 id: 'app',
-                title: 'Install an authenticator app',
-                description: 'Authy, 1Password, Google Authenticator, etc.',
+                title: t('account.security.guideStepApp'),
+                description: t('account.security.guideStepAppDesc'),
                 markable: true,
               },
               {
                 id: 'scan',
-                title: 'Scan the QR (or enter the secret) and confirm a 6-digit code',
+                title: t('account.security.guideStepScan'),
                 done: isSetup,
                 markable: true,
               },
               {
                 id: 'backup',
-                title: 'Keep a recovery path',
-                description: 'Store account password + a backup of the TOTP secret offline.',
+                title: t('account.security.guideStepBackup'),
+                description: t('account.security.guideStepBackupDesc'),
                 markable: true,
               },
             ]}
@@ -254,7 +263,7 @@ const Authentication = () => {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Smartphone className="h-5 w-5 text-muted-foreground" />
-              <h3 className="text-base font-medium">App-based 2FA</h3>
+              <h3 className="text-base font-medium">{t('account.security.app2fa')}</h3>
             </div>
 
             {isSetup ? (
@@ -263,11 +272,9 @@ const Authentication = () => {
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center gap-2">
                       <ShieldOff className="h-4 w-4 text-destructive" />
-                      Disable 2FA
+                      {t('account.security.disableTitle')}
                     </CardTitle>
-                    <CardDescription>
-                      Re-enabling will not require you to reconfigure your app.
-                    </CardDescription>
+                    <CardDescription>{t('account.security.disableDesc')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <Button
@@ -277,7 +284,7 @@ const Authentication = () => {
                       className="gap-2"
                     >
                       <ShieldOff className="h-4 w-4" />
-                      {isResetting ? 'Disabling...' : 'Disable'}
+                      {isResetting ? t('common.disabling') : t('account.security.disable')}
                     </Button>
                   </CardContent>
                 </Card>
@@ -286,12 +293,9 @@ const Authentication = () => {
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center gap-2">
                       <RefreshCw className="h-4 w-4" />
-                      Reset app
+                      {t('account.security.resetTitle')}
                     </CardTitle>
-                    <CardDescription>
-                      Invalidates the current authenticator configuration. Useful if you believe
-                      your authenticator settings were compromised.
-                    </CardDescription>
+                    <CardDescription>{t('account.security.resetDesc')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <Button
@@ -301,7 +305,7 @@ const Authentication = () => {
                       className="gap-2 border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-950/30"
                     >
                       <RefreshCw className="h-4 w-4" />
-                      {isResetting ? 'Resetting...' : 'Reset'}
+                      {isResetting ? t('common.resetting') : t('account.security.reset')}
                     </Button>
                   </CardContent>
                 </Card>
@@ -312,11 +316,9 @@ const Authentication = () => {
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
                     <Shield className="h-4 w-4 text-green-600" />
-                    Enable 2FA
+                    {t('account.security.enableTitle')}
                   </CardTitle>
-                  <CardDescription>
-                    Using apps such as Google or Microsoft Authenticator.
-                  </CardDescription>
+                  <CardDescription>{t('account.security.enableDesc')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Button
@@ -327,7 +329,7 @@ const Authentication = () => {
                     className="gap-2"
                   >
                     <Shield className="h-4 w-4" />
-                    Enable
+                    {t('account.security.enable')}
                   </Button>
                 </CardContent>
               </Card>
@@ -339,12 +341,12 @@ const Authentication = () => {
       {page === 2 && (
         <>
           <SectionHeader
-            title="Enable authenticator app"
-            description="Follow the steps below to set up two-factor authentication."
+            title={t('account.security.setupTitle')}
+            description={t('account.security.setupDescription')}
             actions={
               <Button variant="outline" onClick={() => setPage(1)} className="gap-2">
                 <ArrowLeft className="h-4 w-4" />
-                Back
+                {t('common.back')}
               </Button>
             }
           />
@@ -356,7 +358,7 @@ const Authentication = () => {
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-medium">
                     1
                   </span>
-                  <p className="text-sm font-medium">Download a two-factor authenticator app</p>
+                  <p className="text-sm font-medium">{t('account.security.step1')}</p>
                 </div>
                 <ul className="ml-10 space-y-1.5 text-sm text-muted-foreground">
                   <li>
@@ -367,7 +369,7 @@ const Authentication = () => {
                       rel="noreferrer"
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      Android
+                      {t('account.security.android')}
                     </Link>{' '}
                     or{' '}
                     <Link
@@ -376,7 +378,7 @@ const Authentication = () => {
                       rel="noreferrer"
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      iOS
+                      {t('account.security.ios')}
                     </Link>
                   </li>
                   <li>
@@ -387,7 +389,7 @@ const Authentication = () => {
                       rel="noreferrer"
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      Android
+                      {t('account.security.android')}
                     </Link>{' '}
                     or{' '}
                     <Link
@@ -396,7 +398,7 @@ const Authentication = () => {
                       rel="noreferrer"
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      iOS
+                      {t('account.security.ios')}
                     </Link>
                   </li>
                   <li>
@@ -407,7 +409,7 @@ const Authentication = () => {
                       rel="noreferrer"
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      Android
+                      {t('account.security.android')}
                     </Link>{' '}
                     or{' '}
                     <Link
@@ -416,7 +418,7 @@ const Authentication = () => {
                       rel="noreferrer"
                       className="text-primary underline-offset-4 hover:underline"
                     >
-                      iOS
+                      {t('account.security.ios')}
                     </Link>
                   </li>
                 </ul>
@@ -430,13 +432,13 @@ const Authentication = () => {
                     2
                   </span>
                   <p className="text-sm font-medium">
-                    Scan the QR Code or enter the key into your authenticator app
+                    {t('account.security.step2')}
                   </p>
                 </div>
 
                 <div className="ml-10 space-y-4">
                   <div className="space-y-2">
-                    <Label>Secret key</Label>
+                    <Label>{t('account.security.secretKey')}</Label>
                     <div className="flex gap-2">
                       <Input value={text} readOnly className="font-mono text-sm" />
                       <Button
@@ -478,13 +480,13 @@ const Authentication = () => {
                     3
                   </span>
                   <p className="text-sm font-medium">
-                    Enter the verification code from your authenticator app
+                    {t('account.security.step3')}
                   </p>
                 </div>
 
                 <div className="ml-10 space-y-4">
                   <div className="space-y-2 max-w-xs">
-                    <Label htmlFor="code">Verification Code</Label>
+                    <Label htmlFor="code">{t('account.security.verificationCode')}</Label>
                     <Input
                       id="code"
                       value={code}
@@ -497,7 +499,7 @@ const Authentication = () => {
 
                   <Button onClick={onClickVerify} disabled={isVerifying || !code} className="gap-2">
                     <Shield className="h-4 w-4" />
-                    {isVerifying ? 'Verifying...' : 'Verify'}
+                    {isVerifying ? t('common.verifying') : t('common.verify')}
                   </Button>
                 </div>
               </div>

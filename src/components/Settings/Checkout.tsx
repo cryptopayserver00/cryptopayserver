@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,6 +20,7 @@ import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 
 export const Checkout = () => {
+  const { t } = useTranslation()
   const [id, setId] = useState<number>(0)
   const [customHtmlTitle, setCustomHtmlTitle] = useState<string>('')
   const [language, setLanguage] = useState<string>('')
@@ -112,13 +114,13 @@ export const Checkout = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Saved successfully!')
+        setSnackMessage(t('settings.shared.savedSuccessfully'))
         setSnackOpen(true)
 
         await init(storeId, userId)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed. Please try again later.')
+        setSnackMessage(t('settings.shared.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -132,7 +134,7 @@ export const Checkout = () => {
   return (
     <div className="space-y-10">
       <div className="space-y-6">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Checkout</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">{t('settings.checkout.title')}</h3>
 
         <div className="space-y-4">
           <div className="flex items-center space-x-3">
@@ -142,21 +144,21 @@ export const Checkout = () => {
               onCheckedChange={setShowPaymentConfetti}
             />
             <Label htmlFor="confetti" className="cursor-pointer">
-              Celebrate payment with confetti
+              {t('settings.checkout.celebrateConfetti')}
             </Label>
           </div>
 
           <div className="flex items-center space-x-3">
             <Switch id="sound" checked={showSound} onCheckedChange={setShowSound} />
             <Label htmlFor="sound" className="cursor-pointer">
-              Enable sounds on checkout page
+              {t('settings.checkout.enableSounds')}
             </Label>
           </div>
 
           <div className="flex items-center space-x-3">
             <Switch id="header" checked={showHeader} onCheckedChange={setShowHeader} />
             <Label htmlFor="header" className="cursor-pointer">
-              Show the store header
+              {t('settings.checkout.showStoreHeader')}
             </Label>
           </div>
 
@@ -167,7 +169,7 @@ export const Checkout = () => {
               onCheckedChange={setShowPayInWalletButton}
             />
             <Label htmlFor="wallet-btn" className="cursor-pointer">
-              Show &quot;Pay in wallet&quot; button
+              {t('settings.checkout.payInWalletButton')}
             </Label>
           </div>
 
@@ -180,21 +182,19 @@ export const Checkout = () => {
             />
             <div className="space-y-1">
               <Label htmlFor="auto-lang" className="cursor-pointer block">
-                Auto-detect language on checkout
+                {t('settings.checkout.autoDetectLanguage')}
               </Label>
-              <p className="text-xs text-muted-foreground">
-                Detects the language of the customer&apos;s browser.
-              </p>
+              <p className="text-xs text-muted-foreground">{t('settings.checkout.autoDetectLanguageHint')}</p>
             </div>
           </div>
         </div>
 
         <div className="space-y-5 pt-4 max-w-xl">
           <div className="space-y-2">
-            <Label>Default language on checkout</Label>
+            <Label>{t('settings.checkout.defaultLanguage')}</Label>
             <Select value={language} onValueChange={setLanguage}>
               <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Select language" />
+                <SelectValue placeholder={t('settings.checkout.selectLanguage')} />
               </SelectTrigger>
               <SelectContent>
                 {LANGUAGES.map((item) => (
@@ -207,7 +207,7 @@ export const Checkout = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="custom-title">Custom HTML title to display on Checkout page</Label>
+            <Label htmlFor="custom-title">{t('settings.checkout.customHtmlTitle')}</Label>
             <Input
               id="custom-title"
               value={customHtmlTitle}
@@ -216,17 +216,13 @@ export const Checkout = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="support-url">Support URL</Label>
+            <Label htmlFor="support-url">{t('settings.checkout.supportUrl')}</Label>
             <Input
               id="support-url"
               value={supportUrl}
               onChange={(e) => setSupportUrl(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              For support requests related to partially paid invoices. A &apos;Contact Us&apos;
-              button with this link will be shown on the invoice expired page. Can be any valid URI,
-              such as a website, email, and Nostr.
-            </p>
+            <p className="text-xs text-muted-foreground leading-relaxed">{t('settings.checkout.supportUrlHint')}</p>
           </div>
 
           <div className="space-y-4 pt-2">
@@ -237,7 +233,7 @@ export const Checkout = () => {
                 onCheckedChange={setShowPaymentMethod}
               />
               <Label htmlFor="payment-method" className="cursor-pointer">
-                Only enable the payment method after user explicitly chooses it
+                {t('settings.checkout.paymentMethodExplicit')}
               </Label>
             </div>
 
@@ -248,7 +244,7 @@ export const Checkout = () => {
                 onCheckedChange={setShowRedirectUrl}
               />
               <Label htmlFor="redirect-url" className="cursor-pointer">
-                Redirect invoice to redirect url automatically after paid
+                {t('settings.checkout.redirectAfterPaid')}
               </Label>
             </div>
           </div>
@@ -256,7 +252,9 @@ export const Checkout = () => {
       </div>
 
       <div className="space-y-6">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Public receipt</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">
+          {t('settings.checkout.publicReceipt.title')}
+        </h3>
 
         <div className="space-y-4">
           <div className="flex items-center space-x-3">
@@ -266,7 +264,7 @@ export const Checkout = () => {
               onCheckedChange={setShowPublicReceiptPage}
             />
             <Label htmlFor="public-receipt" className="cursor-pointer">
-              Enable public receipt page for settled invoices
+              {t('settings.checkout.publicReceipt.enablePublicReceipt')}
             </Label>
           </div>
 
@@ -277,7 +275,7 @@ export const Checkout = () => {
               onCheckedChange={setShowPaymentList}
             />
             <Label htmlFor="payment-list" className="cursor-pointer">
-              Show the payment list in the public receipt page
+              {t('settings.checkout.publicReceipt.showPaymentList')}
             </Label>
           </div>
 
@@ -288,7 +286,7 @@ export const Checkout = () => {
               onCheckedChange={setShowQrcodeReceipt}
             />
             <Label htmlFor="qrcode-receipt" className="cursor-pointer">
-              Show the QR code of the receipt in the public receipt page
+              {t('settings.checkout.publicReceipt.showQrcode')}
             </Label>
           </div>
         </div>
@@ -299,7 +297,7 @@ export const Checkout = () => {
             onClick={onClickSave}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-8"
           >
-            Save
+            {t('common.save')}
           </Button>
         </div>
       </div>

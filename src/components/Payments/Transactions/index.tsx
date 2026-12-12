@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
@@ -15,9 +16,11 @@ import { CHAINNAMES } from '@/packages/constants/blockchain'
 import { FindChainIdsByChainNames } from '@/utils/web3'
 import { useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
+import { ALL_CHAINS_VALUE } from '@/utils/payments-i18n'
 
 const PaymentTransactions = () => {
-  const ALL_CHAINS = 'All Chains' as const
+  const { t } = useTranslation()
+  const ALL_CHAINS = ALL_CHAINS_VALUE
 
   const [address, setAddress] = useState<string>('')
   const [debouncedAddress, setDebouncedAddress] = useState<string>('')
@@ -44,8 +47,8 @@ const PaymentTransactions = () => {
   return (
     <PageShell>
       <PageHeader
-        title="Transactions"
-        description="Deposits and sends indexed by block scanning for this store’s wallets."
+        title={t('payments.transactions.title')}
+        description={t('payments.transactions.description')}
       />
 
       <div className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center">
@@ -53,7 +56,7 @@ const PaymentTransactions = () => {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Filter by address (optional)…"
+            placeholder={t('payments.transactions.searchPlaceholder')}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
           />
@@ -65,10 +68,10 @@ const PaymentTransactions = () => {
             onValueChange={(val) => setTxChain((val as CHAINNAMES) || ALL_CHAINS)}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Chain" />
+              <SelectValue placeholder={t('payments.filters.chain')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL_CHAINS}>All chains</SelectItem>
+              <SelectItem value={ALL_CHAINS}>{t('payments.filters.allChainsLower')}</SelectItem>
               {CHAINNAMES &&
                 Object.entries(CHAINNAMES).map(([key, value]) => (
                   <SelectItem key={key} value={value}>

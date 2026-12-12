@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import {
   assertSameOrigin,
   consumeLoginCode,
+  isEmailVerificationBlocking,
   rateLimit,
   setSessionCookie,
 } from '@/lib/auth'
@@ -42,6 +43,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         message: 'Invalid or expired login code',
         result: false,
         data: null,
+      })
+    }
+
+    if (isEmailVerificationBlocking(user)) {
+      return res.status(200).json({
+        message: 'Please verify your email before signing in',
+        result: false,
+        data: {
+          requiresEmailVerification: true,
+          email: user.email,
+        },
       })
     }
 

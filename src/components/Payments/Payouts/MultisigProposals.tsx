@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -33,6 +34,7 @@ type ProposalRow = {
 }
 
 export default function MultisigProposals(props: { refreshToken?: number }) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<ProposalRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -203,13 +205,11 @@ export default function MultisigProposals(props: { refreshToken?: number }) {
     <div id="tron-multisig-proposals" className="space-y-3 rounded-md border p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold">Tron multisig proposals</h3>
-          <p className="text-sm text-muted-foreground">
-            Collect signatures then broadcast when the threshold is reached.
-          </p>
+          <h3 className="text-base font-semibold">{t('payments.payouts.multisigTitle')}</h3>
+          <p className="text-sm text-muted-foreground">{t('payments.payouts.multisigDescription')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={busyId != null}>
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
@@ -217,13 +217,13 @@ export default function MultisigProposals(props: { refreshToken?: number }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID</TableHead>
-              <TableHead>Payout</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Sigs</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Signer</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('grid.id')}</TableHead>
+              <TableHead>{t('grid.payoutLabel')}</TableHead>
+              <TableHead>{t('grid.amount')}</TableHead>
+              <TableHead>{t('grid.sigs')}</TableHead>
+              <TableHead>{t('grid.status')}</TableHead>
+              <TableHead>{t('grid.signer')}</TableHead>
+              <TableHead className="text-right">{t('grid.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -264,7 +264,7 @@ export default function MultisigProposals(props: { refreshToken?: number }) {
                   <TableCell>
                     <div className="space-y-1 min-w-[180px]">
                       <Label className="sr-only" htmlFor={`signer-${row.id}`}>
-                        Signer
+                        {t('grid.signer')}
                       </Label>
                       <Input
                         id={`signer-${row.id}`}
@@ -286,7 +286,7 @@ export default function MultisigProposals(props: { refreshToken?: number }) {
                           disabled={busy}
                           onClick={() => void onSign(row)}
                         >
-                          Sign
+                          {t('payments.payouts.sign')}
                         </Button>
                       ) : null}
                       {canBroadcast ? (
@@ -295,7 +295,7 @@ export default function MultisigProposals(props: { refreshToken?: number }) {
                           disabled={busy}
                           onClick={() => void onBroadcast(row)}
                         >
-                          Broadcast
+                          {t('payments.payouts.broadcast')}
                         </Button>
                       ) : null}
                     </div>

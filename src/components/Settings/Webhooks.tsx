@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import CryptoJS from 'crypto-js'
 import { Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 export const Webhooks = () => {
+  const { t } = useTranslation()
   const [IsWebhook, setIsWebhook] = useState<boolean>(false)
   const [showPassword, setShowPassword] = useState<boolean>(false)
 
@@ -68,13 +70,13 @@ export const Webhooks = () => {
 
         if (response.result) {
           setSnackSeverity('success')
-          setSnackMessage('Updated successfully!')
+          setSnackMessage(t('settings.shared.updatedSuccessfully'))
           setSnackOpen(true)
 
           setIsWebhook(false)
         } else {
           setSnackSeverity('error')
-          setSnackMessage('Update failed!')
+          setSnackMessage(t('settings.shared.updateFailedShort'))
           setSnackOpen(true)
         }
       } else {
@@ -90,13 +92,13 @@ export const Webhooks = () => {
 
         if (response.result) {
           setSnackSeverity('success')
-          setSnackMessage('Saved successfully!')
+          setSnackMessage(t('settings.shared.savedSuccessfully'))
           setSnackOpen(true)
 
           setIsWebhook(false)
         } else {
           setSnackSeverity('error')
-          setSnackMessage('Save failed!')
+          setSnackMessage(t('settings.shared.saveFailed'))
           setSnackOpen(true)
         }
       }
@@ -131,39 +133,38 @@ export const Webhooks = () => {
         <GuideChecklist
           guideId="settings-webhooks"
           storeId={storeId}
-          title="Webhook setup guide"
-          description="Deliver signed invoice and escrow events to your backend."
+          title={t('settings.webhooks.guide.title')}
+          description={t('settings.webhooks.guide.description')}
           steps={[
             {
               id: 'url',
-              title: 'Create a webhook with HTTPS payload URL',
-              description: 'Secret is derived from the URL; keep it for signature verification.',
+              title: t('settings.webhooks.guide.steps.url.title'),
+              description: t('settings.webhooks.guide.steps.url.description'),
               markable: true,
             },
             {
               id: 'events',
-              title: 'Choose which events to receive',
-              description: 'Prefer store webhooks over per-invoice notification_url for production.',
+              title: t('settings.webhooks.guide.steps.events.title'),
+              description: t('settings.webhooks.guide.steps.events.description'),
               markable: true,
             },
             {
               id: 'verify',
-              title: 'Verify X-CryptoPay-Signature on your server',
-              description: 'HMAC-SHA256 of timestamp.body — see docs for the exact scheme.',
+              title: t('settings.webhooks.guide.steps.verify.title'),
+              description: t('settings.webhooks.guide.steps.verify.description'),
               href: 'https://docs.cryptopayserver.online/features/webhooks',
               markable: true,
             },
             {
               id: 'test',
-              title: 'Enable automatic redelivery (optional)',
-              description:
-                'Failed deliveries retry with backoff (1m → 5m → 15m → 1h → 6h, up to 5 attempts).',
+              title: t('settings.webhooks.guide.steps.test.title'),
+              description: t('settings.webhooks.guide.steps.test.description'),
               markable: true,
             },
             {
               id: 'history',
-              title: 'Review delivery history and retry failures',
-              description: 'Use the history table below to inspect errors and manually redeliver.',
+              title: t('settings.webhooks.guide.steps.history.title'),
+              description: t('settings.webhooks.guide.steps.history.description'),
               markable: true,
             },
           ]}
@@ -174,20 +175,19 @@ export const Webhooks = () => {
         <div className="space-y-8">
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold tracking-tight text-foreground">Webhooks</h3>
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">
+                {t('settings.webhooks.title')}
+              </h3>
               <Button
                 onClick={() => {
                   setIsWebhook(true)
                 }}
               >
-                Create Webhook
+                {t('settings.webhooks.createWebhook')}
               </Button>
             </div>
 
-            <p className="text-sm text-muted-foreground">
-              Webhooks allow CryptoPay Server to send HTTP events related to your store to another
-              server.
-            </p>
+            <p className="text-sm text-muted-foreground">{t('settings.webhooks.intro')}</p>
 
             <div className="pt-2">
               <WebhookDataGrid
@@ -211,7 +211,7 @@ export const Webhooks = () => {
         <div className="space-y-6 max-w-3xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-semibold tracking-tight text-foreground">
-              Webhook Settings
+              {t('settings.webhooks.settingsTitle')}
             </h3>
             <Button
               variant="outline"
@@ -220,22 +220,22 @@ export const Webhooks = () => {
                 setIsWebhook(false)
               }}
             >
-              Back
+              {t('settings.shared.back')}
             </Button>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Payload URL</Label>
+              <Label>{t('settings.webhooks.payloadUrl')}</Label>
               <Input
                 value={payloadUrl}
                 onChange={(e) => setPayloadUrl(e.target.value)}
-                placeholder="https://example.com/webhook"
+                placeholder={t('settings.webhooks.payloadUrlPlaceholder')}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Secret</Label>
+              <Label>{t('settings.webhooks.secret')}</Label>
               <div className="relative">
                 <Input
                   type={showPassword ? 'text' : 'password'}
@@ -254,9 +254,7 @@ export const Webhooks = () => {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground pt-1 leading-relaxed">
-                The endpoint receiving the payload must validate the payload by checking that the
-                HTTP header <span className="font-semibold text-foreground">CryptoPay-SIG</span> of
-                the callback matches the HMAC256 of the secret on the payload&apos;s body bytes.
+                {t('settings.webhooks.secretHint')}
               </p>
             </div>
 
@@ -268,11 +266,10 @@ export const Webhooks = () => {
               />
               <div className="space-y-1 leading-none">
                 <Label htmlFor="auto-redelivery" className="cursor-pointer">
-                  Automatic redelivery
+                  {t('settings.webhooks.automaticRedelivery')}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Failed deliveries retry automatically after 1 minute, then 5m, 15m, 1h, and 6h
-                  (up to 5 attempts). You can also retry manually from Delivery history.
+                  {t('settings.webhooks.automaticRedeliveryHint')}
                 </p>
               </div>
             </div>
@@ -280,26 +277,26 @@ export const Webhooks = () => {
             <div className="flex items-center space-x-3 pt-2">
               <Switch id="enabled" checked={showEnabled} onCheckedChange={setShowEnabled} />
               <Label htmlFor="enabled" className="cursor-pointer">
-                Enabled
+                {t('settings.shared.enabled')}
               </Label>
             </div>
           </div>
 
           <div className="space-y-4 pt-4 border-t">
             <div className="space-y-1">
-              <h4 className="text-lg font-medium text-foreground">Events</h4>
-              <p className="text-sm text-muted-foreground">
-                Which events would you like to trigger this webhook?
-              </p>
+              <h4 className="text-lg font-medium text-foreground">
+                {t('settings.webhooks.eventsTitle')}
+              </h4>
+              <p className="text-sm text-muted-foreground">{t('settings.webhooks.eventsQuestion')}</p>
             </div>
 
             <Select value={String(eventType)} onValueChange={(val) => setEventType(Number(val))}>
               <SelectTrigger className="w-full sm:w-[280px]">
-                <SelectValue placeholder="Select event trigger" />
+                <SelectValue placeholder={t('settings.shared.selectEventTrigger')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">Send me everything</SelectItem>
-                <SelectItem value="2">Send specific events</SelectItem>
+                <SelectItem value="1">{t('settings.webhooks.sendEverything')}</SelectItem>
+                <SelectItem value="2">{t('settings.webhooks.sendSpecificEvents')}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -309,7 +306,7 @@ export const Webhooks = () => {
                 onClick={onClickButton}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-8"
               >
-                Save
+                {t('common.save')}
               </Button>
             </div>
           </div>

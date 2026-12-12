@@ -1,8 +1,10 @@
 import { Button } from '@/components/ui/button'
 import { useSnackPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
+import { useTranslation } from 'react-i18next'
 
 const Forms = () => {
+  const { t } = useTranslation()
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
     useShallow((state) => ({
       setSnackSeverity: state.setSnackSeverity,
@@ -13,19 +15,19 @@ const Forms = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Forms</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">{t('settings.forms.title')}</h3>
         <Button
           onClick={() => {
             setSnackSeverity('warning')
-            setSnackMessage('no support right now!')
+            setSnackMessage(t('settings.forms.noSupport'))
             setSnackOpen(true)
           }}
         >
-          Create Form
+          {t('settings.forms.createForm')}
         </Button>
       </div>
 
-      <p className="text-sm text-muted-foreground pt-4">There are no forms yet.</p>
+      <p className="text-sm text-muted-foreground pt-4">{t('settings.forms.noFormsYet')}</p>
     </div>
   )
 }

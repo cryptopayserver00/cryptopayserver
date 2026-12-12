@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { HardDrive, Loader2, Sparkles } from 'lucide-react'
@@ -15,11 +16,20 @@ import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletOptionCard, WalletSetupLayout } from './WalletSetupLayout'
 
-const CREATE_STEPS = ['Choose', 'Create', 'Secure', 'Backup']
-
 const GenerateWallet = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const [creating, setCreating] = useState(false)
+
+  const createSteps = useMemo(
+    () => [
+      t('wallets.setup.stepChoose'),
+      t('wallets.setup.stepCreate'),
+      t('wallets.setup.stepSecure'),
+      t('wallets.setup.stepBackup'),
+    ],
+    [t]
+  )
 
   const { userId } = useUserPresistStore(
     useShallow((state) => ({
@@ -131,9 +141,9 @@ const GenerateWallet = () => {
 
   return (
     <WalletSetupLayout
-      title="Create a new wallet"
-      description="We’ll generate a mnemonic phrase for this store. Next you’ll set a wallet password and back up the phrase."
-      steps={CREATE_STEPS}
+      title={t('wallets.setup.generateTitle')}
+      description={t('wallets.setup.createNewDesc')}
+      steps={createSteps}
       currentStep={2}
       backHref="/wallet/create"
       footer={
@@ -154,7 +164,7 @@ const GenerateWallet = () => {
       <div className="space-y-3">
         <WalletOptionCard
           recommended
-          title={creating ? 'Creating wallet...' : 'Generate mnemonic phrase'}
+          title={creating ? t('wallets.setup.creatingWallet') : t('wallets.setup.generateMnemonic')}
           description="One phrase covers Bitcoin, Lightning-ready chains, EVM, Solana, Tron, TON, XRP, and more."
           icon={
             creating ? (
@@ -169,7 +179,7 @@ const GenerateWallet = () => {
         <WalletOptionCard
           disabled
           badge="Soon"
-          title="Hardware wallet"
+          title={t('wallets.setup.hardwareWallet')}
           description="Generate or connect with a hardware device. Not available yet."
           icon={<HardDrive className="h-5 w-5" />}
         />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { AlertTriangle, Info, Loader2, RefreshCw, Wallet } from 'lucide-react'
@@ -58,28 +59,30 @@ function resolveScanStatus(
 }
 
 function ScanBadge({ status }: { status: CoinScanStatus }) {
+  const { t } = useTranslation()
   if (status === 'scanned') {
     return (
       <Badge className="border-transparent bg-green-100 text-green-800 hover:bg-green-100">
-        Scanned
+        {t('wallets.manage.wallet.scanScanned')}
       </Badge>
     )
   }
   if (status === 'not_scanned') {
     return (
       <Badge className="border-transparent bg-red-100 text-red-800 hover:bg-red-100">
-        Not scanned
+        {t('wallets.manage.wallet.scanNotScanned')}
       </Badge>
     )
   }
   return (
     <Badge className="border-transparent bg-slate-100 text-slate-700 hover:bg-slate-100">
-      Scan unknown
+      {t('wallets.manage.wallet.scanUnknown')}
     </Badge>
   )
 }
 
 const ManageWallet = () => {
+  const { t } = useTranslation()
   const [openExplain, setOpenExplain] = useState(false)
   const [walletName, setWalletName] = useState('')
   const [newWalletName, setNewWalletName] = useState('')
@@ -143,7 +146,7 @@ const ManageWallet = () => {
   const onClickRename = async () => {
     const next = newWalletName.trim()
     if (!next) {
-      showSnack('error', 'Please enter a valid name')
+      showSnack('error', t('wallets.manage.wallet.invalidName'))
       return
     }
 
@@ -156,9 +159,9 @@ const ManageWallet = () => {
       if (response.result) {
         await getWalletInfo(walletId)
         handleClose()
-        showSnack('success', 'Updated successfully!')
+        showSnack('success', t('common.updatedSuccessfully'))
       } else {
-        showSnack('error', response.message || 'Update failed!')
+        showSnack('error', response.message || t('common.updateFailed'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -184,9 +187,9 @@ const ManageWallet = () => {
 
       if (response.result) {
         await getWalletManage(walletId, storeId, network)
-        showSnack('success', 'Updated successfully!')
+        showSnack('success', t('common.updatedSuccessfully'))
       } else {
-        showSnack('error', response.message || 'Update failed!')
+        showSnack('error', response.message || t('common.updateFailed'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -254,7 +257,7 @@ const ManageWallet = () => {
     try {
       setRefreshing(true)
       await getWalletManage(walletId, storeId, network)
-      showSnack('success', 'Coin list refreshed')
+      showSnack('success', t('wallets.manage.wallet.coinListRefreshed'))
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
@@ -293,8 +296,8 @@ const ManageWallet = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-        <ManagePageHeader title="Wallet & coins" />
-        <LoadingBlock label="Loading wallet…" />
+        <ManagePageHeader title={t('wallets.manage.wallet.title')} />
+        <LoadingBlock label={t('wallets.manage.loadingWallet')} />
       </div>
     )
   }
@@ -303,25 +306,23 @@ const ManageWallet = () => {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <ManagePageHeader
-          title="Wallet & coins"
-          description="Rename wallet, check backup status, and enable tokens for invoices."
+          title={t('wallets.manage.wallet.title')}
+          description={t('wallets.manage.wallet.description')}
         />
         <Card className="border-dashed">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              No active wallet
+              {t('wallets.manage.noActiveTitle')}
             </CardTitle>
-            <CardDescription>
-              Select or create a wallet for this store to manage coins and backup status.
-            </CardDescription>
+            <CardDescription>{t('wallets.manage.wallet.noActiveDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button asChild>
-              <Link href="/wallet/create">Create wallet</Link>
+              <Link href="/wallet/create">{t('wallets.manage.createWallet')}</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/wallets/manage">Back to management</Link>
+              <Link href="/wallets/manage">{t('wallets.manage.backToManagement')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -332,8 +333,8 @@ const ManageWallet = () => {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <ManagePageHeader
-        title="Wallet & coins"
-        description="Rename wallet, check backup status, and enable tokens for invoices."
+        title={t('wallets.manage.wallet.title')}
+        description={t('wallets.manage.wallet.description')}
       />
 
       <Card>
@@ -344,7 +345,9 @@ const ManageWallet = () => {
                 <Wallet className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="min-w-0">
-                <p className="truncate font-semibold">{walletName || 'Untitled wallet'}</p>
+                <p className="truncate font-semibold">
+                  {walletName || t('wallets.manage.untitledWallet')}
+                </p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   <Badge
                     className={cn(
@@ -354,10 +357,10 @@ const ManageWallet = () => {
                         : 'bg-amber-100 text-amber-900 hover:bg-amber-100'
                     )}
                   >
-                    {isBackup ? 'Backed up' : 'Backup needed'}
+                    {isBackup ? t('wallets.manage.backedUp') : t('wallets.manage.backupNeeded')}
                   </Badge>
-                  <Badge variant="outline" className="capitalize">
-                    {network}
+                  <Badge variant="outline">
+                    {network === 'mainnet' ? t('common.mainnet') : t('common.testnet')}
                   </Badge>
                 </div>
               </div>
@@ -368,15 +371,15 @@ const ManageWallet = () => {
                 setNewWalletName(walletName)
                 setOpen(true)
               }}>
-                Rename
+                {t('wallets.manage.wallet.rename')}
               </Button>
               {!isBackup ? (
                 <Button className="bg-teal-800 hover:bg-teal-700" asChild>
-                  <Link href="/wallet/phrase/intro">Back up wallet</Link>
+                  <Link href="/wallet/phrase/intro">{t('wallets.manage.wallet.backupWallet')}</Link>
                 </Button>
               ) : (
                 <Button variant="outline" asChild>
-                  <Link href="/wallet/phrase/intro">View backup</Link>
+                  <Link href="/wallet/phrase/intro">{t('wallets.manage.wallet.viewBackup')}</Link>
                 </Button>
               )}
             </div>
@@ -385,11 +388,11 @@ const ManageWallet = () => {
           <div className="mt-8">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
               <div className="flex items-center gap-1">
-                <h2 className="text-lg font-semibold">Coin management</h2>
+                <h2 className="text-lg font-semibold">{t('wallets.manage.wallet.coinManagement')}</h2>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="About coin management"
+                  aria-label={t('wallets.manage.wallet.aboutCoinManagement')}
                   aria-expanded={openExplain}
                   onClick={() => setOpenExplain(!openExplain)}
                 >
@@ -403,36 +406,25 @@ const ManageWallet = () => {
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" />
                 )}
-                Refresh
+                {t('common.refresh')}
               </Button>
             </div>
 
             {openExplain ? (
               <Alert className="mb-4 border-blue-200 bg-blue-50 text-blue-900">
                 <Info className="h-4 w-4 !text-blue-600" />
-                <AlertTitle>How this works</AlertTitle>
+                <AlertTitle>{t('wallets.manage.wallet.explainTitle')}</AlertTitle>
                 <AlertDescription className="space-y-2 text-blue-800">
-                  <p>
-                    <span className="font-medium">Refresh</span> reloads coin enable flags and
-                    blockscan registration for the current network.
-                  </p>
-                  <p>
-                    <span className="font-medium">Scanned</span> means the address is registered for
-                    payment matching. <span className="font-medium">Not scanned</span> means
-                    registration failed. <span className="font-medium">Scan unknown</span> means
-                    blockscan is offline or not configured.
-                  </p>
-                  <p>
-                    <span className="font-medium">Enable / disable</span> controls whether the token
-                    appears when creating invoices for this store.
-                  </p>
+                  <p>{t('wallets.manage.wallet.explainRefresh')}</p>
+                  <p>{t('wallets.manage.wallet.explainScan')}</p>
+                  <p>{t('wallets.manage.wallet.explainEnable')}</p>
                 </AlertDescription>
               </Alert>
             ) : null}
 
             {blockchains.length === 0 ? (
               <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-                No chains available for the current network.
+                {t('wallets.manage.wallet.noChains')}
               </div>
             ) : (
               <Accordion type="multiple" defaultValue={defaultExpandedValues}>
@@ -449,7 +441,10 @@ const ManageWallet = () => {
                         />
                         <span>{item.name}</span>
                         <Badge variant="secondary" className="font-normal">
-                          {item.coins.filter((c) => c.enabled).length}/{item.coins.length} on
+                          {t('wallets.manage.wallet.coinsEnabledCount', {
+                            enabled: item.coins.filter((c) => c.enabled).length,
+                            total: item.coins.length,
+                          })}
                         </Badge>
                       </div>
                     </AccordionTrigger>
@@ -475,7 +470,7 @@ const ManageWallet = () => {
                                 <span className="font-medium">{coinItem.name}</span>
                                 {coinItem.isMainCoin ? (
                                   <Badge className="border-transparent bg-sky-100 text-sky-800 hover:bg-sky-100">
-                                    Main coin
+                                    {t('wallets.manage.wallet.mainCoin')}
                                   </Badge>
                                 ) : null}
                                 <ScanBadge status={coinItem.scan} />
@@ -488,7 +483,9 @@ const ManageWallet = () => {
                                   onCheckedChange={() =>
                                     void onChangeCoin(coinItem.chainId, coinItem.name)
                                   }
-                                  aria-label={`Toggle ${coinItem.name}`}
+                                  aria-label={t('wallets.manage.wallet.toggleCoin', {
+                                    name: coinItem.name,
+                                  })}
                                 />
                               </div>
                             </div>
@@ -507,13 +504,13 @@ const ManageWallet = () => {
       <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : handleClose())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rename wallet</DialogTitle>
+            <DialogTitle>{t('wallets.manage.wallet.renameTitle')}</DialogTitle>
           </DialogHeader>
 
           <Input
             autoFocus
             value={newWalletName}
-            placeholder="Wallet name"
+            placeholder={t('wallets.manage.wallet.namePlaceholder')}
             onChange={(e) => setNewWalletName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') void onClickRename()
@@ -522,7 +519,7 @@ const ManageWallet = () => {
 
           <DialogFooter>
             <Button variant="outline" onClick={handleClose} disabled={renaming}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               className="bg-teal-800 hover:bg-teal-700"
@@ -530,7 +527,7 @@ const ManageWallet = () => {
               disabled={renaming || !newWalletName.trim()}
             >
               {renaming ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Save
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>

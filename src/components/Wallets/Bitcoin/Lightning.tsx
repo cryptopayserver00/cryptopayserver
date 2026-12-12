@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { ChevronRight, PlugZap, WalletCards } from 'lucide-react'
 import {
@@ -61,6 +62,7 @@ function formatBtcBalance(balance: string | number): string {
 }
 
 const Lightning = () => {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<LightningRowType[]>([])
   const [currentRow, setCurrentRow] = useState<LightningRowType>({
     id: 0,
@@ -107,20 +109,18 @@ const Lightning = () => {
   )
 
   const isMainnet = network === 'mainnet'
-  const networkLabel = isMainnet ? 'Mainnet' : 'Testnet'
+  const networkLabel = isMainnet ? t('plugins.mainnet') : t('plugins.testnet')
   const networkHint = useMemo(
     () =>
-      isMainnet
-        ? 'Use mainnet Lightning endpoints and credentials for this store network.'
-        : 'Use testnet / regtest Lightning endpoints and credentials for this store network.',
-    [isMainnet]
+      isMainnet ? t('wallets.lightning.hintMainnet') : t('wallets.lightning.hintTestnet'),
+    [isMainnet, t]
   )
 
   const onClickTestConnection = async () => {
     try {
       if (!text.trim()) {
         setSnackSeverity('error')
-        setSnackMessage('Enter a connection string first')
+        setSnackMessage(t('wallets.lightning.snack.connectionRequired'))
         setSnackOpen(true)
         return
       }
@@ -134,11 +134,11 @@ const Lightning = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Connection test succeeded')
+        setSnackMessage(t('wallets.lightning.snack.testSucceeded'))
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Test failed, please try again')
+        setSnackMessage(response.message || t('wallets.lightning.snack.testFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -155,14 +155,14 @@ const Lightning = () => {
     try {
       if (!text.trim()) {
         setSnackSeverity('error')
-        setSnackMessage('Enter a connection string first')
+        setSnackMessage(t('wallets.lightning.snack.connectionRequired'))
         setSnackOpen(true)
         return
       }
 
       const { promptAccountPassword } = await import('@/utils/wallet-password')
       const accountPassword = await promptAccountPassword(
-        'Enter your account password to save Lightning credentials'
+        t('wallets.lightning.snack.accountPasswordSave')
       )
       if (accountPassword === null) return
 
@@ -177,14 +177,14 @@ const Lightning = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Saved successfully!')
+        setSnackMessage(t('wallets.lightning.snack.savedSuccess'))
         setSnackOpen(true)
         await init(userId, storeId, network)
         setText('')
         setPage(2)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Save failed!')
+        setSnackMessage(response.message || t('wallets.lightning.snack.saveFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -216,11 +216,11 @@ const Lightning = () => {
         await init(userId, storeId, network)
         setPage(2)
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage(t('wallets.lightning.snack.updatedSuccess'))
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Update failed!')
+        setSnackMessage(response.message || t('wallets.lightning.snack.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -295,27 +295,27 @@ const Lightning = () => {
       const decodeInvoice = lightningPayReq.decode(invoice)
       if (decodeInvoice.satoshis == null) {
         setSnackSeverity('error')
-        setSnackMessage('Invoice has no fixed amount')
+        setSnackMessage(t('wallets.lightning.snack.noFixedAmount'))
         setSnackOpen(true)
         return
       }
       const balanceSats = BtcToSatoshis(String(currentRow?.balance ?? 0))
       if (!Number.isFinite(balanceSats) || balanceSats <= 0) {
         setSnackSeverity('error')
-        setSnackMessage('Could not read Lightning balance')
+        setSnackMessage(t('wallets.lightning.snack.balanceReadFailed'))
         setSnackOpen(true)
         return
       }
       if (Number(decodeInvoice.satoshis) >= balanceSats) {
         setSnackSeverity('error')
-        setSnackMessage('Insufficient balance, please try again')
+        setSnackMessage(t('wallets.lightning.snack.insufficientBalance'))
         setSnackOpen(true)
         return
       }
 
       const { promptAccountPassword } = await import('@/utils/wallet-password')
       const accountPassword = await promptAccountPassword(
-        'Enter your account password to send Lightning payment'
+        t('wallets.lightning.snack.accountPasswordSend')
       )
       if (accountPassword === null) return
 
@@ -327,12 +327,12 @@ const Lightning = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Send successful!')
+        setSnackMessage(t('wallets.lightning.snack.sendSuccess'))
         setSnackOpen(true)
         await init(userId, storeId, network)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Send failed!')
+        setSnackMessage(response.message || t('wallets.lightning.snack.sendFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -346,7 +346,7 @@ const Lightning = () => {
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-10">
-        <LoadingBlock label="Loading Lightning…" />
+        <LoadingBlock label={t('wallets.lightning.loading')} />
       </div>
     )
   }
@@ -356,14 +356,14 @@ const Lightning = () => {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight">Bitcoin Lightning</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t('wallets.lightning.title')}</h1>
             <Badge variant={isMainnet ? 'default' : 'secondary'}>{networkLabel}</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{networkHint}</p>
         </div>
         {page !== 1 && (
           <Button variant="outline" onClick={() => setPage(1)}>
-            Connect node
+            {t('wallets.lightning.connectNode')}
           </Button>
         )}
       </div>
@@ -377,14 +377,13 @@ const Lightning = () => {
               </div>
               <div className="min-w-0 flex-1 space-y-3">
                 <div>
-                  <h2 className="text-lg font-semibold">Custom Lightning node</h2>
+                  <h2 className="text-lg font-semibold">{t('wallets.lightning.customNodeTitle')}</h2>
                   <p className="text-sm text-muted-foreground">
-                    Paste a connection string for Blink, Core Lightning, LNBits, LND, LNDhub, or
-                    OpenNode. Credentials are encrypted at rest and scoped to {networkLabel}.
+                    {t('wallets.lightning.customNodeDesc', { network: networkLabel })}
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ln-connection">Connection string</Label>
+                  <Label htmlFor="ln-connection">{t('wallets.lightning.connectionString')}</Label>
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Input
                       id="ln-connection"
@@ -399,7 +398,7 @@ const Lightning = () => {
                       disabled={testing}
                       onClick={onClickTestConnection}
                     >
-                      {testing ? 'Testing…' : 'Test connection'}
+                      {testing ? t('wallets.lightning.testing') : t('wallets.lightning.testConnection')}
                     </Button>
                   </div>
                 </div>
@@ -409,14 +408,14 @@ const Lightning = () => {
                   disabled={saving}
                   onClick={onClickSave}
                 >
-                  {saving ? 'Saving…' : 'Save connection'}
+                  {saving ? t('wallets.lightning.saving') : t('wallets.lightning.saveConnection')}
                 </Button>
               </div>
             </div>
           </Card>
 
           <div>
-            <p className="font-medium">Supported Lightning backends</p>
+            <p className="font-medium">{t('wallets.lightning.supportedBackends')}</p>
             <Accordion type="single" collapsible className="mt-3">
               <AccordionItem value="blink">
                 <AccordionTrigger>
@@ -569,7 +568,7 @@ const Lightning = () => {
 
           {rows.length > 0 && (
             <Button variant="secondary" onClick={() => setPage(2)}>
-              Back to connected nodes
+              {t('wallets.lightning.backToConnected')}
             </Button>
           )}
         </div>
@@ -581,12 +580,12 @@ const Lightning = () => {
             <Card className="flex flex-col items-center gap-3 p-10 text-center">
               <WalletCards className="h-8 w-8 text-muted-foreground" />
               <div>
-                <p className="font-medium">No Lightning node on {networkLabel}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Connect a custom node to accept and send Lightning payments.
+                <p className="font-medium">
+                  {t('wallets.lightning.noNodeTitle', { network: networkLabel })}
                 </p>
+                <p className="mt-1 text-sm text-muted-foreground">{t('wallets.lightning.noNodeDesc')}</p>
               </div>
-              <Button onClick={() => setPage(1)}>Connect node</Button>
+              <Button onClick={() => setPage(1)}>{t('wallets.lightning.connectNode')}</Button>
             </Card>
           ) : (
             rows.map((item) => (
@@ -598,13 +597,13 @@ const Lightning = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{item.kind}</span>
                     <Badge variant={item.enabled ? 'default' : 'outline'}>
-                      {item.enabled ? 'Enabled' : 'Disabled'}
+                      {item.enabled ? t('wallets.lightning.enabled') : t('wallets.lightning.disabled')}
                     </Badge>
                     <Badge variant="secondary">{networkLabel}</Badge>
                   </div>
                   <p className="truncate text-sm text-muted-foreground">{item.server}</p>
                   <p className="text-sm">
-                    Balance:{' '}
+                    {t('wallets.lightning.balance')}:{' '}
                     <span className="font-medium tabular-nums">
                       {formatBtcBalance(item.balance)}
                     </span>
@@ -613,7 +612,7 @@ const Lightning = () => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Open lightning connection details"
+                  aria-label={t('wallets.lightning.openDetailsAria')}
                   onClick={() => {
                     setCurrentRow(item)
                     setPage(3)
@@ -631,16 +630,16 @@ const Lightning = () => {
         <div className="space-y-8">
           <Card className="space-y-4 p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-muted-foreground">Custom node</span>
+              <span className="text-sm text-muted-foreground">{t('wallets.lightning.customNodeLabel')}</span>
               <span className="font-semibold">{currentRow?.kind}</span>
               <Badge variant="secondary">{networkLabel}</Badge>
               <Badge variant={currentRow.enabled ? 'default' : 'outline'}>
-                {currentRow.enabled ? 'Enabled' : 'Disabled'}
+                {currentRow.enabled ? t('wallets.lightning.enabled') : t('wallets.lightning.disabled')}
               </Badge>
             </div>
             <p className="break-all text-sm text-muted-foreground">{currentRow?.server}</p>
             <p>
-              Balance:{' '}
+              {t('wallets.lightning.balance')}:{' '}
               <span className="font-semibold tabular-nums">
                 {formatBtcBalance(currentRow.balance)}
               </span>
@@ -653,13 +652,13 @@ const Lightning = () => {
                   setPage(1)
                 }}
               >
-                Change connection
+                {t('wallets.lightning.changeConnection')}
               </Button>
               <Button
                 className="bg-emerald-600 hover:bg-emerald-500"
                 onClick={() => setOpenDialog(true)}
               >
-                Send Lightning payment
+                {t('wallets.lightning.sendPayment')}
               </Button>
             </div>
             <div className="flex items-center gap-2">
@@ -670,13 +669,15 @@ const Lightning = () => {
                 }
               />
               <span className={currentRow.enabled ? 'text-emerald-600' : 'text-muted-foreground'}>
-                {currentRow.enabled ? 'Enabled for invoices' : 'Disabled for invoices'}
+                {currentRow.enabled
+                  ? t('wallets.lightning.enabledForInvoices')
+                  : t('wallets.lightning.disabledForInvoices')}
               </span>
             </div>
           </Card>
 
           <div>
-            <h2 className="text-lg font-semibold">Payment display</h2>
+            <h2 className="text-lg font-semibold">{t('wallets.lightning.paymentDisplay')}</h2>
             <div className="mt-3 space-y-3">
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -688,7 +689,7 @@ const Lightning = () => {
                     })
                   }
                 />
-                Display Lightning payment amounts in satoshis
+                {t('wallets.lightning.showAmountSatoshis')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -697,7 +698,7 @@ const Lightning = () => {
                     setCurrentRow({ ...currentRow, showHopHint: !currentRow.showHopHint })
                   }
                 />
-                Add hop hints for private channels to the Lightning invoice
+                {t('wallets.lightning.showHopHint')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -709,17 +710,14 @@ const Lightning = () => {
                     })
                   }
                 />
-                Unify on-chain and Lightning payment URL / QR code
+                {t('wallets.lightning.unifyUrlQr')}
               </label>
             </div>
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold">LNURL</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              LNURL payout / withdraw endpoints are reserved for a later release. These toggles
-              are stored for forward compatibility.
-            </p>
+            <h2 className="text-lg font-semibold">{t('wallets.lightning.lnurl')}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t('wallets.lightning.lnurlDesc')}</p>
             <div className="mt-3 space-y-3">
               <label className="flex items-center gap-2 text-sm">
                 <Switch
@@ -728,7 +726,7 @@ const Lightning = () => {
                     setCurrentRow({ ...currentRow, showLnurl: !currentRow.showLnurl })
                   }
                 />
-                Enable LNURL
+                {t('wallets.lightning.enableLnurl')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Switch
@@ -740,7 +738,7 @@ const Lightning = () => {
                     })
                   }
                 />
-                LNURL classic mode
+                {t('wallets.lightning.lnurlClassic')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Switch
@@ -752,7 +750,7 @@ const Lightning = () => {
                     })
                   }
                 />
-                Allow payee to pass a comment
+                {t('wallets.lightning.allowPayeeComment')}
               </label>
             </div>
           </div>
@@ -763,10 +761,10 @@ const Lightning = () => {
               className="bg-emerald-600 hover:bg-emerald-500"
               onClick={onClickSaveSetting}
             >
-              Save
+              {t('wallets.lightning.save')}
             </Button>
             <Button size="lg" variant="secondary" onClick={() => setPage(2)}>
-              Back
+              {t('wallets.lightning.back')}
             </Button>
           </div>
         </div>

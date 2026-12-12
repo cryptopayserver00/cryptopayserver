@@ -15,6 +15,7 @@ import Notifications from '@/components/Notifications'
 import Login from '@/components/Login'
 import Register from '@/components/Register'
 import ForgotPassword from '@/components/ForgotPassword'
+import VerifyEmail from '@/components/VerifyEmail'
 import CreateStore from '@/components/Stores/Create'
 import StorePublicPage from '@/components/Stores/PublicPage'
 import CreateWallet from '@/components/Wallet/Create'
@@ -50,6 +51,7 @@ import Payouts from '@/components/Payments/Payouts'
 import PaymentRequestsDetails from '@/components/PaymentRequests/id'
 import PullPaymentsDetails from '@/components/PullPayments/id'
 import FreeCoin from '@/components/FreeCoin'
+import PricingPage from '@/components/Pricing'
 import Welcome from '@/components/Welcome'
 import React from 'react'
 import XRP from '@/components/Wallets/Xrp'
@@ -107,6 +109,16 @@ export const routes: RouteType[] = [
     name: 'ForgotPassword',
     title: 'ForgotPassword',
     component: <ForgotPassword />,
+    enableSidebar: false,
+    enableHomeHeader: false,
+    enableHomeFooter: false,
+    needLogin: false,
+  },
+  {
+    path: '/verify-email',
+    name: 'VerifyEmail',
+    title: 'Verify Email',
+    component: <VerifyEmail />,
     enableSidebar: false,
     enableHomeHeader: false,
     enableHomeFooter: false,
@@ -767,6 +779,16 @@ export const routes: RouteType[] = [
     name: 'FreeCoin',
     title: 'FreeCoin',
     component: <FreeCoin />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/pricing',
+    name: 'Pricing',
+    title: 'Pricing',
+    component: <PricingPage />,
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,

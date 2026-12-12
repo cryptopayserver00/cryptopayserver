@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import { FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,7 @@ function DetailRow({ label, value }: { label: string; value?: string }) {
 }
 
 export default function CreateInvoiceDialog(props: DialogType) {
+  const { t } = useTranslation()
   const [isCreating, setIsCreating] = useState(false)
 
   const chainName = FindChainNamesByChains(props.selectCoinItem?.chainId as CHAINS)
@@ -46,7 +48,7 @@ export default function CreateInvoiceDialog(props: DialogType) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Create Invoice
+            {t('dialogs.createInvoice.title')}
           </DialogTitle>
         </DialogHeader>
 
@@ -70,17 +72,17 @@ export default function CreateInvoiceDialog(props: DialogType) {
           <Separator />
 
           <div className="space-y-0.5">
-            <DetailRow label="Select Chain" value={chainName} />
-            <DetailRow label="Select Coin" value={props.selectCoinItem?.name} />
+            <DetailRow label={t('dialogs.createInvoice.selectChain')} value={chainName} />
+            <DetailRow label={t('dialogs.createInvoice.selectCoin')} value={props.selectCoinItem?.name} />
             <DetailRow
-              label="Crypto Rate"
+              label={t('dialogs.createInvoice.cryptoRate')}
               value={`1 ${props.selectCoinItem?.name} = ${
                 CURRENCY_SYMBOLS[props.currency]
               }${props.rate}`}
             />
             <Separator className="my-2" />
             <DetailRow
-              label="You Will Pay"
+              label={t('dialogs.createInvoice.youWillPay')}
               value={`${props.cryptoAmount} ${props.selectCoinItem?.name}`}
             />
           </div>
@@ -88,7 +90,7 @@ export default function CreateInvoiceDialog(props: DialogType) {
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={props.handleClose}>
-            Close
+            {t('common.close')}
           </Button>
           <Button
             disabled={isCreating || !props.selectCoinItem}
@@ -103,7 +105,7 @@ export default function CreateInvoiceDialog(props: DialogType) {
               }
             }}
           >
-            {isCreating ? 'Creating...' : 'Create Invoice'}
+            {isCreating ? t('dialogs.createInvoice.creating') : t('dialogs.createInvoice.title')}
           </Button>
         </DialogFooter>
       </DialogContent>

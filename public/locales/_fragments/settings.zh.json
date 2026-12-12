@@ -1,0 +1,659 @@
+{
+  "pageTitle": "店铺设置",
+  "pageDesc": "为当前店铺配置结账、访问与集成。",
+  "pageDescNamed": "为 {{store}} 配置结账、访问与集成。",
+  "chooseSection": "选择栏目",
+  "sections": "设置栏目",
+  "groups": {
+    "store": "店铺",
+    "teamAccess": "团队与访问",
+    "payments": "支付",
+    "notifications": "通知"
+  },
+  "tabs": {
+    "general": "常规",
+    "rates": "汇率",
+    "checkoutappearance": "结账",
+    "accesstokens": "访问令牌",
+    "users": "用户",
+    "roles": "角色",
+    "webhooks": "Webhook",
+    "payoutprocessors": "出款",
+    "emails": "邮件",
+    "forms": "表单",
+    "escrow": "托管",
+    "auditlog": "审计日志"
+  },
+  "shared": {
+    "save": "保存",
+    "back": "返回",
+    "return": "返回",
+    "copy": "复制",
+    "open": "打开",
+    "edit": "编辑",
+    "delete": "删除",
+    "remove": "移除",
+    "configure": "配置",
+    "filter": "筛选",
+    "refresh": "刷新",
+    "actions": "操作",
+    "noRows": "暂无数据",
+    "working": "处理中…",
+    "on": "开",
+    "off": "关",
+    "minutes": "分钟",
+    "percent": "百分比",
+    "blocks": "区块",
+    "usd": "USD",
+    "savedSuccessfully": "保存成功！",
+    "updatedSuccessfully": "更新成功！",
+    "updateFailed": "更新失败，请稍后重试。",
+    "updateFailedShort": "更新失败！",
+    "saveFailed": "保存失败！",
+    "addSuccessful": "添加成功！",
+    "addFailed": "添加失败！",
+    "changeSuccessful": "更改成功！",
+    "changeFailed": "更改失败！",
+    "removedSuccessfully": "移除成功！",
+    "deletedSuccessfully": "删除成功！",
+    "testingSuccessful": "测试成功！",
+    "testingFailed": "测试失败！",
+    "validCurrency": "请选择有效币种",
+    "validPriceSource": "请选择有效价格来源",
+    "validEmail": "请输入有效邮箱",
+    "uploadSuccess": "上传成功",
+    "uploadFailed": "上传失败",
+    "fileRequired": "至少需要上传一个文件",
+    "uploadFile": "上传文件",
+    "selectRole": "选择角色",
+    "selectNewRole": "选择新角色",
+    "selectEventTrigger": "选择事件触发器",
+    "inUse": "使用中",
+    "generate": "生成",
+    "enabled": "已启用",
+    "status": "状态",
+    "email": "邮箱",
+    "role": "角色",
+    "permissions": "权限",
+    "trigger": "触发器",
+    "subject": "主题",
+    "body": "正文",
+    "when": "时间",
+    "actor": "操作者",
+    "category": "类别",
+    "outcome": "结果",
+    "summary": "摘要",
+    "metadata": "元数据",
+    "resource": "资源",
+    "actionId": "操作 ID",
+    "ip": "IP",
+    "loading": "加载中…",
+    "viewDetails": "查看详情",
+    "paymentMethod": "支付方式",
+    "mode": "模式",
+    "autoSend": "自动发送"
+  },
+  "general": {
+    "title": "常规",
+    "storeId": "店铺 ID",
+    "storeName": "店铺名称",
+    "storeWebsite": "店铺网站",
+    "storeWebsitePlaceholder": "https://example.com",
+    "storeWebsiteHint": "显示在公开店铺页与结账页。须为 http(s) URL。",
+    "publicStorePage": {
+      "title": "公开店铺页",
+      "description": "可分享的推广落地页，发布后含 SEO 元标签并列入站点地图。",
+      "publishLabel": "发布店铺页",
+      "publishHint": "关闭后，/s/… 页面将不可用并从站点地图移除。",
+      "customUrl": "自定义 URL",
+      "slugPrefix": "/s/",
+      "slugPlaceholder": "my-store",
+      "slugHint": "3–48 个字符：小写字母、数字与连字符。不能仅为数字。",
+      "promoIntro": "推广简介",
+      "promoIntroPlaceholder": "向客户介绍你是谁，以及为何可以用加密货币向你付款…",
+      "shareLink": "分享链接",
+      "storePageLinkCopied": "店铺页链接已复制"
+    },
+    "branding": {
+      "title": "品牌",
+      "brandColor": "品牌色",
+      "logo": "Logo",
+      "customCss": "自定义 CSS",
+      "customCssHint": "用此 CSS 自定义本店铺面向客户的公开页面（发票、付款请求、Pull Payment 等）。上传 .css 文件后保存。",
+      "logoMustBeImage": "Logo 须为图片文件",
+      "customCssMustBeCss": "自定义 CSS 须为 .css 文件"
+    },
+    "payment": {
+      "title": "支付",
+      "defaultCurrency": "默认币种",
+      "selectCurrency": "选择币种",
+      "allowAnyoneInvoice": "允许任何人创建发票（不可用）",
+      "additionalFeeLabel": "在发票金额上增加额外费用（网络费）…",
+      "additionalFeeTitle": "控制何时在发票金额之上加收网络费。",
+      "additionalFeeAria": "关于额外网络费",
+      "selectFeePolicy": "选择费用策略",
+      "feePolicyMultiPayment": "仅当客户对同一发票多次付款时",
+      "feePolicyEveryPayment": "每次付款",
+      "feePolicyNever": "从不加收网络费",
+      "expireLabel": "若在 … 之后未付清全额，发票将过期",
+      "expireTitle": "若在此分钟数内未付清全额，发票将标记为已过期。",
+      "expireAria": "关于发票过期",
+      "underpaymentLabel": "即使实付金额比预期少 … %，仍视为已付款",
+      "underpaymentTitle": "在仍视为已付款之前，允许的少付容差。",
+      "underpaymentAria": "关于少付容差"
+    },
+    "additionalActions": {
+      "title": "其他操作",
+      "archive": "归档此店铺",
+      "delete": "删除此店铺",
+      "archiveTitle": "归档此店铺？",
+      "deleteTitle": "删除此店铺？",
+      "archiveDescription": "归档后店铺将不再用于日常操作。你将退出当前店铺上下文。",
+      "deleteDescription": "删除将永久移除此店铺及其设置，且无法撤销。",
+      "archiveStore": "归档店铺",
+      "deleteStore": "删除店铺",
+      "storeActionFailed": "店铺操作失败"
+    }
+  },
+  "rates": {
+    "title": "汇率",
+    "preferredPriceSource": "首选价格来源",
+    "selectPriceSource": "选择价格来源",
+    "sourceHint": "当前汇率来源为 {{priceSource}}。优先尝试首选来源；若不可用，节点将依次回退至 CoinGecko → Binance → CoinCap。Binance/CoinCap 仅支持 USD。"
+  },
+  "checkout": {
+    "title": "结账",
+    "celebrateConfetti": "付款成功时播放彩纸动画",
+    "enableSounds": "在结账页启用声音",
+    "showStoreHeader": "显示店铺页眉",
+    "payInWalletButton": "显示「在钱包中支付」按钮",
+    "autoDetectLanguage": "结账时自动检测语言",
+    "autoDetectLanguageHint": "检测客户浏览器的语言。",
+    "defaultLanguage": "结账默认语言",
+    "selectLanguage": "选择语言",
+    "customHtmlTitle": "结账页显示的自定义 HTML 标题",
+    "supportUrl": "支持 URL",
+    "supportUrlHint": "用于部分付款发票的支持请求。发票过期页将显示带此链接的「联系我们」按钮。可为任意有效 URI，如网站、邮箱或 Nostr。",
+    "paymentMethodExplicit": "仅在用户明确选择后才启用该支付方式",
+    "redirectAfterPaid": "付款完成后自动将发票重定向至 redirect URL",
+    "publicReceipt": {
+      "title": "公开收据",
+      "enablePublicReceipt": "为已结清发票启用公开收据页",
+      "showPaymentList": "在公开收据页显示付款列表",
+      "showQrcode": "在公开收据页显示收据二维码"
+    }
+  },
+  "accessToken": {
+    "greenfieldTitle": "Greenfield API 密钥",
+    "greenfieldDescPrefix": "若要生成 Greenfield API 密钥，请",
+    "greenfieldLink": "点击此处。",
+    "accessTokensTitle": "访问令牌",
+    "manageInAccount": "在账号中管理",
+    "storeApiKeysHint": "店铺 API 密钥（X-API-Key）在 账号 → API 密钥 中管理。本测试版暂不支持 BitPay 兼容的访问令牌。",
+    "noAccessTokensYet": "尚无访问令牌。",
+    "legacyTitle": "旧版 API 密钥",
+    "legacyDesc": "旧版 Basic 认证发票密钥已弃用。请改用 账号 → API 密钥 中的哈希店铺 API 密钥：",
+    "legacyHeaderExample": "X-API-Key: *API Key*",
+    "apiKey": "API 密钥",
+    "useAccountApiKeys": "使用 账号 → API 密钥"
+  },
+  "users": {
+    "guide": {
+      "title": "团队访问指南",
+      "description": "被邀请人须已使用该邮箱注册 CPS 账号。",
+      "steps": {
+        "roles": {
+          "title": "查看角色权限",
+          "description": "所有者 / 管理员 / 员工 / 访客或自定义角色。"
+        },
+        "invite": {
+          "title": "以所需最低权限通过邮箱邀请",
+          "description": "启用后，对方会在应用内收到团队邀请通知。"
+        },
+        "2fa": {
+          "title": "要求签名者启用 2FA",
+          "description": "能审批出款或广播交易的人员应强化登录安全。"
+        }
+      }
+    },
+    "title": "店铺用户",
+    "descriptionPrefix": "授权其他已注册的 CryptoPay Server 用户访问你的店铺。请参阅",
+    "rolesLink": "角色",
+    "descriptionSuffix": "了解所授权限。",
+    "emailPlaceholder": "user@example.com",
+    "addUser": "添加用户",
+    "table": {
+      "changeRole": "更改角色",
+      "newRole": "新角色",
+      "editTitle": "编辑 {{email}}",
+      "removeTitle": "移除店铺用户？",
+      "removeDescription": "该用户将失去店铺访问权限，除非再次邀请。",
+      "removeUser": "移除用户"
+    }
+  },
+  "roles": {
+    "title": "角色",
+    "addRoles": "添加角色",
+    "createRole": "创建角色",
+    "roleName": "角色",
+    "permissionsLabel": "权限",
+    "atLeastOnePermission": "请至少开启一项权限！",
+    "table": {
+      "removeTitle": "移除角色？",
+      "removeDescription": "分配了此角色的用户可能失去访问权限，直至你分配其他角色。",
+      "removeRole": "移除角色"
+    },
+    "permissionItems": [
+      {
+        "id": 1,
+        "title": "修改你的店铺",
+        "tag": "",
+        "description": "允许在你所有店铺上管理发票并修改其设置。"
+      },
+      {
+        "id": 2,
+        "title": "管理你的 Pull Payment",
+        "tag": "",
+        "description": "允许在你所有店铺上查看、修改、删除和创建 Pull Payment。"
+      },
+      {
+        "id": 3,
+        "title": "修改发票",
+        "tag": "",
+        "description": "允许查看和修改发票。"
+      },
+      {
+        "id": 4,
+        "title": "查看你的店铺",
+        "tag": "",
+        "description": "允许查看店铺设置。"
+      },
+      {
+        "id": 5,
+        "title": "修改店铺 Webhook",
+        "tag": "",
+        "description": "允许修改你所有店铺的 Webhook。"
+      },
+      {
+        "id": 6,
+        "title": "修改你的付款请求",
+        "tag": "",
+        "description": "允许在你所有店铺上查看、修改、删除和创建新的付款请求。"
+      },
+      {
+        "id": 7,
+        "title": "管理出款",
+        "tag": "",
+        "description": "允许在你所有店铺上管理出款。"
+      }
+    ]
+  },
+  "webhooks": {
+    "guide": {
+      "title": "Webhook 配置指南",
+      "description": "将已签名的发票与托管事件推送到你的后端。",
+      "steps": {
+        "url": {
+          "title": "使用 HTTPS 载荷 URL 创建 Webhook",
+          "description": "密钥由 URL 派生；请妥善保存用于签名校验。"
+        },
+        "events": {
+          "title": "选择要接收的事件",
+          "description": "生产环境建议使用店铺 Webhook，而非每张发票的 notification_url。"
+        },
+        "verify": {
+          "title": "在服务器上校验 X-CryptoPay-Signature",
+          "description": "timestamp.body 的 HMAC-SHA256 — 详见文档中的确切方案。"
+        },
+        "test": {
+          "title": "启用自动重试投递（可选）",
+          "description": "失败投递将退避重试（1 分钟 → 5 分钟 → 15 分钟 → 1 小时 → 6 小时，最多 5 次）。"
+        },
+        "history": {
+          "title": "查看投递历史并重试失败项",
+          "description": "使用下方历史表检查错误并手动重新投递。"
+        }
+      }
+    },
+    "title": "Webhook",
+    "createWebhook": "创建 Webhook",
+    "intro": "Webhook 允许 CryptoPay Server 将与店铺相关的 HTTP 事件发送到另一台服务器。",
+    "settingsTitle": "Webhook 设置",
+    "payloadUrl": "载荷 URL",
+    "payloadUrlPlaceholder": "https://example.com/webhook",
+    "secret": "密钥",
+    "secretHint": "接收载荷的端点必须通过校验回调 HTTP 头 CryptoPay-SIG 与载荷 body 字节上对密钥计算的 HMAC256 是否一致来验证载荷。",
+    "automaticRedelivery": "自动重试投递",
+    "automaticRedeliveryHint": "失败投递将自动在 1 分钟、5 分钟、15 分钟、1 小时和 6 小时后重试（最多 5 次）。也可在投递历史中手动重试。",
+    "eventsTitle": "事件",
+    "eventsQuestion": "希望哪些事件触发此 Webhook？",
+    "sendEverything": "发送全部事件",
+    "sendSpecificEvents": "仅发送指定事件"
+  },
+  "payout": {
+    "guide": {
+      "title": "出款与多签指南",
+      "description": "EOA 自动发送最简单。Tron 多签需先在链上配置 Account Permission。",
+      "steps": {
+        "configureChain": {
+          "title": "打开 Tron（或你的出款链）的配置",
+          "description": "设置间隔、手续费目标与审批要求。"
+        },
+        "eoaOrMultisig": {
+          "title": "选择 EOA 或多签模式",
+          "description": "此处多签仅支持 Tron。设置 permission id（常为 2）与签名阈值。"
+        },
+        "accountPermission": {
+          "title": "在出款钱包上设置 Account Permission",
+          "description": "CPS 设置仅为检查清单 — 链上权限须已存在。"
+        },
+        "flow": {
+          "title": "提议 → 签名 → 广播",
+          "description": "在出款页或创建多签提议后的发票托管面板中操作。"
+        }
+      }
+    },
+    "processorsTitle": "出款处理器",
+    "processorsIntro": "出款处理器允许 CryptoPay Server 以自动化方式处理出款。",
+    "automatedSenderTitle": "自动化加密货币发送",
+    "configureTitle": "{{chainName}} 出款处理器",
+    "scheduleHint": "为自动化 {{chainName}} 出款设置计划。",
+    "processApprovedInstantly": "立即处理已批准的出款",
+    "eoaAutoSend": "启用 EOA 自动发送（广播）",
+    "eoaAutoSendHint": "当模式为 EOA 时，定时任务从店铺支付热钱包发送「待付款」出款。每条出款须含 crypto_amount。托管紧急暂停仍会阻止托管来源。多签保持手动。",
+    "interval": "间隔*",
+    "feeBlockTarget": "手续费区块目标*",
+    "threshold": "阈值*",
+    "thresholdHint": "自动发送仅包含法币金额 ≥ 此 USD 阈值的出款（0 = 全部）。",
+    "executionMode": "出款执行模式",
+    "modeEoa": "EOA（单密钥钱包发送）",
+    "modeMultisig": "多签（Tron Account Permission）",
+    "executionModeHint": "EOA 沿用当前发送流程。多签构建待阈值签名的未签名转账（仅 Tron）。",
+    "multisig": {
+      "permissionId": "Permission ID",
+      "permissionIdHint": "通常 Active permission id = 2。",
+      "signatureThreshold": "签名阈值",
+      "signerAddresses": "签名地址（逗号分隔）",
+      "signerPlaceholder": "TSigner1…, TSigner2…",
+      "signerHint": "仅 UI 检查清单 — 链上 Account Permission 仍为权威来源。"
+    }
+  },
+  "email": {
+    "guide": {
+      "title": "邮件配置指南",
+      "description": "店铺 SMTP 用于面向买家的邮件与自定义规则。.env 中的系统 SMTP 仅用于账号密码重置。",
+      "steps": {
+        "smtp": {
+          "title": "保存 SMTP 服务器设置",
+          "description": "主机、端口、发件人、登录名与密码。按服务商要求为 465/587 启用 TLS。"
+        },
+        "test": {
+          "title": "发送测试邮件",
+          "description": "在依赖规则前先确认店铺能送达你的收件箱。"
+        },
+        "rules": {
+          "title": "创建「发票已结清」规则",
+          "description": "添加收件人并可选「发送给买家」。可使用 {OrderId} 等占位符。"
+        }
+      }
+    },
+    "serverTitle": "邮件服务器",
+    "smtpServer": "SMTP 服务器",
+    "port": "端口",
+    "senderEmail": "发件人邮箱",
+    "login": "登录名",
+    "loginHint": "许多邮件服务商（如 Gmail）的登录名即为你的邮箱地址。",
+    "password": "密码",
+    "passwordKeepPlaceholder": "留空以保留当前密码",
+    "tls": "TLS 证书安全检查",
+    "testingTitle": "测试",
+    "testEmailLabel": "要测试设置，请输入邮箱地址",
+    "sendTestEmail": "发送测试邮件",
+    "testEmailRequired": "请输入测试邮箱地址",
+    "rulesSectionTitle": "邮件规则",
+    "rulesLink": "邮件规则",
+    "rulesIntro": "允许 CryptoPay Server 根据事件从你的店铺发送定制邮件。",
+    "rulesPageTitle": "邮件规则",
+    "createEmailRule": "创建邮件规则",
+    "rulesListIntro": "邮件规则允许 Cryptopay Server 根据事件从你的店铺发送定制邮件。",
+    "smtpRequiredAlert": "使用此功能前须先配置邮件设置。",
+    "configureStoreEmail": "配置店铺邮件设置。",
+    "createRuleTitle": "创建邮件规则",
+    "triggerRequired": "触发器*",
+    "triggerHint": "选择触发发送邮件的事件。",
+    "recipients": "收件人",
+    "recipientsHint": "邮件发送对象。多个邮箱请用逗号分隔。",
+    "sendToBuyer": "若发票提供了买家邮箱，则同时发送给买家",
+    "subjectRequired": "主题*",
+    "subjectPlaceholdersHint": "发送时将替换 {OrderId}、{Amount}、{Crypto}、{Status}、{BuyerEmail}、{PayoutId}、{TxHash} 等占位符。",
+    "bodyRequired": "正文*",
+    "completeTriggerSubjectBody": "请填写触发器、主题和正文",
+    "recipientsOrBuyerRequired": "请填写收件人或启用发送给买家",
+    "completeSmtpUpdate": "请填写 SMTP 服务器、端口、发件人与登录名",
+    "completeSmtpAll": "请填写全部 SMTP 服务器字段",
+    "table": {
+      "customerEmail": "客户邮箱",
+      "to": "收件人",
+      "deleteTitle": "删除邮件规则？",
+      "deleteDescription": "此规则将不再为其触发事件发送自动邮件。",
+      "deleteRule": "删除规则"
+    },
+    "triggers": {
+      "invoiceInvalid": "发票 - 变为无效",
+      "invoiceCreated": "发票 - 已创建",
+      "invoiceExpired": "发票 - 已过期",
+      "invoiceProcessing": "发票 - 处理中",
+      "invoiceSettled": "发票 - 已结清",
+      "invoicePaymentSettled": "发票 - 付款已结清",
+      "invoiceReceivedPayment": "发票 - 收到付款",
+      "paymentRequestArchived": "付款请求 - 已归档",
+      "paymentRequestCreated": "付款请求 - 已创建",
+      "paymentRequestStatusChanged": "付款请求 - 状态已变更",
+      "paymentRequestUpdated": "付款请求 - 已更新",
+      "payoutApproved": "出款 - 已批准",
+      "payoutCreated": "出款 - 已创建",
+      "payoutUpdated": "出款 - 已更新",
+      "pendingTxBroadcast": "待处理交易 - 已广播",
+      "pendingTxCancelled": "待处理交易 - 已取消",
+      "pendingTxCreated": "待处理交易 - 已创建",
+      "pendingTxSignature": "待处理交易 - 已收集签名",
+      "escrowHeld": "托管 - 已持有",
+      "escrowReleased": "托管 - 已释放",
+      "escrowRefunded": "托管 - 已退款"
+    }
+  },
+  "forms": {
+    "title": "表单",
+    "createForm": "创建表单",
+    "noFormsYet": "尚无表单。",
+    "noSupport": "暂不支持！"
+  },
+  "escrow": {
+    "loading": "正在加载托管设置…",
+    "guide": {
+      "title": "托管与 CREATE2 指南",
+      "description": "主网前建议先走 Nile 测试路径。完成步骤后请标记。",
+      "steps": {
+        "enable": {
+          "title": "启用托管并设置费用分成",
+          "description": "选择平台费率 bps 与平台地址；可选要求受益人白名单。"
+        },
+        "depositMode": {
+          "title": "选择固定地址或 CREATE2 充值",
+          "description": "CREATE2 为每张发票生成独立地址；需在本网络部署工厂合约。"
+        },
+        "create2Deploy": {
+          "title": "预览并部署 CREATE2 合约（先在测试网）",
+          "description": "使用预览部署，为部署账户充值 TRX/能量后确认。仅在升级字节码时使用强制重新部署。"
+        },
+        "smoke": {
+          "title": "冒烟测试一张发票",
+          "description": "创建小额发票 → 付款 → 释放或广播 CREATE2 归集。"
+        },
+        "multisig": {
+          "title": "可选：Tron 多签金库",
+          "description": "若金库使用 Account Permission，在出款中配置多签，并在发票上使用提议/签名/广播。"
+        }
+      }
+    },
+    "header": {
+      "title": "托管",
+      "description": "结清后持有资金直至确认，再拆分平台与受益人出款。"
+    },
+    "badges": {
+      "escrowOn": "托管已开启",
+      "escrowOff": "托管已关闭",
+      "create2Deposits": "CREATE2 充值",
+      "fixedDeposits": "固定地址充值",
+      "split": "{{platform}}% / {{beneficiary}}% 分成",
+      "payoutsPaused": "出款已暂停",
+      "factoryIncomplete": "工厂未完成"
+    },
+    "cards": {
+      "holdSplit": {
+        "title": "持有与拆分",
+        "description": "发票结清后的核心托管行为。"
+      },
+      "beneficiaries": {
+        "title": "受益人与策略",
+        "description": "限制学校地址及资金何时可从「已持有」状态转出。"
+      },
+      "safety": {
+        "title": "安全",
+        "description": "运营级冻结，而不禁用发票持有。"
+      },
+      "create2Factory": {
+        "title": "CREATE2 工厂",
+        "description": "在 {{networkLabel}} 上部署 DepositReceiver + DepositFactory，或粘贴已有地址。"
+      }
+    },
+    "switches": {
+      "enableEscrow": {
+        "label": "启用托管",
+        "description": "已结清发票转入「已持有」，等待释放或退款。"
+      },
+      "requireAllowlist": {
+        "label": "要求受益人白名单",
+        "description": "创建发票与托管释放必须使用列表中的地址。"
+      },
+      "allowBeforeRelease": {
+        "label": "允许释放前出款",
+        "description": "若「已持有」资金须冻结至预订确认，请保持关闭。"
+      },
+      "payoutsPaused": {
+        "label": "紧急暂停托管出款",
+        "description": "阻止释放及平台 / 受益人 / 退款出款，直至解除。"
+      },
+      "autoSweep": {
+        "label": "自动归集 CREATE2 充值",
+        "description": "当金库等于店铺 Tron 支付钱包时，定时任务广播 deployDeposit + sweepToken。多签金库请保持关闭 — 在发票上使用提议多签归集。"
+      }
+    },
+    "depositMode": {
+      "label": "充值模式",
+      "fixed": "固定店铺地址",
+      "create2": "CREATE2 按发票（Tron）",
+      "factoryIncompleteWarning": "工厂地址不完整 — 请在下方部署或手动粘贴。",
+      "create2Hint": "每张发票通过 DepositFactory 获得确定性充值地址。",
+      "fixedHint": "发票复用店铺支付地址。"
+    },
+    "platformFee": {
+      "label": "平台费（基点）",
+      "bps": "{{count}} bps",
+      "platform": "平台",
+      "beneficiary": "受益人",
+      "exampleHint": "2000 bps = 平台 20% / 受益人 80%。"
+    },
+    "platformAddress": {
+      "label": "平台出款地址",
+      "placeholder": "释放时接收平台份额"
+    },
+    "allowlist": {
+      "label": "受益人白名单",
+      "count": "{{count}} 个地址",
+      "count_plural": "{{count}} 个地址",
+      "placeholder": "TSchool1…\nTSchool2…",
+      "hint": "每行一个地址，或用逗号分隔。"
+    },
+    "create2": {
+      "deployIntro": "引导式部署从你的店铺 Tron 支付地址签名创建两份合约。查看计划后，使用账号与钱包密码确认。",
+      "deployIntroConfiguredSuffix": " 工厂已保存 — 仅在需要新栈时重新部署。",
+      "preparing": "准备中…",
+      "previewDeploy": "在 {{networkLabel}} 上预览部署",
+      "previewRedeploy": "在 {{networkLabel}} 上预览重新部署",
+      "enableAfterSuccess": "成功后切换为 CREATE2",
+      "factoryAddress": "工厂地址",
+      "factoryPlaceholder": "DepositFactory",
+      "implementationAddress": "实现合约地址",
+      "implementationPlaceholder": "DepositReceiver 实现",
+      "treasuryAddress": "金库地址",
+      "treasuryPlaceholder": "有权归集充值（默认为部署者）"
+    },
+    "footer": {
+      "hint": "一并保存持有、策略、暂停与 CREATE2 地址。",
+      "save": "保存托管设置",
+      "saving": "保存中…"
+    },
+    "snacks": {
+      "platformFeeInvalid": "平台费须在 0 至 10000 bps 之间",
+      "updated": "托管设置已更新",
+      "updateFailed": "更新失败",
+      "planFailed": "无法构建部署计划",
+      "alreadyConfigured": "CREATE2 已配置。仅在有意部署新合约时重新部署。",
+      "trxTooLow": "部署者 TRX 不足（当前 {{balance}}，建议 ≥ {{min}}）。",
+      "forceRedeployRequired": "勾选「强制重新部署新合约」以覆盖现有工厂。",
+      "deploymentFailed": "部署失败",
+      "deployedSuccess": "已在 {{network}} 部署工厂 {{address}}",
+      "accountPasswordPrompt": "输入账号密码以部署 DepositReceiver + DepositFactory"
+    },
+    "deployDialog": {
+      "title": "确认 CREATE2 部署",
+      "loadingPlan": "正在加载计划…",
+      "network": "网络：",
+      "deployer": "部署者：",
+      "treasury": "金库：",
+      "contractLine": "{{name}} — {{role}}（{{bytes}} 字节）",
+      "feeLimit": "每次部署手续费上限：{{sun}} sun",
+      "deployerBalance": "部署者余额：{{balance}} TRX",
+      "deployerBalanceLow": "部署者余额：{{balance}} TRX（建议 ≥ {{min}} TRX）",
+      "alreadySavedTitle": "此店铺的 CREATE2 地址已保存。",
+      "alreadySavedBody": "重新部署会创建新工厂，不会迁移旧发票充值地址。现有已持有发票仍使用先前的工厂。",
+      "forceRedeploy": "强制重新部署新合约",
+      "deploying": "部署中…",
+      "redeployFactory": "重新部署工厂",
+      "deployAnyway": "仍要部署",
+      "confirmDeploy": "确认并部署"
+    },
+    "network": {
+      "mainnet": "主网",
+      "nileTestnet": "Nile 测试网"
+    }
+  },
+  "auditLog": {
+    "title": "审计日志",
+    "description": "店铺范围内的敏感操作历史：钱包密钥、出款、团队与角色变更。",
+    "allCategories": "全部类别",
+    "actorFilterLabel": "操作者邮箱 / ID",
+    "actorFilterPlaceholder": "按操作者筛选",
+    "failedToLoad": "加载审计日志失败",
+    "empty": "尚无审计事件。",
+    "action": "操作",
+    "eventsTotal": "{{count}} 条事件",
+    "eventsTotal_plural": "{{count}} 条事件",
+    "pageOf": "{{page}} / {{totalPages}}",
+    "detailTitle": "审计事件 #{{id}}",
+    "outcomes": {
+      "success": "成功",
+      "failure": "失败",
+      "denied": "拒绝"
+    },
+    "categories": {
+      "wallet": "钱包与密钥",
+      "payout": "出款",
+      "access": "团队与访问",
+      "settings": "设置",
+      "system": "系统"
+    },
+    "actorUserSuffix": "（用户 #{{userId}}）"
+  }
+}

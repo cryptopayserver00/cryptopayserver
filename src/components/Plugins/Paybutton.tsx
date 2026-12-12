@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Copy, Check, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,6 +28,7 @@ type Row = {
 }
 
 export const Paybutton = () => {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<Row[]>([])
   const [name, setName] = useState('')
@@ -123,7 +125,7 @@ export const Paybutton = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <LoadingBlock label="Loading Pay Buttons…" />
+        <LoadingBlock label={t('plugins.payButton.loading')} />
       </div>
     )
   }
@@ -132,20 +134,17 @@ export const Paybutton = () => {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">Pay Button</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('plugins.payButton.title')}</h1>
           <Badge variant={isMainnet ? 'default' : 'secondary'}>
-            {isMainnet ? 'Mainnet' : 'Testnet'}
+            {isMainnet ? t('plugins.mainnet') : t('plugins.testnet')}
           </Badge>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Create embeddable payment links. Visitors open the link, an invoice is created, and they
-          pay on the public checkout page.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t('plugins.payButton.description')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Create button</CardTitle>
+          <CardTitle className="text-base">{t('plugins.payButton.createButton')}</CardTitle>
           <CardDescription>Uses your store wallet defaults for the selected network.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">

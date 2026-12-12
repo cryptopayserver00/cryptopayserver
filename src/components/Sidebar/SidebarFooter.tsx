@@ -11,6 +11,7 @@ import {
   Languages,
   FlaskConical,
   Globe2,
+  BadgeDollarSign,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -59,17 +60,16 @@ interface SidebarFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   collapsed?: boolean
 }
 
-function networkLabel(value: NetworkValue) {
-  return value === 'mainnet' ? 'Mainnet' : 'Testnet'
-}
-
 export const SidebarFooter: React.FC<SidebarFooterProps> = ({
   collapsed,
   className,
   ...rest
 }) => {
   const router = useRouter()
-  const { i18n } = useTranslation('')
+  const { t, i18n } = useTranslation()
+
+  const networkLabel = (value: NetworkValue) =>
+    value === 'mainnet' ? t('common.mainnet') : t('common.testnet')
   const [open, setOpen] = useState(false)
   const [profileUrl, setProfileUrl] = useState('')
   const [pendingNetwork, setPendingNetwork] = useState<NetworkValue | null>(null)
@@ -159,9 +159,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
       setNetwork(next)
       setSnackSeverity(next === 'testnet' ? 'warning' : 'success')
       setSnackMessage(
-        next === 'testnet'
-          ? 'Switched to Testnet — coins have no real value'
-          : 'Switched to Mainnet'
+        next === 'testnet' ? t('sidebar.switchedTestnet') : t('sidebar.switchedMainnet')
       )
       setSnackOpen(true)
 
@@ -240,7 +238,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
       size={collapsed ? 'lg' : 'default'}
       className="bg-gradient-to-br from-blue-600 to-cyan-400 text-white after:border-white/20"
     >
-      <AvatarImage src={profileUrl || undefined} alt={username || 'Account'} />
+      <AvatarImage src={profileUrl || undefined} alt={username || t('nav.account')} />
       <AvatarFallback className="bg-transparent font-semibold text-white">
         {initial}
       </AvatarFallback>
@@ -263,7 +261,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
           {collapsed ? (
             <button
               type="button"
-              aria-label="Open account menu"
+              aria-label={t('sidebar.accountMenu')}
               className="rounded-full outline-none ring-offset-background transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {accountAvatar}
@@ -271,7 +269,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
           ) : (
             <Button variant="ghost" className="w-full justify-start gap-2 px-2">
               {accountAvatar}
-              <span className="truncate">{username || 'Account'}</span>
+              <span className="truncate">{username || t('nav.account')}</span>
             </Button>
           )}
         </PopoverTrigger>
@@ -279,13 +277,13 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
         <PopoverContent side="right" align="end" sideOffset={12} className="w-[300px] p-0">
           <div className="flex items-center gap-3 border-b px-4 py-3">
             <Avatar size="lg" className="bg-gradient-to-br from-blue-600 to-cyan-400 text-white">
-              <AvatarImage src={profileUrl || undefined} alt={username || 'Account'} />
+              <AvatarImage src={profileUrl || undefined} alt={username || t('nav.account')} />
               <AvatarFallback className="bg-transparent text-sm font-semibold text-white">
                 {initial}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{username || 'Account'}</p>
+              <p className="truncate text-sm font-semibold">{username || t('nav.account')}</p>
               {userEmail ? (
                 <p className="truncate text-xs text-muted-foreground">
                   {maskSensitiveEmail(userEmail, userHideSensitiveInfo)}
@@ -298,14 +296,14 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             <div className="space-y-2">
               <Label className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 <Palette className="h-3.5 w-3.5" />
-                Theme
+                {t('common.theme')}
               </Label>
               <div className="flex items-center gap-1">
                 <Button
                   variant={userTheme === 'auto' ? 'default' : 'outline'}
                   size="icon"
                   className="h-9 w-9"
-                  aria-label="Auto theme"
+                  aria-label={t('sidebar.themeAuto')}
                   onClick={() => {
                     setUserTheme('auto')
                     applyDocumentTheme('auto')
@@ -317,7 +315,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                   variant={userTheme === 'light' ? 'default' : 'outline'}
                   size="icon"
                   className="h-9 w-9"
-                  aria-label="Light theme"
+                  aria-label={t('sidebar.themeLight')}
                   onClick={() => {
                     setUserTheme('light')
                     applyDocumentTheme('light')
@@ -329,7 +327,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                   variant={userTheme === 'dark' ? 'default' : 'outline'}
                   size="icon"
                   className="h-9 w-9"
-                  aria-label="Dark theme"
+                  aria-label={t('sidebar.themeDark')}
                   onClick={() => {
                     setUserTheme('dark')
                     applyDocumentTheme('dark')
@@ -350,11 +348,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                     className="inline-flex items-center gap-1.5 text-sm"
                   >
                     <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
-                    Hide Sensitive Info
+                    {t('sidebar.hideSensitive')}
                   </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Mask balances, addresses, and emails on screen.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('sidebar.hideSensitiveHint')}</p>
                 </div>
                 <Switch
                   id="hide-sensitive"
@@ -370,7 +366,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <Label className="inline-flex items-center gap-1.5 text-sm">
                   <Globe2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  Network
+                  {t('sidebar.network')}
                 </Label>
                 <Badge
                   variant="outline"
@@ -386,36 +382,34 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
               </div>
               <Select value={network} onValueChange={handleChangeNetwork}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select network" />
+                  <SelectValue placeholder={t('sidebar.selectNetwork')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="mainnet">
                     <span className="inline-flex items-center gap-2">
                       <Globe2 className="h-3.5 w-3.5" />
-                      Mainnet
+                      {t('common.mainnet')}
                     </span>
                   </SelectItem>
                   <SelectItem value="testnet">
                     <span className="inline-flex items-center gap-2">
                       <FlaskConical className="h-3.5 w-3.5" />
-                      Testnet
+                      {t('common.testnet')}
                     </span>
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
-                Switching refreshes balances, invoices, and wallet data for that network.
-              </p>
+              <p className="text-xs text-muted-foreground">{t('sidebar.networkHint')}</p>
             </div>
 
             <div className="space-y-2">
               <Label className="inline-flex items-center gap-1.5 text-sm">
                 <Languages className="h-3.5 w-3.5 text-muted-foreground" />
-                Language
+                {t('common.language')}
               </Label>
               <Select value={resolveLanguageCode(lang || 'en')} onValueChange={onChangeLanguage}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select language" />
+                  <SelectValue placeholder={t('sidebar.selectLanguage')} />
                 </SelectTrigger>
                 <SelectContent>
                   {LANGUAGES.map((item) => (
@@ -436,11 +430,23 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
               className="w-full justify-start gap-2"
               onClick={() => {
                 setOpen(false)
+                void router.push('/pricing')
+              }}
+            >
+              <BadgeDollarSign className="h-4 w-4" />
+              {t('nav.pricing')}
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-2"
+              onClick={() => {
+                setOpen(false)
                 window.location.href = '/account'
               }}
             >
               <UserCog className="h-4 w-4" />
-              Manage Account
+              {t('sidebar.manageAccount')}
             </Button>
 
             <Button
@@ -452,7 +458,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
               }}
             >
               <LogOut className="h-4 w-4" />
-              Logout
+              {t('sidebar.logout')}
             </Button>
           </div>
         </PopoverContent>
@@ -470,14 +476,11 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             <AlertDialogMedia className="bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
               <LogOut className="h-5 w-5" />
             </AlertDialogMedia>
-            <AlertDialogTitle>Sign out of CryptoPayServer?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You will need to sign in again to manage invoices, wallets, and payouts. Your
-              current store will be restored the next time you log in.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('sidebar.signOutTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('sidebar.signOutBody')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={loggingOut}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={loggingOut}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={loggingOut}
@@ -486,7 +489,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                 void onLogout()
               }}
             >
-              {loggingOut ? 'Signing out...' : 'Sign out'}
+              {loggingOut ? t('sidebar.signingOut') : t('sidebar.signOut')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -515,25 +518,18 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
               )}
             </AlertDialogMedia>
             <AlertDialogTitle>
-              Switch to {pendingNetwork ? networkLabel(pendingNetwork) : 'network'}?
+              {t('sidebar.switchNetworkTitle', {
+                network: pendingNetwork ? networkLabel(pendingNetwork) : t('sidebar.network'),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {switchingToTestnet ? (
-                <>
-                  You are leaving <strong>Mainnet</strong> for <strong>Testnet</strong>. Test
-                  coins have no real value. Invoices, wallets, and balances will reload for the
-                  test network.
-                </>
-              ) : (
-                <>
-                  You are leaving <strong>Testnet</strong> for <strong>Mainnet</strong>. Live
-                  funds and production payment data will be shown after the page refreshes.
-                </>
-              )}
+              {switchingToTestnet
+                ? t('sidebar.switchToTestnetBody')
+                : t('sidebar.switchToMainnetBody')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               variant={switchingToTestnet ? 'destructive' : 'default'}
               onClick={(e) => {
@@ -541,7 +537,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                 void applyNetworkSwitch()
               }}
             >
-              Switch to {pendingNetwork ? networkLabel(pendingNetwork) : 'network'}
+              {t('sidebar.switchNetworkAction', {
+                network: pendingNetwork ? networkLabel(pendingNetwork) : t('sidebar.network'),
+              })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

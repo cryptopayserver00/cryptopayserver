@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ExternalLink, ImageIcon, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +32,7 @@ type Props = {
 }
 
 export default function NftsPanel({ walletId, storeId, chainId, network, chainName }: Props) {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState<NftItem[]>([])
   const [supported, setSupported] = useState(true)
@@ -66,7 +68,7 @@ export default function NftsPanel({ walletId, storeId, chainId, network, chainNa
       } else {
         setItems([])
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Could not load NFTs')
+        setSnackMessage(response.message || t('wallets.assets.nfts.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -77,7 +79,10 @@ export default function NftsPanel({ walletId, storeId, chainId, network, chainNa
     } finally {
       setLoading(false)
     }
-  }, [walletId, storeId, chainId, network, setSnackSeverity, setSnackMessage, setSnackOpen])
+  }, [walletId, storeId, chainId, network, setSnackSeverity, setSnackMessage, setSnackOpen, t])
+
+  const indexerSuffix =
+    indexer && indexer !== 'none' ? t('wallets.assets.nfts.viaIndexer', { indexer }) : ''
 
   useEffect(() => {
     void load()
@@ -87,27 +92,29 @@ export default function NftsPanel({ walletId, storeId, chainId, network, chainNa
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">NFTs</h2>
+          <h2 className="text-lg font-semibold">{t('wallets.assets.nfts.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Indexed holdings on {chainName}
-            {indexer && indexer !== 'none' ? ` · via ${indexer}` : ''}.
+            {t('wallets.assets.nfts.subtitle', { chainName, indexerSuffix })}
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => void load()} className="gap-1.5">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Scanning NFT inventory…
+          {t('wallets.assets.nfts.scanning')}
         </div>
       ) : !supported ? (
-        <EmptyState title="Not supported on this network" description={note || ''} />
+        <EmptyState title={t('wallets.assets.nfts.notSupported')} description={note || ''} />
       ) : items.length === 0 ? (
-        <EmptyState title="No NFTs found" description={note || 'This address has no indexed NFT holdings.'} />
+        <EmptyState
+          title={t('wallets.assets.nfts.emptyTitle')}
+          description={note || t('wallets.assets.nfts.emptyDesc')}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((nft) => (
@@ -149,7 +156,7 @@ export default function NftsPanel({ walletId, storeId, chainId, network, chainNa
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Contract
+                      {t('wallets.assets.nfts.contract')}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </Button>

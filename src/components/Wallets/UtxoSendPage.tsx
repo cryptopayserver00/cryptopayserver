@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image, { StaticImageData } from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -74,6 +75,7 @@ const UtxoSendPage = ({
   feeAdornment,
   doneHref,
 }: Props) => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { payoutId } = router.query
 
@@ -135,7 +137,7 @@ const UtxoSendPage = ({
     const next = toPositiveFee(feeObj?.[key], DEFAULT_UTXO_FEES[key])
     if (!next) {
       setSnackSeverity('error')
-      setSnackMessage('Fee rate unavailable. Enter a fee rate manually.')
+      setSnackMessage(t('wallets.chain.utxoSendPage.snack.feeUnavailable'))
       setSnackOpen(true)
       return
     }
@@ -201,7 +203,7 @@ const UtxoSendPage = ({
       setFeeObj(DEFAULT_UTXO_FEES)
       setFeeRate(toNumericInputValue(DEFAULT_UTXO_FEES.fastest))
       setSnackSeverity('error')
-      setSnackMessage(getApiErrorMessage(e) || 'Fee rate unavailable; using defaults')
+      setSnackMessage(getApiErrorMessage(e) || t('wallets.chain.utxoSendPage.snack.feeDefaults'))
       setSnackOpen(true)
       console.error(e)
     }
@@ -308,25 +310,25 @@ const UtxoSendPage = ({
   const onClickSignTransaction = async () => {
     if (!coin) {
       setSnackSeverity('error')
-      setSnackMessage('Please select a coin')
+      setSnackMessage(t('wallets.chain.utxoSendPage.snack.selectCoin'))
       setSnackOpen(true)
       return
     }
     if (!(await checkAddress())) {
       setSnackSeverity('error')
-      setSnackMessage('The destination address cannot be empty or input errors')
+      setSnackMessage(t('wallets.chain.utxoSendPage.snack.invalidDestination'))
       setSnackOpen(true)
       return
     }
     if (!checkAmount()) {
       setSnackSeverity('error')
-      setSnackMessage('Insufficient balance or input error')
+      setSnackMessage(t('wallets.chain.sendPage.snack.insufficientBalance'))
       setSnackOpen(true)
       return
     }
     if (!checkFeeRate()) {
       setSnackSeverity('error')
-      setSnackMessage('Please enter a valid fee rate')
+      setSnackMessage(t('wallets.chain.utxoSendPage.snack.invalidFeeRate'))
       setSnackOpen(true)
       return
     }
@@ -338,14 +340,14 @@ const UtxoSendPage = ({
         BigGt(BigAdd(networkFee || '0', amount), balance[String(mainCoin)])
       ) {
         setSnackSeverity('error')
-        setSnackMessage('Insufficient balance or Insufficient gas fee')
+        setSnackMessage(t('wallets.chain.utxoSendPage.snack.insufficientGas'))
         setSnackOpen(true)
         return
       }
     } else {
       if (!networkFee || !amount || BigGt(networkFee, balance[String(mainCoin)])) {
         setSnackSeverity('error')
-        setSnackMessage('Insufficient balance or Insufficient gas fee')
+        setSnackMessage(t('wallets.chain.utxoSendPage.snack.insufficientGas'))
         setSnackOpen(true)
         return
       }
@@ -359,7 +361,9 @@ const UtxoSendPage = ({
       const { promptAccountPassword, promptWalletPasswordIfNeeded } = await import(
         '@/utils/wallet-password'
       )
-      const accountPassword = await promptAccountPassword('Enter your account password to send')
+      const accountPassword = await promptAccountPassword(
+        t('wallets.chain.utxoSendPage.snack.accountPasswordSend')
+      )
       if (accountPassword === null) return
       const walletPassword = await promptWalletPasswordIfNeeded(walletId)
       if (walletPassword === null) return
@@ -390,14 +394,14 @@ const UtxoSendPage = ({
 
           if (!update_payout_resp.result) {
             setSnackSeverity('error')
-            setSnackMessage('Could not update payout status.')
+            setSnackMessage(t('wallets.chain.sendPage.snack.payoutUpdateFailed'))
             setSnackOpen(true)
             return
           }
         }
 
         setSnackSeverity('success')
-        setSnackMessage('Created successfully!')
+        setSnackMessage(t('wallets.chain.utxoSendPage.snack.createdSuccess'))
         setSnackOpen(true)
         setBlockExplorerLink(getBlockchainTxUrl(network === 'mainnet', response.data.hash))
         setPage(3)
@@ -446,24 +450,30 @@ const UtxoSendPage = ({
       <div className="flex items-center justify-center gap-2 py-8">
         <Image src={chainSvg} alt="chain" width={44} height={44} className="h-11 w-11" />
         <h1 className="text-2xl font-semibold">
-          Send coin on{' '}
-          {network === 'mainnet'
-            ? FindChainNamesByChains(chainId) + ' mainnet'
-            : FindChainNamesByChains(chainId) + ' testnet'}
+          {t('wallets.chain.utxoSendPage.title', {
+            chain: FindChainNamesByChains(chainId),
+            network: t(
+              network === 'mainnet'
+                ? 'wallets.chain.utxoSendPage.mainnet'
+                : 'wallets.chain.utxoSendPage.testnet'
+            ),
+          })}
         </h1>
       </div>
 
       <div className="w-full">
-        {loading && page === 1 ? <LoadingBlock label="Loading send…" /> : null}
+        {loading && page === 1 ? (
+          <LoadingBlock label={t('wallets.chain.utxoSendPage.loading')} />
+        ) : null}
         {!loading && page === 1 && (
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label>From address</Label>
+              <Label>{t('wallets.chain.utxoSendPage.fromAddress')}</Label>
               <Input value={fromAddress} disabled className="font-mono" />
             </div>
 
             <div className="space-y-2">
-              <Label>Destination address</Label>
+              <Label>{t('wallets.chain.utxoSendPage.destinationAddress')}</Label>
               <Input
                 value={destinationAddress}
                 onChange={(e) => setDestinationAddress(e.target.value)}
@@ -474,7 +484,7 @@ const UtxoSendPage = ({
 
             {addressBookrows.length > 0 && (
               <div className="space-y-2">
-                <Label>Address books</Label>
+                <Label>{t('wallets.chain.utxoSendPage.addressBooks')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {addressBookrows.map((item, index) => (
                     <Badge
@@ -491,7 +501,10 @@ const UtxoSendPage = ({
             )}
 
             <div className="space-y-2">
-              <Label>Coin{isDisableCoin ? ' (locked by payout)' : ''}</Label>
+              <Label>
+                {t('wallets.chain.sendPage.asset')}
+                {isDisableCoin ? t('wallets.chain.sendPage.assetLocked') : ''}
+              </Label>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(balance)
                   .filter(([token]) => !isDisableCoin || token === coin)
@@ -522,7 +535,7 @@ const UtxoSendPage = ({
             </div>
 
             <div className="space-y-2">
-              <Label>Amount</Label>
+              <Label>{t('wallets.chain.sendPage.amount')}</Label>
               <NumericInput
                 value={amount}
                 onValueChange={(next) => {
@@ -535,13 +548,16 @@ const UtxoSendPage = ({
                 <p
                   className={cn('font-bold', amountRed ? 'text-red-500' : 'text-muted-foreground')}
                 >
-                  Your available balance is {balance[String(coin)]} {mainCoin}.
+                  {t('wallets.chain.utxoSendPage.availableBalance', {
+                    balance: balance[String(coin)],
+                    coin: mainCoin,
+                  })}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label>Fee rate ({feeRateUnit} per byte)</Label>
+              <Label>{t('wallets.chain.utxoSendPage.feeRatePerByte', { unit: feeRateUnit })}</Label>
               <NumericInput
                 className="w-[220px]"
                 value={feeRate}
@@ -549,52 +565,70 @@ const UtxoSendPage = ({
                 maxDecimals={8}
               />
               <p className="text-sm text-muted-foreground">
-                Network fee: {networkFee || '0'}
+                {t('wallets.chain.utxoSendPage.networkFeeInline', {
+                  fee: networkFee || '0',
+                })}
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label>Select the fee rate</Label>
+              <Label>{t('wallets.chain.utxoSendPage.selectFeeRate')}</Label>
               <ToggleGroup
                 type="single"
                 value={alignment}
                 onValueChange={handleChangeFees}
                 className="flex-wrap justify-start"
               >
-                <ToggleGroupItem value="fastest">fastest</ToggleGroupItem>
-                <ToggleGroupItem value="halfHour">halfHour</ToggleGroupItem>
-                <ToggleGroupItem value="hour">hour</ToggleGroupItem>
-                <ToggleGroupItem value="economy">economy</ToggleGroupItem>
-                <ToggleGroupItem value="minimum">minimum</ToggleGroupItem>
+                <ToggleGroupItem value="fastest">
+                  {t('wallets.chain.utxoSendPage.feeFastest')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="halfHour">
+                  {t('wallets.chain.utxoSendPage.feeHalfHour')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="hour">{t('wallets.chain.utxoSendPage.feeHour')}</ToggleGroupItem>
+                <ToggleGroupItem value="economy">
+                  {t('wallets.chain.utxoSendPage.feeEconomy')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="minimum">
+                  {t('wallets.chain.utxoSendPage.feeMinimum')}
+                </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
             <Button size="lg" className="mt-4" onClick={onClickSignTransaction}>
-              Sign transaction
+              {t('wallets.chain.utxoSendPage.signTransaction')}
             </Button>
           </div>
         )}
 
         {page === 2 && (
           <div className="space-y-4">
-            <Row label="Send to" value={OmitMiddleString(destinationAddress)} />
-            <Row label="Spend amount" value={amount} suffix={coin} />
-            <Row label="Network fee rate" value={String(feeRate)} suffix={feeAdornment} />
-            <Row label="Network fee" value={String(networkFee)} suffix={mainCoin} />
+            <Row label={t('wallets.chain.utxoSendPage.sendTo')} value={OmitMiddleString(destinationAddress)} />
+            <Row label={t('wallets.chain.utxoSendPage.spendAmount')} value={amount} suffix={coin} />
             <Row
-              label="Input: (1)"
+              label={t('wallets.chain.utxoSendPage.networkFeeRate')}
+              value={String(feeRate)}
+              suffix={feeAdornment}
+            />
+            <Row
+              label={t('wallets.chain.sendPage.networkFee')}
+              value={String(networkFee)}
+              suffix={mainCoin}
+            />
+            <Row
+              label={t('wallets.chain.utxoSendPage.inputOne')}
               value={OmitMiddleString(fromAddress)}
               secondaryValue={balance[String(coin)]}
               secondarySuffix={mainCoin}
             />
             <Row
-              label="Output: (1)"
+              label={t('wallets.chain.utxoSendPage.outputOne')}
               value={OmitMiddleString(destinationAddress)}
               secondaryValue={amount}
               secondarySuffix={mainCoin}
             />
             <Row
-              label="Output: (2)"
+              label={t('wallets.chain.utxoSendPage.outputTwo')}
               value={OmitMiddleString(fromAddress)}
               secondaryValue={FormatCryptoAmount(
                 BigSub(balance[String(coin)], BigAdd(amount, networkFee)),
@@ -605,10 +639,10 @@ const UtxoSendPage = ({
 
             <div className="flex justify-end gap-2 pt-6">
               <Button variant="destructive" onClick={() => setPage(1)}>
-                Reject
+                {t('wallets.chain.utxoSendPage.reject')}
               </Button>
               <Button className="bg-emerald-600 hover:bg-emerald-500" onClick={onClickSignAndPay}>
-                Sign & Pay
+                {t('wallets.chain.utxoSendPage.signAndPay')}
               </Button>
             </div>
           </div>
@@ -617,17 +651,15 @@ const UtxoSendPage = ({
         {page === 3 && (
           <div className="mt-10 text-center">
             <CheckCircle2 className="mx-auto h-20 w-20 text-emerald-500" />
-            <p className="mt-4 text-xl font-bold">Payment Sent</p>
-            <p className="mt-2 text-muted-foreground">
-              Your transaction has been successfully sent
-            </p>
+            <p className="mt-4 text-xl font-bold">{t('wallets.chain.sendPage.paymentSent')}</p>
+            <p className="mt-2 text-muted-foreground">{t('wallets.chain.utxoSendPage.txSentDesc')}</p>
             <Link
               href={blockExplorerLink}
               target="_blank"
               rel="noreferrer"
               className="mt-2 inline-flex items-center justify-center gap-1.5 text-primary hover:underline"
             >
-              <Eye className="h-4 w-4" /> View on Block Explorer
+              <Eye className="h-4 w-4" /> {t('wallets.chain.utxoSendPage.viewExplorer')}
             </Link>
             <div className="mt-10">
               <Button
@@ -635,7 +667,7 @@ const UtxoSendPage = ({
                 className="w-full max-w-md"
                 onClick={() => (window.location.href = doneHref)}
               >
-                Done
+                {t('wallets.chain.sendPage.done')}
               </Button>
             </div>
           </div>

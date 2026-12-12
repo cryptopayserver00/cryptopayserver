@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { useStorePresistStore } from '@/lib/store/store'
 import { resolveLanguageCode } from '@/packages/constants'
+import { useUserStoreHydrated } from '@/hooks/usePersistedStoreHydration'
 
 const snackIcons = {
   success: { icon: CheckCircle2, className: 'text-green-500' },
@@ -38,6 +39,7 @@ const Index = () => {
   const router = useRouter()
   const { i18n } = useTranslation('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const userStoreHydrated = useUserStoreHydrated()
 
   const {
     isLogin,
@@ -96,12 +98,14 @@ const Index = () => {
     const route = routes.find((item) => item.path === router.pathname)
     if (!route) return
 
-    if (route?.needLogin && !isLogin) {
+    // Wait for persist rehydration before treating isLogin=false as logged out.
+    if (userStoreHydrated && route.needLogin && !isLogin) {
       window.location.href = '/login'
+      return
     }
 
     setCurrentRoute(route)
-  }, [router.pathname, lang, isLogin, setLang, i18n])
+  }, [router.pathname, lang, isLogin, setLang, i18n, userStoreHydrated])
 
   const handleSidebarCollapsedChange = (collapsed: boolean) => {
     setSidebarCollapsed(collapsed)

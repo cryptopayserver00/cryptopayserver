@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import { EthereumTransactionDetail } from '@/packages/web3/types'
 import { useUserPresistStore } from '@/lib/store'
 import { FormatCryptoDisplay } from '@/utils/number'
@@ -6,6 +7,7 @@ import { GetBlockchainTxUrlByChainIds } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
 
 export default function TransactionsTab({ rows }: { rows: EthereumTransactionDetail[] }) {
+  const { t } = useTranslation()
   const { network } = useUserPresistStore(
     useShallow((state) => ({
       network: state.network,
@@ -18,13 +20,13 @@ export default function TransactionsTab({ rows }: { rows: EthereumTransactionDet
         <thead className="bg-gray-50 text-xs font-semibold text-gray-700 uppercase border-b border-gray-200">
           <tr>
             {/* <th className="px-6 py-3">Chain</th> */}
-            <th className="px-6 py-3">Hash</th>
-            <th className="px-6 py-3">Value</th>
-            <th className="px-6 py-3">Asset</th>
-            <th className="px-6 py-3">Type</th>
+            <th className="px-6 py-3">{t('wallets.transactionsTab.hash')}</th>
+            <th className="px-6 py-3">{t('wallets.transactionsTab.value')}</th>
+            <th className="px-6 py-3">{t('wallets.transactionsTab.asset')}</th>
+            <th className="px-6 py-3">{t('wallets.transactionsTab.type')}</th>
             {/* <th className="px-6 py-3">Contract Address</th> */}
-            <th className="px-6 py-3">Block Timestamp</th>
-            <th className="px-6 py-3">Status</th>
+            <th className="px-6 py-3">{t('wallets.transactionsTab.blockTimestamp')}</th>
+            <th className="px-6 py-3">{t('wallets.transactionsTab.status')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
@@ -71,7 +73,7 @@ export default function TransactionsTab({ rows }: { rows: EthereumTransactionDet
           ) : (
             <tr>
               <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                No rows
+                {t('wallets.transactionsTab.noRows')}
               </td>
             </tr>
           )}

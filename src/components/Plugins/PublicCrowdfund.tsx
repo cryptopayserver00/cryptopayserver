@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -19,6 +20,7 @@ type Campaign = {
 }
 
 export default function PublicCrowdfund() {
+  const { t } = useTranslation()
   const router = useRouter()
   const publicId = String(router.query.id || '')
   const token = String(router.query.t || '')
@@ -35,14 +37,14 @@ export default function PublicCrowdfund() {
       try {
         setLoading(true)
         if (!publicId || !token) {
-          setError('Invalid crowdfund link')
+          setError(t('public.plugins.crowdfund.invalidLink'))
           return
         }
         const response: any = await axios.get(Http.find_crowdfund_public, {
           params: { public_id: publicId, t: token },
         })
         if (response.result) setCampaign(response.data)
-        else setError(response.message || 'Not found')
+        else setError(response.message || t('public.plugins.crowdfund.notFound'))
       } catch (e) {
         setError(getApiErrorMessage(e))
       } finally {
@@ -50,7 +52,7 @@ export default function PublicCrowdfund() {
       }
     }
     load()
-  }, [router.isReady, publicId, token])
+  }, [router.isReady, publicId, token, t])
 
   const onContribute = async () => {
     try {
@@ -66,7 +68,7 @@ export default function PublicCrowdfund() {
         window.location.href = response.data.checkoutUrl
         return
       }
-      setError(response.message || 'Unable to create invoice')
+      setError(response.message || t('public.plugins.crowdfund.unableCreateInvoice'))
     } catch (e) {
       setError(getApiErrorMessage(e))
     } finally {
@@ -77,7 +79,7 @@ export default function PublicCrowdfund() {
   if (loading) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16">
-        <LoadingBlock label="Loading campaign…" />
+        <LoadingBlock label={t('public.plugins.crowdfund.loadingCampaign')} />
       </div>
     )
   }
@@ -86,7 +88,7 @@ export default function PublicCrowdfund() {
     <div className="mx-auto max-w-lg px-4 py-16">
       <Card>
         <CardHeader>
-          <CardTitle>{campaign?.title || 'Crowdfund'}</CardTitle>
+          <CardTitle>{campaign?.title || t('public.plugins.crowdfund.defaultTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {campaign && (
@@ -99,10 +101,16 @@ export default function PublicCrowdfund() {
               <div>
                 <div className="mb-1 flex justify-between text-sm">
                   <span>
-                    Raised {campaign.raisedAmount} {campaign.currency}
+                    {t('public.plugins.crowdfund.raised', {
+                      amount: campaign.raisedAmount,
+                      currency: campaign.currency,
+                    })}
                   </span>
                   <span>
-                    Goal {campaign.goalAmount} {campaign.currency}
+                    {t('public.plugins.crowdfund.goal', {
+                      amount: campaign.goalAmount,
+                      currency: campaign.currency,
+                    })}
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -111,13 +119,15 @@ export default function PublicCrowdfund() {
                     style={{ width: `${campaign.progress}%` }}
                   />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{campaign.progress}% funded</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t('public.plugins.crowdfund.percentFunded', { progress: campaign.progress })}
+                </p>
               </div>
             </>
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Contribution amount</Label>
+            <Label htmlFor="amount">{t('public.plugins.crowdfund.contributionAmount')}</Label>
             <Input
               id="amount"
               inputMode="decimal"
@@ -127,13 +137,13 @@ export default function PublicCrowdfund() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="email">Email (optional)</Label>
+            <Label htmlFor="email">{t('public.plugins.crowdfund.emailOptional')}</Label>
             <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t('public.plugins.crowdfund.emailPlaceholder')}
             />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
@@ -142,7 +152,9 @@ export default function PublicCrowdfund() {
             disabled={paying || !amount || !campaign}
             onClick={onContribute}
           >
-            {paying ? 'Creating invoice…' : 'Contribute'}
+            {paying
+              ? t('public.plugins.crowdfund.creatingInvoice')
+              : t('public.plugins.crowdfund.contribute')}
           </Button>
         </CardContent>
       </Card>

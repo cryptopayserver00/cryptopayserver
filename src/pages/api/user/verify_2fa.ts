@@ -5,6 +5,7 @@ import {
   assertSameOrigin,
   clearPending2faCookie,
   getPending2faFromRequest,
+  isEmailVerificationBlocking,
   rateLimit,
   setSessionCookie,
 } from '@/lib/auth'
@@ -32,8 +33,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(401).json({ message: '2FA session expired', result: false, data: null })
     }
 
-    const code = String(req.body.code || '').trim()
-    if (!code) {
+    const code = String(req.body.code || '')
+      .replace(/\s+/g, '')
+      .trim()
+    if (!/^\d{6}$/.test(code)) {
       return res.status(200).json({ message: 'Invalid code', result: false, data: null })
     }
 
@@ -55,6 +58,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     if (!VerifyAuthenticator(code, totpSecret)) {
       return res.status(200).json({ message: 'Invalid code', result: false, data: null })
+    }
+
+    if (isEmailVerificationBlocking(user)) {
+      clearPending2faCookie(res)
+      return res.status(200).json({
+        message: 'Please verify your email before signing in',
+        result: false,
+        data: {
+          requiresEmailVerification: true,
+          email: user.email,
+        },
+      })
     }
 
     // Ops TG first (independent of in-app preference / DB).

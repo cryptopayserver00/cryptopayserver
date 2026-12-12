@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, Check } from 'lucide-react'
 import { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -23,18 +24,21 @@ export function WalletSetupLayout({
   steps,
   currentStep = 1,
   backHref,
-  backLabel = 'Back',
+  backLabel,
   children,
   footer,
   className,
 }: WalletSetupLayoutProps) {
+  const { t } = useTranslation()
+  const resolvedBackLabel = backLabel ?? t('common.back')
+
   return (
     <div className={cn('mx-auto w-full max-w-2xl space-y-8', className)}>
       {backHref ? (
         <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5 text-muted-foreground">
           <Link href={backHref}>
             <ArrowLeft className="h-4 w-4" />
-            {backLabel}
+            {resolvedBackLabel}
           </Link>
         </Button>
       ) : null}

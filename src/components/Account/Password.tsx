@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Lock, KeyRound } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,7 @@ import { isValidPassword } from '@/utils/verify'
 import { useShallow } from 'zustand/react/shallow'
 
 const Password = () => {
+  const { t } = useTranslation()
   const [oldPwd, setOldPwd] = useState('')
   const [newPwd, setNewPwd] = useState('')
   const [confirmNewPwd, setConfirmNewPwd] = useState('')
@@ -48,7 +50,7 @@ const Password = () => {
         !isValidPassword(confirmNewPwd)
       ) {
         setSnackSeverity('error')
-        setSnackMessage('Please confirm the input content!')
+        setSnackMessage(t('common.confirmInput'))
         setSnackOpen(true)
         return
       }
@@ -63,11 +65,11 @@ const Password = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage(t('common.updatedSuccessfully'))
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed!')
+        setSnackMessage(t('common.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -90,28 +92,28 @@ const Password = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <SectionHeader
-        title="Password"
-        description="Ensure your account is using a strong and unique password."
+        title={t('account.password.title')}
+        description={t('account.password.description')}
       />
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <KeyRound className="h-4 w-4" />
-            Password
+            {t('account.password.cardTitle')}
           </CardTitle>
-          <CardDescription>Enter your current password and choose a new one</CardDescription>
+          <CardDescription>{t('account.password.cardDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="old-password">Current password</Label>
+            <Label htmlFor="old-password">{t('account.password.currentPassword')}</Label>
             <div className="relative">
               <Input
                 id="old-password"
                 type={showOld ? 'text' : 'password'}
                 value={oldPwd}
                 onChange={(e) => setOldPwd(e.target.value)}
-                placeholder="Enter current password"
+                placeholder={t('account.password.placeholderCurrent')}
                 className="pr-10"
               />
               <button
@@ -125,14 +127,14 @@ const Password = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-password">New password</Label>
+            <Label htmlFor="new-password">{t('account.password.newPassword')}</Label>
             <div className="relative">
               <Input
                 id="new-password"
                 type={showNew ? 'text' : 'password'}
                 value={newPwd}
                 onChange={(e) => setNewPwd(e.target.value)}
-                placeholder="Enter new password"
+                placeholder={t('account.password.placeholderNew')}
                 className="pr-10"
               />
               <button
@@ -146,14 +148,14 @@ const Password = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm new password</Label>
+            <Label htmlFor="confirm-password">{t('account.password.confirmNewPassword')}</Label>
             <div className="relative">
               <Input
                 id="confirm-password"
                 type={showConfirm ? 'text' : 'password'}
                 value={confirmNewPwd}
                 onChange={(e) => setConfirmNewPwd(e.target.value)}
-                placeholder="Confirm new password"
+                placeholder={t('account.password.placeholderConfirm')}
                 className="pr-10"
               />
               <button
@@ -165,14 +167,14 @@ const Password = () => {
               </button>
             </div>
             {confirmNewPwd && newPwd !== confirmNewPwd && (
-              <p className="text-xs text-destructive">Passwords do not match</p>
+              <p className="text-xs text-destructive">{t('account.password.passwordsMismatch')}</p>
             )}
           </div>
 
           <div className="pt-2">
             <Button onClick={onClickUpdatePassword} disabled={isUpdating} className="gap-2">
               <Lock className="h-4 w-4" />
-              {isUpdating ? 'Updating...' : 'Update Password'}
+              {isUpdating ? t('common.updating') : t('account.password.updatePassword')}
             </Button>
           </div>
         </CardContent>

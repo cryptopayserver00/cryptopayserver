@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 import { AuthShell } from '@/components/Auth/AuthShell'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -38,6 +40,7 @@ function formatLoginCodeInput(raw: string): string {
 }
 
 const Login = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const [email, setEmail] = useState<string>('')
   const [password, setPassword] = useState<string>('')
@@ -47,8 +50,12 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [autoCodeTried, setAutoCodeTried] = useState(false)
+  const [needsEmailVerify, setNeedsEmailVerify] = useState(false)
+  const [resendingVerify, setResendingVerify] = useState(false)
 
-  useRedirectIfAuthenticated()
+  // Disable while a login attempt is in flight so finishLogin can set store
+  // state without racing a full-page redirect from this hook.
+  useRedirectIfAuthenticated('/dashboard', !loading)
 
   const { setUserId, setUserEmail, setUsername, setIsLogin } = useUserPresistStore(
     useShallow((state) => ({
@@ -92,45 +99,49 @@ const Login = () => {
   }
 
   const finishLogin = async (user: { id: number; email: string; username: string }) => {
-    setUserId(user.id)
-    setUserEmail(user.email)
-    setUsername(user.username)
-    setIsLogin(true)
-
+    // Session cookie is already set — load store before flipping isLogin so the
+    // auth-redirect hook cannot full-reload mid-setup (that caused 2FA → dashboard → login).
     const store_resp: any = await axios.get(Http.find_store, {
       params: {
         user_id: user.id,
       },
     })
 
-    if (store_resp.result) {
-      if (store_resp.data.length > 0) {
-        const preferred = pickPreferredStore(user.id, store_resp.data as { id: number }[])
-        const store = preferred || store_resp.data[0]
-        setStoreId(store.id)
-        setStoreName(store.name)
-        setStoreCurrency(store.currency)
-        setStorePriceSource(store.priceSource)
-        setIsStore(true)
-        rememberLastStore(user.id, store.id)
-
-        await syncWalletForStore(store.id)
-
-        window.location.href = '/dashboard'
-      } else {
-        resetStore()
-        resetWallet()
-        window.location.href = '/stores/create'
-      }
-    } else {
-      showSnack('error', 'Could not find the store.')
+    if (!store_resp.result) {
+      showSnack('error', t('auth.storeNotFound'))
+      return
     }
+
+    setUserId(user.id)
+    setUserEmail(user.email)
+    setUsername(user.username)
+
+    if (store_resp.data.length > 0) {
+      const preferred = pickPreferredStore(user.id, store_resp.data as { id: number }[])
+      const store = preferred || store_resp.data[0]
+      setStoreId(store.id)
+      setStoreName(store.name)
+      setStoreCurrency(store.currency)
+      setStorePriceSource(store.priceSource)
+      setIsStore(true)
+      rememberLastStore(user.id, store.id)
+
+      await syncWalletForStore(store.id)
+      setIsLogin(true)
+      await router.replace('/dashboard')
+      return
+    }
+
+    resetStore()
+    resetWallet()
+    setIsLogin(true)
+    await router.replace('/stores/create')
   }
 
   const consumeCode = async (codeRaw: string, opts?: { silentEmpty?: boolean }) => {
     const normalized = normalizeLoginCodeInput(codeRaw)
     if (normalized.length !== 8) {
-      if (!opts?.silentEmpty) showSnack('error', 'Enter a valid 8-character login code')
+      if (!opts?.silentEmpty) showSnack('error', t('auth.invalidLoginCode'))
       return false
     }
 
@@ -145,7 +156,14 @@ const Login = () => {
         return true
       }
 
-      showSnack('error', response.message || 'Invalid or expired login code')
+      if (response.data?.requiresEmailVerification) {
+        if (response.data?.email) setEmail(String(response.data.email))
+        setNeedsEmailVerify(true)
+        showSnack('error', t('auth.needVerifyBeforeSignIn'))
+        return false
+      }
+
+      showSnack('error', response.message || t('auth.invalidOrExpiredLoginCode'))
       return false
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -153,6 +171,27 @@ const Login = () => {
       return false
     } finally {
       setLoading(false)
+    }
+  }
+
+  const onResendVerifyEmail = async () => {
+    if (!email || !IsValidEmail(email)) {
+      showSnack('error', t('auth.invalidEmail'))
+      return
+    }
+    try {
+      setResendingVerify(true)
+      const response: any = await axios.post(Http.send_verify_email, { email })
+      if (response.result) {
+        showSnack('success', t('auth.verifySent'))
+      } else {
+        showSnack('error', response.message || t('auth.unableSendVerify'))
+      }
+    } catch (e) {
+      showSnack('error', getApiErrorMessage(e))
+      console.error(e)
+    } finally {
+      setResendingVerify(false)
     }
   }
 
@@ -174,12 +213,12 @@ const Login = () => {
 
   const onLogin = async () => {
     if (!email || email === '' || !IsValidEmail(email)) {
-      showSnack('error', 'Please enter a valid email')
+      showSnack('error', t('auth.invalidEmail'))
       return
     }
 
     if (!password || !isValidPassword(password)) {
-      showSnack('error', 'Please enter a valid password')
+      showSnack('error', t('auth.invalidPassword'))
       return
     }
 
@@ -191,16 +230,25 @@ const Login = () => {
         password: password,
       })
 
+      if (response.data?.requiresEmailVerification) {
+        if (response.data?.email) setEmail(String(response.data.email))
+        setNeedsEmailVerify(true)
+        showSnack('error', t('auth.needVerifyBeforeSignIn'))
+        return
+      }
+
       if (response.data?.requires2fa) {
+        setNeedsEmailVerify(false)
         setMode('2fa')
-        showSnack('success', 'Enter your authenticator code')
+        showSnack('success', t('auth.enterAuthenticatorCode'))
         return
       }
 
       if (response.result) {
+        setNeedsEmailVerify(false)
         await finishLogin(response.data)
       } else {
-        showSnack('error', 'Incorrect username or password!')
+        showSnack('error', response.message || t('auth.invalidCredentials'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -212,7 +260,7 @@ const Login = () => {
 
   const onVerify2fa = async () => {
     if (!totpCode || totpCode.length < 6) {
-      showSnack('error', 'Enter a valid authenticator code')
+      showSnack('error', t('auth.invalidAuthenticatorCode'))
       return
     }
 
@@ -222,10 +270,18 @@ const Login = () => {
         code: totpCode,
       })
 
+      if (response.data?.requiresEmailVerification) {
+        if (response.data?.email) setEmail(String(response.data.email))
+        setNeedsEmailVerify(true)
+        setMode('password')
+        showSnack('error', t('auth.needVerifyBeforeSignIn'))
+        return
+      }
+
       if (response.result) {
         await finishLogin(response.data)
       } else {
-        showSnack('error', response.message || 'Invalid authenticator code')
+        showSnack('error', response.message || t('auth.invalidAuthenticatorCodeReply'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -236,26 +292,64 @@ const Login = () => {
   }
 
   const title =
-    mode === '2fa' ? 'Two-factor check' : mode === 'code' ? 'Sign in with code' : 'Sign in'
+    mode === '2fa'
+      ? t('auth.twoFactorTitle')
+      : mode === 'code'
+        ? t('auth.loginCodeTitle')
+        : t('auth.signIn')
 
   const subtitle =
     mode === '2fa'
-      ? 'Enter the 6-digit code from your authenticator app to finish signing in.'
+      ? t('auth.twoFactorSubtitle')
       : mode === 'code'
-        ? 'Enter the login code shown on your already signed-in device.'
-        : 'Open your merchant dashboard — invoices, wallets, and payouts stay on your infrastructure.'
+        ? t('auth.loginCodeSubtitle')
+        : t('auth.signInSubtitle')
 
   return (
     <AuthShell title={title} subtitle={subtitle}>
       {mode === 'password' ? (
         <div className="space-y-5">
+          {needsEmailVerify && (
+            <Alert className="border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+              <AlertDescription className="space-y-3 text-amber-950 dark:text-amber-100/90">
+                <p>{t('auth.needVerifyBanner')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-amber-300 bg-white text-amber-950 hover:bg-amber-100/80 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/50"
+                    disabled={resendingVerify}
+                    onClick={() => void onResendVerifyEmail()}
+                  >
+                    {resendingVerify ? t('common.sending') : t('auth.resendEmail')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-amber-950 hover:bg-amber-100/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
+                    asChild
+                  >
+                    <Link href={`/verify-email?email=${encodeURIComponent(email || '')}`}>
+                      {t('auth.openVerifyPage')}
+                    </Link>
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('auth.email')}</Label>
             <Input
               id="email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setNeedsEmailVerify(false)
+              }}
               placeholder="you@example.com"
               className="h-11 border-slate-200 bg-white"
             />
@@ -263,12 +357,12 @@ const Login = () => {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('auth.password')}</Label>
               <Link
                 href="/forgot-password"
                 className="text-sm text-slate-500 transition-colors hover:text-teal-800"
               >
-                Forgot password?
+                {t('auth.forgotPassword')}
               </Link>
             </div>
 
@@ -288,7 +382,7 @@ const Login = () => {
                 tabIndex={-1}
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -302,7 +396,7 @@ const Login = () => {
             disabled={loading}
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign in
+            {loading ? t('auth.signingIn') : t('auth.signIn')}
           </Button>
 
           <Button
@@ -312,14 +406,14 @@ const Login = () => {
             onClick={() => setMode('code')}
             disabled={loading}
           >
-            Use a login code instead
+            {t('auth.useLoginCode')}
           </Button>
 
           {process.env.NEXT_PUBLIC_DISABLE_PUBLIC_REGISTRATION !== 'true' && (
             <p className="text-center text-sm text-slate-500">
-              New here?{' '}
+              {t('auth.newHere')}{' '}
               <Link href="/register" className="font-medium text-teal-800 hover:text-teal-700">
-                Create an account
+                {t('auth.createAccount')}
               </Link>
             </p>
           )}
@@ -329,13 +423,13 @@ const Login = () => {
       {mode === '2fa' ? (
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="totp">Authenticator code</Label>
+            <Label htmlFor="totp">{t('auth.authenticatorCode')}</Label>
             <Input
               id="totp"
               inputMode="numeric"
               autoComplete="one-time-code"
               value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') onVerify2fa()
               }}
@@ -351,7 +445,7 @@ const Login = () => {
             disabled={loading}
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Verify & continue
+            {t('auth.verifyContinue')}
           </Button>
 
           <Button
@@ -363,7 +457,7 @@ const Login = () => {
               setTotpCode('')
             }}
           >
-            Back to sign in
+            {t('auth.backToSignIn')}
           </Button>
         </div>
       ) : null}
@@ -371,7 +465,7 @@ const Login = () => {
       {mode === 'code' ? (
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="login-code">Login code</Label>
+            <Label htmlFor="login-code">{t('auth.loginCode')}</Label>
             <Input
               id="login-code"
               autoComplete="one-time-code"
@@ -392,7 +486,7 @@ const Login = () => {
             disabled={loading || normalizeLoginCodeInput(loginCode).length !== 8}
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign in with code
+            {t('auth.signInWithCode')}
           </Button>
 
           <Button
@@ -404,7 +498,7 @@ const Login = () => {
               setLoginCode('')
             }}
           >
-            Back to password sign in
+            {t('auth.backToPasswordSignIn')}
           </Button>
         </div>
       ) : null}

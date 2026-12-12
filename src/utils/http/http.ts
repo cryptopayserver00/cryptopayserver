@@ -15,6 +15,8 @@ export class Http {
   static logout = this.baseApiPath + '/user/logout'
   static send_reset_email = this.baseApiPath + '/user/send_reset_email'
   static reset_password = this.baseApiPath + '/user/reset_password'
+  static send_verify_email = this.baseApiPath + '/user/send_verify_email'
+  static verify_email = this.baseApiPath + '/user/verify_email'
 
   // apikey
   static find_apikey_setting = this.baseApiPath + '/apikey/find_apikey_setting'

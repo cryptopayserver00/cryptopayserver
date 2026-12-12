@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SiteLogo } from '@/components/Logo/SiteLogo'
 import { Menu } from 'lucide-react'
@@ -10,6 +11,7 @@ type HomeHeaderProps = {
 }
 
 const HomeHeader = ({ showMenuButton = false, onMenuClick }: HomeHeaderProps) => {
+  const { t } = useTranslation()
   const { storeName } = useStorePresistStore(
     useShallow((state) => ({
       storeName: state.storeName,
@@ -24,7 +26,7 @@ const HomeHeader = ({ showMenuButton = false, onMenuClick }: HomeHeaderProps) =>
             variant="ghost"
             size="icon"
             className="h-10 w-10 shrink-0"
-            aria-label="Open menu"
+            aria-label={t('public.home.openMenu')}
             onClick={onMenuClick}
           >
             <Menu className="h-5 w-5" />

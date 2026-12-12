@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -20,6 +21,7 @@ export function ThemeToggle({
   collapsed = false,
   className,
 }: ThemeToggleProps) {
+  const { t } = useTranslation()
   const { userTheme, setUserTheme } = useUserPresistStore(
     useShallow((state) => ({
       userTheme: state.userTheme as UserTheme,
@@ -28,6 +30,8 @@ export function ThemeToggle({
   )
 
   const [dark, setDark] = useState(false)
+  const toggleLabel = dark ? t('common.switchToLight') : t('common.switchToDark')
+  const toggleTitle = dark ? t('common.lightMode') : t('common.darkMode')
 
   useEffect(() => {
     setDark(resolveIsDark(userTheme))
@@ -51,8 +55,8 @@ export function ThemeToggle({
         type="button"
         variant="outline"
         size="icon"
-        aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-        title={dark ? 'Light mode' : 'Dark mode'}
+        aria-label={toggleLabel}
+        title={toggleTitle}
         onClick={() => toggle(!dark)}
         className={cn(
           'fixed bottom-4 left-4 z-[60] h-11 w-11 rounded-full border bg-background/90 shadow-lg backdrop-blur-md',
@@ -69,8 +73,8 @@ export function ThemeToggle({
     return (
       <button
         type="button"
-        aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-        title={dark ? 'Light mode' : 'Dark mode'}
+        aria-label={toggleLabel}
+        title={toggleTitle}
         onClick={() => toggle(!dark)}
         className={cn(
           'mb-2 flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors',
@@ -97,14 +101,14 @@ export function ThemeToggle({
           <Sun className="h-4 w-4 shrink-0 text-foreground" />
         )}
         <Label htmlFor="cps-dark-mode" className="cursor-pointer text-sm font-medium">
-          Dark mode
+          {t('common.darkMode')}
         </Label>
       </div>
       <Switch
         id="cps-dark-mode"
         checked={dark}
         onCheckedChange={toggle}
-        aria-label="Toggle dark mode"
+        aria-label={t('common.darkMode')}
       />
     </div>
   )

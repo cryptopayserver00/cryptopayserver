@@ -1,0 +1,281 @@
+{
+  "welcome": {
+    "capabilities": "機能",
+    "payments": "決済",
+    "wallets": "ウォレット",
+    "plugins": "プラグイン",
+    "pricing": "料金",
+    "faq": "よくある質問",
+    "signIn": "ログイン",
+    "getStarted": "はじめる",
+    "startAccepting": "決済を受け付ける",
+    "viewSource": "ソースを見る",
+    "heroTitle": "自分で管理するインフラで、暗号資産決済を。",
+    "heroBody": "Bitcoin、Lightning、EVM、Solana、TRON、TON などに対応する、セルフホスト型の請求書・ウォレット・出金・ストアプラグイン — 鍵や取引履歴をカストディに預けません。",
+    "builtForMerchants": "事業者向けに設計",
+    "capabilitiesTitle": "ダッシュボードと同じ基盤 — 請求書からウォレット、プラグインまで。",
+    "capabilitiesBody": "CryptoPayServer はこのスタックの背後にあるオープンソースゲートウェイ：チェックアウト、出金、レポート、自社ホストのマルチチェーン、埋め込み可能なストアプラグイン。",
+    "ctaTitle": "localhost:8888 で動かすか、独自インスタンスをデプロイ。",
+    "ctaBody": "アプリ内でメインネットとテストネットを切り替え、統合中は faucet で資金を受け取り、準備ができたら本番へ。",
+    "createAccount": "アカウント作成",
+    "readDocs": "ドキュメントを読む",
+    "footerTag": "MIT · セルフホスト",
+    "capabilityCards": [
+      {
+        "title": "請求書",
+        "body": "固定レートのチェックアウト：QR コード、有効期限、部分入金、リアルタイムステータス — UI またはストア API キーから作成。"
+      },
+      {
+        "title": "支払いリクエスト",
+        "body": "共有しやすいページを何度でも開ける。部分入金を追跡し、満額になるまで管理。"
+      },
+      {
+        "title": "Pull Payments と出金",
+        "body": "返金・リワード・受取型の引き出し。出金はストアウォレットからアドレス帳の宛先へ。"
+      },
+      {
+        "title": "マルチチェーンウォレット",
+        "body": "1 つのシードで UTXO、EVM、Solana、TRON、TON、XRP — 残高、手数料見積もり、送受信、Lightning。"
+      },
+      {
+        "title": "Webhook とレポート",
+        "body": "バックエンド向けの署名付き決済コールバック、エクスポート可能な取引一覧とストアレポート。"
+      },
+      {
+        "title": "セルフホスト前提",
+        "body": "鍵は自社インフラに保持。セッション、オプションの 2FA、RBAC、MIT ライセンス — カストディ手数料なし。"
+      }
+    ],
+    "flows": [
+      {
+        "title": "請求書",
+        "items": [
+          "ダッシュボードまたは API から作成",
+          "発行時に法定通貨レートを固定",
+          "QR とディープリンクでチェックアウト",
+          "期限切れと決済を自動処理"
+        ]
+      },
+      {
+        "title": "リクエスト",
+        "items": [
+          "公開支払いページ",
+          "1 リンクを何度でも再利用",
+          "部分入金を追跡",
+          "支払い完了時に通知"
+        ]
+      },
+      {
+        "title": "Pull と出金",
+        "items": [
+          "受取可能な返金を発行",
+          "出金先を承認",
+          "ストアウォレットから送信",
+          "取引画面で監査"
+        ]
+      }
+    ],
+    "paymentsTitle": "ひとつの決済画面で、受取・リクエスト・返金・出金。",
+    "paymentsBody": "「決済」で使っている機能と同じ：請求書、リクエスト、Pull Payments、出金、取引、レポート。",
+    "walletsTitle": "1 シード、複数ネットワーク — ストアを離れずに資産管理。",
+    "walletsBody": "ウォレット管理、チェーン別送信画面、アドレス帳、Lightning バックエンド接続時は Lightning も。",
+    "walletPoints": [
+      {
+        "title": "資産とネットワーク",
+        "body": "有効なチェーンの残高をダッシュボードに表示。開発中はワンタップでメインネットとテストネットを切り替え。"
+      },
+      {
+        "title": "送信・受信・Lightning",
+        "body": "手数料コントロール付きのオンチェーン送信、受取アドレス、接続した Bitcoin Lightning バックエンド。"
+      },
+      {
+        "title": "アドレス帳",
+        "body": "ストアとネットワークごとによく使う宛先を保存し、送信・出金画面ですぐ選択。"
+      },
+      {
+        "title": "ウォレット運用",
+        "body": "ニーモニックまたは秘密鍵のインポート、パスワード保護、バックアップリマインダー、ストア単位のウォレット管理。"
+      }
+    ],
+    "pluginsTitle": "カストディを譲らずにストアを拡張。",
+    "pluginsBody": "「プラグイン」内の組み込みアプリ — ストアに紐づき、同じウォレットと請求書に決済。",
+    "storeOperations": "ストア運用",
+    "storeOperationsTitle": "日々の店舗運営を支える設定。",
+    "storeOps": [
+      {
+        "title": "公開ストアページ",
+        "body": "ブランディング付きで /s/{slug} を公開し、買い手を自社管理のページへ誘導。"
+      },
+      {
+        "title": "API キー",
+        "body": "ストア API キー（X-API-Key）を発行し、自社バックエンドから請求書を作成。"
+      },
+      {
+        "title": "チームとセキュリティ",
+        "body": "ロールベースのストアアクセス、セッション Cookie、オプションの TOTP 2FA、メールリセット。"
+      },
+      {
+        "title": "通知",
+        "body": "決済イベントのアプリ内アラートで、入金をリアルタイムに把握。"
+      }
+    ],
+    "howItWorks": "仕組み",
+    "howItWorksTitle": "空のサーバーから、最初の入金済み請求書まで。",
+    "steps": [
+      {
+        "n": "01",
+        "title": "ストアとウォレットを作成",
+        "body": "登録、ストア開設、ニーモニックの生成またはインポート、受け付けるコインを有効化。"
+      },
+      {
+        "n": "02",
+        "title": "チェックアウトを設定",
+        "body": "レート、Webhook、API キー、オプションのプラグイン — PoS、Pay Button、Shopify。"
+      },
+      {
+        "n": "03",
+        "title": "請求書を発行",
+        "body": "チェーンと資産を選択しレートを固定、支払いページを共有するかボタンを埋め込み。"
+      },
+      {
+        "n": "04",
+        "title": "オンチェーンで決済",
+        "body": "資金が確認されるとステータスが更新。統合中はテストネット faucet を利用。"
+      }
+    ],
+    "ledger": {
+      "title": "ライブ台帳",
+      "demoBadge": "testnet · demo",
+      "kindInvoice": "請求書",
+      "kindRequest": "リクエスト",
+      "kindPayout": "出金",
+      "statusSettled": "決済完了",
+      "statusProcessing": "処理中",
+      "statusPending": "保留",
+      "statusSent": "送信済み"
+    },
+    "pluginCards": [
+      {
+        "title": "Point of Sale",
+        "body": "タブレット向けカート、キーパッド、固定表示で対面の暗号資産チェックアウト。"
+      },
+      {
+        "title": "Pay Button",
+        "body": "任意のサイトに埋め込み、CryptoPayServer の請求書を開く支払いボタン。"
+      },
+      {
+        "title": "Crowdfund",
+        "body": "目標に向けた寄付を集め、オンチェーン決済を透明に。"
+      },
+      {
+        "title": "Shopify",
+        "body": "Shopify ストアフロントを接続し、注文をセルフホストゲートウェイで決済。"
+      }
+    ]
+  },
+  "pricing": {
+    "title": "料金",
+    "pageDesc": "無料でセルフホスト、または Cloud / Enterprise をお任せ — 決済額の従量手数料は一切なし。",
+    "sectionEyebrow": "料金",
+    "sectionTitle": "CryptoPayServer の 3 つの運用形態 — 全プランで決済手数料ゼロ。",
+    "sectionBody": "Free はフルセルフホスト。Cloud はマネージドホスティング。Enterprise はホワイトラベル、SLA、深い連携のカスタム見積り。Cloud / Enterprise は Telegram でお問い合わせください。",
+    "whatsIncluded": "含まれるもの",
+    "perMonth": "/月",
+    "faqEyebrow": "よくある質問",
+    "faqTitle": "よくある質問",
+    "recommended": "おすすめ",
+    "plans": {
+      "free": {
+        "badge": "セルフホスト",
+        "name": "Free",
+        "price": "$0",
+        "priceNote": "永久 · MIT オープンソース",
+        "summary": "自社の VPS やノート PC で CryptoPayServer を運用。製品フル機能、ソフトウェア料金ゼロ、決済手数料ゼロ — 必要なのはインフラとオンチェーン手数料のみ。",
+        "cta": "ソースを見てデプロイ",
+        "includes": [
+          "ゲートウェイ一式：請求書、支払いリクエスト、Pull Payments、出金",
+          "マルチチェーンウォレット（UTXO、EVM、Solana、TRON、TON、XRP + Lightning）",
+          "ストア API キー、署名 Webhook、レポート、RBAC",
+          "プラグイン（PoS、Pay Button、Crowdfund、Shopify コネクタ）",
+          "公開ストアページ /s/{slug} とテストネット faucet ワークフロー",
+          "MySQL、Redis、TLS、バックアップ、Blockscan は自社運用",
+          "ドキュメントと Telegram のコミュニティサポート"
+        ]
+      },
+      "cloud": {
+        "badge": "人気",
+        "name": "Cloud",
+        "price": "$49",
+        "priceNote": "月額 · 毎月請求",
+        "summary": "専用 CryptoPayServer インスタンスを当社がホスト・運用 — 同じゼロ手数料の決済基盤を、DevOps 負担なく。鍵の自己管理を保ちつつ稼働を任せたい事業者向け。",
+        "cta": "Telegram で相談",
+        "includes": [
+          "Free のすべてをマネージドインフラで提供",
+          "専用インスタンス（ストアとデータを分離）",
+          "TLS、アップグレード、ヘルスチェック、定期バックアップを代行",
+          "パスワードリセット・メール確認用の SMTP / システムメール設定",
+          "障害・バージョンアップの優先対応",
+          "オプションでカスタムドメインをインスタンスに向け可能",
+          "決済ボリュームのプラットフォーム手数料は引き続きゼロ"
+        ]
+      },
+      "enterprise": {
+        "badge": "カスタム",
+        "name": "Enterprise",
+        "price": "カスタム",
+        "priceNote": "スタックと SLA に応じて見積り",
+        "summary": "ホワイトラベル、マルチリージョン / マルチテナント運用、EC 深い連携、専任サポートチャネル。短いスコープ確認後にお見積り。",
+        "cta": "Telegram で連絡",
+        "includes": [
+          "Cloud のすべてを本番負荷に合わせてスケール",
+          "ホワイトラベル、カスタムドメイン、SSO / IdP オプション",
+          "アーキテクチャレビュー：HA、バックアップ/リストア演習、オブザーバビリティ",
+          "カスタム API と Webhook 連携（Shopify、予約、ERP など）",
+          "必要に応じて Escrow / CREATE2 / マルチシグ出金プレイブック",
+          "運用・財務チーム向けトレーニング",
+          "合意した応答目標の Telegram / メール専任サポート",
+          "NDA 下の商用条件 — 見積りのみ、公開価格表なし"
+        ]
+      }
+    },
+    "faqs": [
+      {
+        "q": "CryptoPayServer は決済から手数料を取りますか？",
+        "a": "いいえ。ソフトウェア料金は Free（$0 セルフホスト）、Cloud（定額月額）、Enterprise（カスタム）のみです。請求書ボリュームの割合はありません — お支払いいただくのはブロックチェーンのネットワーク手数料だけです。"
+      },
+      {
+        "q": "Free と Cloud の違いは？",
+        "a": "Free は同じオープンソース製品をご自身で運用（Docker/VPS）。Cloud は当社が運用代行：サーバー、TLS、アップグレード、バックアップを担当し、非カストディのストアウォレットはそのままご利用いただけます。"
+      },
+      {
+        "q": "秘密鍵は誰が保持しますか？",
+        "a": "お客様です。CryptoPayServer は非カストディ：ニーモニックと鍵はウォレット設定内に残ります。Cloud でも動くのはお客様のインスタンスであり、当社は事業者資金を預かりません。"
+      },
+      {
+        "q": "Enterprise の料金はどう得られますか？",
+        "a": "CryptoPayServer の Telegram チャネルに、取引量、チェーン、連携ニーズをお送りください。スコープに応じた見積りを返信します — Enterprise の公開価格表はありません。"
+      },
+      {
+        "q": "Free から後でアップグレードできますか？",
+        "a": "はい。ストアデータのエクスポート/移行、またはマネージドインスタンスへの同一スキーマのデプロイが可能です。多くのチームは Free やテストネットで試し、本番運用で Cloud または Enterprise へ移行します。"
+      },
+      {
+        "q": "メール確認と 2FA は含まれますか？",
+        "a": "全プランで利用可能です。セルフホストの Free では SMTP と SESSION_SECRET の設定が必要。Cloud と Enterprise ではマネージド設定にメール配線が含まれます。"
+      }
+    ]
+  },
+  "common": {
+    "docs": "ドキュメント",
+    "telegram": "Telegram",
+    "github": "GitHub",
+    "language": "言語",
+    "learnMore": "詳しく見る"
+  },
+  "nav": {
+    "dashboard": "ダッシュボード",
+    "pricing": "料金",
+    "faq": "よくある質問"
+  },
+  "Contact us": "お問い合わせ"
+}

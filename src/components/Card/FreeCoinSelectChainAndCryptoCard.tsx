@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ExternalLink, Search } from 'lucide-react'
@@ -26,6 +27,7 @@ interface SelectType {
 }
 
 export default function FreeCoinSelectChainAndCryptoCard(props: SelectType) {
+  const { t } = useTranslation()
   const [blockchains, setBlockchains] = useState<BLOCKCHAIN[]>([])
   const [selectCoinItem, setSelectCoinItem] = useState<COIN>()
   const [open, setOpen] = useState(false)
@@ -63,13 +65,13 @@ export default function FreeCoinSelectChainAndCryptoCard(props: SelectType) {
           className="pl-9"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search chain or coin…"
+          placeholder={t('coinSelect.searchPlaceholder')}
         />
       </div>
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          No chains match “{query}”.
+          {t('coinSelect.noChainsMatch', { query })}
         </div>
       ) : (
         <Accordion type="single" collapsible className="w-full space-y-2">
@@ -103,7 +105,7 @@ export default function FreeCoinSelectChainAndCryptoCard(props: SelectType) {
                   {faucets.length > 0 ? (
                     <div className="mb-3 rounded-md border border-dashed bg-muted/40 px-3 py-2.5">
                       <p className="text-xs font-medium text-muted-foreground">
-                        Third-party faucets
+                        {t('coinSelect.thirdPartyFaucets')}
                       </p>
                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                         {faucets.map((faucet) => (
@@ -143,7 +145,7 @@ export default function FreeCoinSelectChainAndCryptoCard(props: SelectType) {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{coinItem.name}</p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {coinItem.isMainCoin ? 'Native' : 'Token'}
+                            {coinItem.isMainCoin ? t('coinSelect.native') : t('coinSelect.token')}
                           </p>
                         </div>
                       </button>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/navigation'
 import { Loader2, ShieldCheck } from 'lucide-react'
 
@@ -15,8 +16,6 @@ import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletSetupLayout } from '../../WalletSetupLayout'
 
-const CREATE_STEPS = ['Choose', 'Create', 'Secure', 'Backup']
-
 type SelectMems = {
   index: number
   selectArrays: string[]
@@ -24,7 +23,17 @@ type SelectMems = {
 }
 
 const PhraseBackupConfirm = () => {
+  const { t } = useTranslation()
   const router = useRouter()
+  const createSteps = useMemo(
+    () => [
+      t('wallets.setup.stepChoose'),
+      t('wallets.setup.stepCreate'),
+      t('wallets.setup.stepSecure'),
+      t('wallets.setup.stepBackup'),
+    ],
+    [t]
+  )
   const [selectMems, setSelectMems] = useState<SelectMems[]>([])
   const [phrase, setPhrase] = useState<string[]>([])
   const [selectWord, setSelectWord] = useState<Record<number, string>>({})
@@ -210,9 +219,9 @@ const PhraseBackupConfirm = () => {
 
   return (
     <WalletSetupLayout
-      title="Confirm your mnemonic phrase"
-      description="Select the correct word for each prompted position to prove you recorded the phrase."
-      steps={CREATE_STEPS}
+      title={t('wallets.setup.confirmPhraseTitle')}
+      description={t('wallets.setup.createNewDesc')}
+      steps={createSteps}
       currentStep={4}
       backHref="/wallet/phrase/backup"
     >

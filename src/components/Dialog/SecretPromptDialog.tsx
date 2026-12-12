@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { useSecretPromptStore } from '@/lib/store/secret-prompt'
 
 export default function SecretPromptDialog() {
+  const { t } = useTranslation()
   const { open, pending, settle } = useSecretPromptStore(
     useShallow((state) => ({
       open: state.open,
@@ -55,7 +57,7 @@ export default function SecretPromptDialog() {
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{pending?.title || 'Confirm'}</DialogTitle>
+          <DialogTitle>{pending?.title || t('dialogs.secretPrompt.defaultTitle')}</DialogTitle>
           {pending?.description ? (
             <DialogDescription>{pending.description}</DialogDescription>
           ) : null}
@@ -82,9 +84,11 @@ export default function SecretPromptDialog() {
           ))}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => settle(null)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
-            <Button type="submit">{pending?.confirmLabel || 'Continue'}</Button>
+            <Button type="submit">
+              {pending?.confirmLabel || t('dialogs.secretPrompt.submit')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

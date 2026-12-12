@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import {
@@ -17,6 +18,7 @@ import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 
 export const Rates = () => {
+  const { t } = useTranslation()
   const [priceSource, setPriceSource] = useState<string>(PRICE_RESOURCE[0])
 
   const { storeId, setStorePriceSource } = useStorePresistStore(
@@ -44,7 +46,6 @@ export const Rates = () => {
 
       if (response.result) {
         const src = String(response.data.priceSource || '')
-        // Legacy Kraken was never wired — normalize to CoinGecko in UI.
         setPriceSource(src === 'Kraken' ? 'CoinGecko' : src || PRICE_RESOURCE[0])
       }
     } catch (e) {
@@ -63,7 +64,7 @@ export const Rates = () => {
     try {
       if (!isValidPriceResource(priceSource)) {
         setSnackSeverity('error')
-        setSnackMessage('Please select a valid price source')
+        setSnackMessage(t('settings.shared.validPriceSource'))
         setSnackOpen(true)
         return
       }
@@ -76,13 +77,13 @@ export const Rates = () => {
       if (response.result) {
         setStorePriceSource(priceSource)
         setSnackSeverity('success')
-        setSnackMessage('Saved successfully!')
+        setSnackMessage(t('settings.shared.savedSuccessfully'))
         setSnackOpen(true)
 
         await init(storeId)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed. Please try again later.')
+        setSnackMessage(t('settings.shared.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -96,13 +97,13 @@ export const Rates = () => {
   return (
     <div className="space-y-6 max-w-xl">
       <div className="space-y-4">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Rates</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">{t('settings.rates.title')}</h3>
 
         <div className="space-y-2">
-          <Label>Preferred Price Source</Label>
+          <Label>{t('settings.rates.preferredPriceSource')}</Label>
           <Select value={priceSource} onValueChange={(val) => setPriceSource(val)}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select price source" />
+              <SelectValue placeholder={t('settings.rates.selectPriceSource')} />
             </SelectTrigger>
             <SelectContent>
               {PRICE_RESOURCE &&
@@ -115,8 +116,7 @@ export const Rates = () => {
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground pt-1">
-            Current rates source is {priceSource}. Preferred source is tried first; if unavailable,
-            node falls back to CoinGecko → Binance → CoinCap. Binance/CoinCap are USD-only.
+            {t('settings.rates.sourceHint', { priceSource })}
           </p>
         </div>
       </div>
@@ -127,7 +127,7 @@ export const Rates = () => {
           onClick={onClickSave}
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-8"
         >
-          Save
+          {t('common.save')}
         </Button>
       </div>
     </div>

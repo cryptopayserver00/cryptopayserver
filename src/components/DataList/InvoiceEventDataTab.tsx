@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Table,
   TableBody,
@@ -21,6 +22,7 @@ interface RowType {
 
 export function InvoiceEventDataTab(params: { orderId: number }) {
   const { orderId } = params
+  const { t } = useTranslation()
 
   const [rows, setRows] = useState<RowType[]>([])
 
@@ -50,7 +52,7 @@ export function InvoiceEventDataTab(params: { orderId: number }) {
           setRows(rows)
         } else {
           setSnackSeverity('error')
-          setSnackMessage('Could not load data.')
+          setSnackMessage(t('common.loadFailed'))
           setSnackOpen(true)
         }
       } catch (e) {
@@ -71,8 +73,8 @@ export function InvoiceEventDataTab(params: { orderId: number }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[220px]">Date</TableHead>
-            <TableHead>Message</TableHead>
+            <TableHead className="w-[220px]">{t('payments.invoiceEvents.date')}</TableHead>
+            <TableHead>{t('payments.invoiceEvents.message')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -88,7 +90,7 @@ export function InvoiceEventDataTab(params: { orderId: number }) {
           ) : (
             <TableRow>
               <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
-                No events found
+                {t('payments.invoiceEvents.noEvents')}
               </TableCell>
             </TableRow>
           )}

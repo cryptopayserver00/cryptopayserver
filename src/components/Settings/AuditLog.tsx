@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, Eye, RefreshCw } from 'lucide-react'
 import {
   Table,
@@ -30,10 +31,7 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
-import {
-  AUDIT_CATEGORY,
-  AUDIT_CATEGORY_LABELS,
-} from '@/packages/constants'
+import { AUDIT_CATEGORY } from '@/packages/constants'
 
 type AuditRow = {
   id: number
@@ -64,13 +62,6 @@ function formatTime(value: string | null | undefined) {
   }
 }
 
-function outcomeBadge(outcome: string) {
-  if (outcome === 'success') return <Badge variant="default">Success</Badge>
-  if (outcome === 'failure') return <Badge variant="destructive">Failure</Badge>
-  if (outcome === 'denied') return <Badge variant="secondary">Denied</Badge>
-  return <Badge variant="outline">{outcome}</Badge>
-}
-
 function formatMetadata(metadata: unknown) {
   if (metadata == null) return null
   if (typeof metadata === 'string') return metadata
@@ -82,6 +73,7 @@ function formatMetadata(metadata: unknown) {
 }
 
 export const AuditLog = () => {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<AuditRow[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -132,7 +124,7 @@ export const AuditLog = () => {
         setRows([])
         setTotal(0)
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Failed to load audit log')
+        setSnackMessage(response.message || t('settings.auditLog.failedToLoad'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -144,7 +136,21 @@ export const AuditLog = () => {
     } finally {
       setLoading(false)
     }
-  }, [storeId, userId, page, category, actorQuery, setSnackSeverity, setSnackMessage, setSnackOpen])
+  }, [storeId, userId, page, category, actorQuery, setSnackSeverity, setSnackMessage, setSnackOpen, t])
+
+  const outcomeBadge = (outcome: string) => {
+    const label =
+      outcome === 'success' || outcome === 'failure' || outcome === 'denied'
+        ? t(`settings.auditLog.outcomes.${outcome}`)
+        : outcome
+    if (outcome === 'success') return <Badge variant="default">{label}</Badge>
+    if (outcome === 'failure') return <Badge variant="destructive">{label}</Badge>
+    if (outcome === 'denied') return <Badge variant="secondary">{label}</Badge>
+    return <Badge variant="outline">{label}</Badge>
+  }
+
+  const categoryLabel = (categoryId: string, fallback?: string) =>
+    t(`settings.auditLog.categories.${categoryId}`, { defaultValue: fallback || categoryId })
 
   useEffect(() => {
     void load()
@@ -155,16 +161,14 @@ export const AuditLog = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">Audit log</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Store-scoped history of sensitive actions: wallet keys, payouts, team and role changes.
-        </p>
+        <h2 className="text-lg font-semibold tracking-tight">{t('settings.auditLog.title')}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t('settings.auditLog.description')}</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">Category</p>
+            <p className="text-xs text-muted-foreground">{t('settings.shared.category')}</p>
             <Select
               value={category}
               onValueChange={(v) => {
@@ -173,20 +177,20 @@ export const AuditLog = () => {
               }}
             >
               <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="All categories" />
+                <SelectValue placeholder={t('settings.auditLog.allCategories')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
+                <SelectItem value={ALL_CATEGORIES}>{t('settings.auditLog.allCategories')}</SelectItem>
                 {Object.values(AUDIT_CATEGORY).map((id) => (
                   <SelectItem key={id} value={id}>
-                    {AUDIT_CATEGORY_LABELS[id] || id}
+                    {categoryLabel(id)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">Actor email / id</p>
+            <p className="text-xs text-muted-foreground">{t('settings.auditLog.actorFilterLabel')}</p>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -198,18 +202,18 @@ export const AuditLog = () => {
               <Input
                 value={actor}
                 onChange={(e) => setActor(e.target.value)}
-                placeholder="Filter by actor"
+                placeholder={t('settings.auditLog.actorFilterPlaceholder')}
                 className="w-[220px]"
               />
               <Button type="submit" variant="secondary">
-                Filter
+                {t('settings.shared.filter')}
               </Button>
             </form>
           </div>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('settings.shared.refresh')}
         </Button>
       </div>
 
@@ -217,11 +221,11 @@ export const AuditLog = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[160px]">When</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead className="hidden md:table-cell">Actor</TableHead>
-              <TableHead className="hidden lg:table-cell">Category</TableHead>
-              <TableHead className="w-[90px]">Outcome</TableHead>
+              <TableHead className="w-[160px]">{t('settings.shared.when')}</TableHead>
+              <TableHead>{t('settings.auditLog.action')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('settings.shared.actor')}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t('settings.shared.category')}</TableHead>
+              <TableHead className="w-[90px]">{t('settings.shared.outcome')}</TableHead>
               <TableHead className="w-[70px]" />
             </TableRow>
           </TableHeader>
@@ -229,7 +233,7 @@ export const AuditLog = () => {
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                  {loading ? 'Loading…' : 'No audit events yet.'}
+                  {loading ? t('settings.shared.loading') : t('settings.auditLog.empty')}
                 </TableCell>
               </TableRow>
             ) : (
@@ -248,7 +252,7 @@ export const AuditLog = () => {
                     {row.actorEmail || (row.actorUserId ? `#${row.actorUserId}` : '—')}
                   </TableCell>
                   <TableCell className="hidden align-top text-sm lg:table-cell">
-                    {row.categoryLabel}
+                    {categoryLabel(row.category, row.categoryLabel)}
                   </TableCell>
                   <TableCell className="align-top">{outcomeBadge(row.outcome)}</TableCell>
                   <TableCell className="align-top">
@@ -256,7 +260,7 @@ export const AuditLog = () => {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="View details"
+                      aria-label={t('settings.shared.viewDetails')}
                       onClick={() => setDetail(row)}
                     >
                       <Eye className="h-4 w-4" />
@@ -270,9 +274,7 @@ export const AuditLog = () => {
       </div>
 
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <p>
-          {total} event{total === 1 ? '' : 's'}
-        </p>
+        <p>{t('settings.auditLog.eventsTotal', { count: total })}</p>
         <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -283,9 +285,7 @@ export const AuditLog = () => {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span>
-            {page} / {totalPages}
-          </span>
+          <span>{t('settings.auditLog.pageOf', { page, totalPages })}</span>
           <Button
             type="button"
             variant="outline"
@@ -303,54 +303,58 @@ export const AuditLog = () => {
           <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{detail.actionLabel}</DialogTitle>
-              <DialogDescription>Audit event #{detail.id}</DialogDescription>
+              <DialogDescription>
+                {t('settings.auditLog.detailTitle', { id: detail.id })}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2">
-                <span className="text-muted-foreground">Outcome</span>
+                <span className="text-muted-foreground">{t('settings.shared.outcome')}</span>
                 {outcomeBadge(detail.outcome)}
               </div>
               <div>
-                <p className="text-muted-foreground">When</p>
+                <p className="text-muted-foreground">{t('settings.shared.when')}</p>
                 <p>{formatTime(detail.createdAt)}</p>
               </div>
               <div>
-                <p className="text-muted-foreground">Actor</p>
+                <p className="text-muted-foreground">{t('settings.shared.actor')}</p>
                 <p>
                   {detail.actorEmail || '—'}
-                  {detail.actorUserId ? ` (user #${detail.actorUserId})` : ''}
+                  {detail.actorUserId
+                    ? t('settings.auditLog.actorUserSuffix', { userId: detail.actorUserId })
+                    : ''}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-muted-foreground">Category</p>
-                  <p>{detail.categoryLabel}</p>
+                  <p className="text-muted-foreground">{t('settings.shared.category')}</p>
+                  <p>{categoryLabel(detail.category, detail.categoryLabel)}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Action id</p>
+                  <p className="text-muted-foreground">{t('settings.shared.actionId')}</p>
                   <p className="font-mono text-xs break-all">{detail.action}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Resource</p>
+                  <p className="text-muted-foreground">{t('settings.shared.resource')}</p>
                   <p className="font-mono text-xs break-all">
                     {detail.resourceType || '—'}
                     {detail.resourceId ? ` #${detail.resourceId}` : ''}
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">IP</p>
+                  <p className="text-muted-foreground">{t('settings.shared.ip')}</p>
                   <p className="font-mono text-xs">{detail.ip || '—'}</p>
                 </div>
               </div>
               {detail.summary ? (
                 <div>
-                  <p className="text-muted-foreground">Summary</p>
+                  <p className="text-muted-foreground">{t('settings.shared.summary')}</p>
                   <p>{detail.summary}</p>
                 </div>
               ) : null}
               {formatMetadata(detail.metadata) ? (
                 <div>
-                  <p className="text-muted-foreground">Metadata</p>
+                  <p className="text-muted-foreground">{t('settings.shared.metadata')}</p>
                   <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap break-words">
                     {formatMetadata(detail.metadata)}
                   </pre>

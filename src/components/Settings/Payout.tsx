@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NumericInput } from '@/components/ui/numeric-input'
@@ -30,6 +31,7 @@ import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const Payout = () => {
+  const { t } = useTranslation()
   const [id, setId] = useState<number>(0)
   const [isConfigure, setIsConfigure] = useState<boolean>(false)
   const [configureChain, setConfigureChain] = useState<CHAINS>(CHAINS.BITCOIN)
@@ -107,13 +109,13 @@ const Payout = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage(t('settings.shared.updatedSuccessfully'))
         setSnackOpen(true)
 
         setIsConfigure(false)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Update failed!')
+        setSnackMessage(response.message || t('settings.shared.updateFailedShort'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -131,32 +133,32 @@ const Payout = () => {
       <GuideChecklist
         guideId="settings-payout"
         storeId={storeId}
-        title="Payout & multisig guide"
-        description="EOA auto-send is simplest. Tron Multisig needs on-chain Account Permission first."
+        title={t('settings.payout.guide.title')}
+        description={t('settings.payout.guide.description')}
         steps={[
           {
             id: 'configure-chain',
-            title: 'Open Configure for Tron (or your payout chain)',
-            description: 'Set interval, fee target, and approval requirements.',
+            title: t('settings.payout.guide.steps.configureChain.title'),
+            description: t('settings.payout.guide.steps.configureChain.description'),
             markable: true,
           },
           {
             id: 'eoa-or-multisig',
-            title: 'Choose EOA or Multisig mode',
-            description: 'Multisig is Tron-only here. Set permission id (often 2) and signature threshold.',
+            title: t('settings.payout.guide.steps.eoaOrMultisig.title'),
+            description: t('settings.payout.guide.steps.eoaOrMultisig.description'),
             markable: true,
             done: isConfigure && payoutMode === 'multisig',
           },
           {
             id: 'account-permission',
-            title: 'Set Account Permission on the from-wallet',
-            description: 'CPS settings are a checklist only — the chain permission must already exist.',
+            title: t('settings.payout.guide.steps.accountPermission.title'),
+            description: t('settings.payout.guide.steps.accountPermission.description'),
             markable: true,
           },
           {
             id: 'flow',
-            title: 'Propose → Sign → Broadcast',
-            description: 'From Payouts or an invoice escrow panel after creating a multisig proposal.',
+            title: t('settings.payout.guide.steps.flow.title'),
+            description: t('settings.payout.guide.steps.flow.description'),
             href: '/payments/payouts',
             markable: true,
           },
@@ -167,16 +169,14 @@ const Payout = () => {
         <div className="space-y-8">
           <div className="space-y-2">
             <h3 className="text-xl font-semibold tracking-tight text-foreground">
-              Payout Processors
+              {t('settings.payout.processorsTitle')}
             </h3>
-            <p className="text-sm text-muted-foreground">
-              Payout Processors allow CryptoPay Server to handle payouts in an automated way.
-            </p>
+            <p className="text-sm text-muted-foreground">{t('settings.payout.processorsIntro')}</p>
           </div>
 
           <div className="space-y-4">
             <h3 className="text-xl font-semibold tracking-tight text-foreground">
-              Automated Crypto Sender
+              {t('settings.payout.automatedSenderTitle')}
             </h3>
 
             <div className="pt-2">
@@ -201,7 +201,9 @@ const Payout = () => {
         <div className="space-y-6 max-w-xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-semibold tracking-tight text-foreground">
-              {FindChainNamesByChains(configureChain)} Payout Processors
+              {t('settings.payout.configureTitle', {
+                chainName: FindChainNamesByChains(configureChain),
+              })}
             </h3>
             <Button
               variant="outline"
@@ -210,12 +212,14 @@ const Payout = () => {
                 setIsConfigure(false)
               }}
             >
-              Back
+              {t('settings.shared.back')}
             </Button>
           </div>
 
           <p className="text-sm text-muted-foreground">
-            Set a schedule for automated {FindChainNamesByChains(configureChain)} Payouts.
+            {t('settings.payout.scheduleHint', {
+              chainName: FindChainNamesByChains(configureChain),
+            })}
           </p>
 
           <div className="flex items-center space-x-3 pt-2">
@@ -225,7 +229,7 @@ const Payout = () => {
               onCheckedChange={setShowApprovePayoutProcess}
             />
             <Label htmlFor="instant-payouts" className="cursor-pointer">
-              Process approved payouts instantly
+              {t('settings.payout.processApprovedInstantly')}
             </Label>
           </div>
 
@@ -239,18 +243,16 @@ const Payout = () => {
             />
             <div className="space-y-1">
               <Label htmlFor="auto-send" className="cursor-pointer">
-                Enable EOA auto-send (broadcast)
+                {t('settings.payout.eoaAutoSend')}
               </Label>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Cron sends Awaiting Payment payouts from the store payment hot wallet when mode is
-                EOA. Requires <code className="text-[11px]">crypto_amount</code> on each payout.
-                Escrow emergency pause still blocks escrow sources. Multisig stays manual.
+                {t('settings.payout.eoaAutoSendHint')}
               </p>
             </div>
           </div>
 
           <div className="space-y-2 pt-2">
-            <Label htmlFor="interval">Interval*</Label>
+            <Label htmlFor="interval">{t('settings.payout.interval')}</Label>
             <div className="relative w-64">
               <NumericInput
                 id="interval"
@@ -260,13 +262,13 @@ const Payout = () => {
                 className="pr-20"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-                minutes
+                {t('settings.shared.minutes')}
               </span>
             </div>
           </div>
 
           <div className="space-y-2 pt-2">
-            <Label htmlFor="fee-block-target">Fee block target*</Label>
+            <Label htmlFor="fee-block-target">{t('settings.payout.feeBlockTarget')}</Label>
             <div className="relative w-64">
               <NumericInput
                 id="fee-block-target"
@@ -276,13 +278,13 @@ const Payout = () => {
                 className="pr-16"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-                blocks
+                {t('settings.shared.blocks')}
               </span>
             </div>
           </div>
 
           <div className="space-y-2 pt-2">
-            <Label htmlFor="threshold">Threshold*</Label>
+            <Label htmlFor="threshold">{t('settings.payout.threshold')}</Label>
             <div className="relative w-64">
               <NumericInput
                 id="threshold"
@@ -292,16 +294,14 @@ const Payout = () => {
                 className="pr-14"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-                USD
+                {t('settings.shared.usd')}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground pt-1">
-              Auto-send only includes payouts whose fiat amount is ≥ this USD threshold (0 = all).
-            </p>
+            <p className="text-xs text-muted-foreground pt-1">{t('settings.payout.thresholdHint')}</p>
           </div>
 
           <div className="space-y-2 pt-4">
-            <Label>Payout execution mode</Label>
+            <Label>{t('settings.payout.executionMode')}</Label>
             <Select
               value={payoutMode}
               onValueChange={(v) => {
@@ -314,32 +314,31 @@ const Payout = () => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="eoa">EOA (single-key wallet send)</SelectItem>
+                <SelectItem value="eoa">{t('settings.payout.modeEoa')}</SelectItem>
                 <SelectItem value="multisig" disabled={configureChain !== CHAINS.TRON}>
-                  Multisig (Tron Account Permission)
+                  {t('settings.payout.modeMultisig')}
                 </SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              EOA keeps the current Send flow. Multisig builds unsigned transfers for threshold
-              signatures (Tron only).
-            </p>
+            <p className="text-xs text-muted-foreground">{t('settings.payout.executionModeHint')}</p>
           </div>
 
           {payoutMode === 'multisig' && (
             <div className="space-y-4 rounded-md border p-4">
               <div className="space-y-2">
-                <Label>Permission id</Label>
+                <Label>{t('settings.payout.multisig.permissionId')}</Label>
                 <NumericInput
                   className="w-64"
                   value={multisigPermissionId}
                   onValueChange={setMultisigPermissionId}
                   maxDecimals={0}
                 />
-                <p className="text-xs text-muted-foreground">Usually Active permission id = 2.</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('settings.payout.multisig.permissionIdHint')}
+                </p>
               </div>
               <div className="space-y-2">
-                <Label>Signature threshold</Label>
+                <Label>{t('settings.payout.multisig.signatureThreshold')}</Label>
                 <NumericInput
                   className="w-64"
                   value={multisigThreshold}
@@ -348,14 +347,14 @@ const Payout = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Signer addresses (comma-separated)</Label>
+                <Label>{t('settings.payout.multisig.signerAddresses')}</Label>
                 <Input
                   value={multisigSigners}
                   onChange={(e) => setMultisigSigners(e.target.value)}
-                  placeholder="TSigner1…, TSigner2…"
+                  placeholder={t('settings.payout.multisig.signerPlaceholder')}
                 />
                 <p className="text-xs text-muted-foreground">
-                  UI checklist only — on-chain Account Permission remains authoritative.
+                  {t('settings.payout.multisig.signerHint')}
                 </p>
               </div>
             </div>
@@ -367,7 +366,7 @@ const Payout = () => {
               onClick={onClickSave}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-8"
             >
-              Save
+              {t('common.save')}
             </Button>
           </div>
         </div>
@@ -409,6 +408,7 @@ interface RowType {
 }
 
 function StorePayoutTable(props: TableType) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
 
   const { userId, network } = useUserPresistStore(
@@ -493,10 +493,10 @@ function StorePayoutTable(props: TableType) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Payment Method</TableHead>
-            <TableHead>Mode</TableHead>
-            <TableHead>Auto-send</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>{t('settings.shared.paymentMethod')}</TableHead>
+            <TableHead>{t('settings.shared.mode')}</TableHead>
+            <TableHead>{t('settings.shared.autoSend')}</TableHead>
+            <TableHead className="text-right">{t('settings.shared.actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -506,11 +506,13 @@ function StorePayoutTable(props: TableType) {
                 <TableCell className="font-medium">{FindChainNamesByChains(row.chainId)}</TableCell>
                 <TableCell className="uppercase text-muted-foreground">{row.payoutMode}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  {row.autoSend && row.payoutMode === 'eoa' ? 'On' : 'Off'}
+                  {row.autoSend && row.payoutMode === 'eoa'
+                    ? t('settings.shared.on')
+                    : t('settings.shared.off')}
                 </TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="sm" onClick={() => onClickConfigure(row)}>
-                    Configure
+                    {t('settings.shared.configure')}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -518,7 +520,7 @@ function StorePayoutTable(props: TableType) {
           ) : (
             <TableRow>
               <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                No rows
+                {t('settings.shared.noRows')}
               </TableCell>
             </TableRow>
           )}

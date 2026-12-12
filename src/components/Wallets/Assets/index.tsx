@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -110,6 +111,7 @@ function getSendPath(chainId: number): string | null {
 }
 
 export default function MyAssets() {
+  const { t } = useTranslation()
   const [assetWallet, setAssetWallet] = useState<AssetWalletType>()
   const [chainName, setChainName] = useState<CHAINNAMES>(CHAINNAMES.BITCOIN)
   const [alignment, setAlignment] = useState<string>(WALLET_ITEM_TYPE.TOKENS)
@@ -226,9 +228,15 @@ export default function MyAssets() {
   const handleCopyAddress = async () => {
     if (!assetWallet?.address) return
     await navigator.clipboard.writeText(String(assetWallet.address))
-    setSnackMessage('Address copied')
+    setSnackMessage(t('wallets.assets.addressCopied'))
     setSnackSeverity('success')
     setSnackOpen(true)
+  }
+
+  const tabLabel = (val: string) => {
+    const key = `wallets.assets.tabs.${val}`
+    const translated = t(key)
+    return translated === key ? val : translated
   }
 
   const selectedCoinData = assetWallet?.coins.find((c) => c.coin === selectCoin)
@@ -239,26 +247,26 @@ export default function MyAssets() {
     return (
       <PageShell>
         <PageHeader
-          title="My assets"
-          description="Balances and on-chain activity for the active store wallet."
+          title={t('wallets.assets.title')}
+          description={t('wallets.assets.descriptionEmpty')}
         />
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-start gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" />
               <div>
-                <p className="font-medium">No active wallet</p>
+                <p className="font-medium">{t('wallets.assets.noActiveWallet')}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Create or import a wallet for this store to view balances.
+                  {t('wallets.assets.noActiveWalletDesc')}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
-                <Link href="/wallet/create">Create wallet</Link>
+                <Link href="/wallet/create">{t('wallets.assets.createWallet')}</Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link href="/wallets/manage">Wallet management</Link>
+                <Link href="/wallets/manage">{t('wallets.assets.walletManagement')}</Link>
               </Button>
             </div>
           </CardContent>
@@ -270,13 +278,13 @@ export default function MyAssets() {
   return (
     <PageShell className="max-w-7xl">
       <PageHeader
-        title="My assets"
-        description="Balances and recent activity for the selected network."
+        title={t('wallets.assets.title')}
+        description={t('wallets.assets.description')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select value={chainName} onValueChange={(val) => setChainName(val as CHAINNAMES)}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select network" />
+                <SelectValue placeholder={t('wallets.assets.selectNetwork')} />
               </SelectTrigger>
               <SelectContent>
                 {chainOptions.map((item) => (
@@ -298,7 +306,7 @@ export default function MyAssets() {
             <Button variant="outline" size="sm" asChild>
               <Link href="/wallets/manage/wallet" className="gap-1.5">
                 <Wallet className="h-4 w-4" />
-                {assetWallet?.walletName || 'Wallet'}
+                {assetWallet?.walletName || t('wallets.assets.walletFallback')}
               </Link>
             </Button>
           </div>
@@ -309,12 +317,12 @@ export default function MyAssets() {
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Total on {chainName}
+              {t('wallets.assets.totalOn', { chain: chainName })}
             </p>
             {loading && !assetWallet ? (
               <div className="mt-2 flex items-center gap-2 text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span className="text-sm">Loading balances…</span>
+                <span className="text-sm">{t('wallets.assets.loadingBalances')}</span>
               </div>
             ) : (
               <p className="mt-1 text-3xl font-semibold tracking-tight">
@@ -337,11 +345,11 @@ export default function MyAssets() {
             ) : null}
             <Button size="sm" onClick={onClickSend} className="gap-1.5">
               <ArrowUpRight className="h-4 w-4" />
-              Send
+              {t('wallets.assets.send')}
             </Button>
             <Button size="sm" variant="secondary" onClick={onClickReceive} className="gap-1.5">
               <ArrowDownLeft className="h-4 w-4" />
-              Receive
+              {t('wallets.assets.receive')}
             </Button>
           </div>
         </CardContent>
@@ -353,10 +361,10 @@ export default function MyAssets() {
             const isLive = (WALLET_ITEM_LIVE as readonly string[]).includes(val)
             return (
               <TabsTrigger key={val} value={val} className="gap-1.5 capitalize">
-                {val}
+                {tabLabel(val)}
                 {!isLive ? (
                   <span className="rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    Soon
+                    {t('wallets.assets.soon')}
                   </span>
                 ) : null}
               </TabsTrigger>
@@ -366,7 +374,7 @@ export default function MyAssets() {
       </Tabs>
 
       {loading && !assetWallet ? (
-        <LoadingBlock label="Loading assets…" />
+        <LoadingBlock label={t('wallets.assets.loadingAssets')} />
       ) : null}
 
       {alignment === WALLET_ITEM_TYPE.TOKENS ? (
@@ -379,8 +387,8 @@ export default function MyAssets() {
           <div className="space-y-2 lg:col-span-5">
             {(blockchain?.coins ?? []).length === 0 ? (
               <ComingSoonPanel
-                title="No coins for this network"
-                description="Switch network or enable coins in Wallet management."
+                title={t('wallets.assets.noCoinsNetwork')}
+                description={t('wallets.assets.enableCoinsHint')}
               />
             ) : (
               blockchain?.coins.map((coin) => {
@@ -471,7 +479,9 @@ export default function MyAssets() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-xl font-semibold">{selectedCoinMeta.name}</h2>
-                        {selectedCoinMeta.isMainCoin ? <Badge>Main coin</Badge> : null}
+                        {selectedCoinMeta.isMainCoin ? (
+                          <Badge>{t('wallets.assets.mainCoin')}</Badge>
+                        ) : null}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         <span className="text-lg font-medium">
@@ -501,14 +511,24 @@ export default function MyAssets() {
                   <div className="flex items-center gap-1">
                     {blockchain?.websiteUrl ? (
                       <Button variant="ghost" size="icon" asChild>
-                        <a href={blockchain.websiteUrl} target="_blank" rel="noreferrer" aria-label="Website">
+                        <a
+                          href={blockchain.websiteUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={t('wallets.assets.website')}
+                        >
                           <Globe className="h-4 w-4" />
                         </a>
                       </Button>
                     ) : null}
                     {blockchain?.explorerUrl ? (
                       <Button variant="ghost" size="icon" asChild>
-                        <a href={blockchain.explorerUrl} target="_blank" rel="noreferrer" aria-label="Explorer">
+                        <a
+                          href={blockchain.explorerUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={t('wallets.assets.explorer')}
+                        >
                           <Compass className="h-4 w-4" />
                         </a>
                       </Button>
@@ -523,7 +543,7 @@ export default function MyAssets() {
                           )}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="Contract"
+                          aria-label={t('wallets.assets.contract')}
                         >
                           <ExternalLink className="h-4 w-4" />
                         </a>
@@ -532,7 +552,7 @@ export default function MyAssets() {
                     <Button variant="ghost" size="icon" asChild>
                       <Link
                         href={`/wallets/assets/token?chain=${assetWallet?.chainId}&coin=${selectCoin}`}
-                        aria-label="Token details"
+                        aria-label={t('wallets.assets.tokenDetails')}
                       >
                         <Eye className="h-4 w-4" />
                       </Link>
@@ -543,7 +563,7 @@ export default function MyAssets() {
                 <Card>
                   <CardContent className="pt-6">
                     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Your balance
+                      {t('wallets.assets.yourBalance')}
                     </p>
                     <p className="mt-2 text-3xl font-semibold">
                       <SensitiveValue
@@ -568,34 +588,32 @@ export default function MyAssets() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Button className="h-16 flex-col gap-1" onClick={onClickSend}>
                     <ArrowUpRight className="h-4 w-4" />
-                    <span className="text-xs">Send</span>
+                    <span className="text-xs">{t('wallets.assets.send')}</span>
                   </Button>
                   <Button className="h-16 flex-col gap-1" variant="secondary" onClick={onClickReceive}>
                     <ArrowDownLeft className="h-4 w-4" />
-                    <span className="text-xs">Receive</span>
+                    <span className="text-xs">{t('wallets.assets.receive')}</span>
                   </Button>
                   <Button className="h-16 flex-col gap-1" variant="outline" asChild>
                     <Link href={`/wallets/assets/token?chain=${assetWallet?.chainId}&coin=${selectCoin}`}>
                       <Eye className="h-4 w-4" />
-                      <span className="text-xs">Details</span>
+                      <span className="text-xs">{t('wallets.assets.details')}</span>
                     </Link>
                   </Button>
                   <Button className="h-16 flex-col gap-1" variant="outline" asChild>
                     <Link href="/payments/transactions">
                       <Layers className="h-4 w-4" />
-                      <span className="text-xs">All txs</span>
+                      <span className="text-xs">{t('wallets.assets.allTxs')}</span>
                     </Link>
                   </Button>
                 </div>
 
-                <p className="text-xs text-muted-foreground">
-                  Swap, stake, buy, and sell are not part of this self-hosted payment stack yet.
-                </p>
+                <p className="text-xs text-muted-foreground">{t('wallets.assets.actionsHint')}</p>
               </>
             ) : (
               <ComingSoonPanel
-                title="Select a token"
-                description="Choose a coin on the left to see balance and actions."
+                title={t('wallets.assets.selectToken')}
+                description={t('wallets.assets.selectTokenHint')}
               />
             )}
           </div>
@@ -605,9 +623,9 @@ export default function MyAssets() {
       {alignment === WALLET_ITEM_TYPE.TRANSACTIONS ? (
         <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold">Transactions</h2>
+            <h2 className="text-lg font-semibold">{t('wallets.assets.transactionsTitle')}</h2>
             <p className="text-sm text-muted-foreground">
-              Recent on-chain activity for this wallet address on {chainName}.
+              {t('wallets.assets.transactionsDesc', { chain: chainName })}
             </p>
           </div>
           {assetWallet?.address && assetWallet?.chainId ? (
@@ -620,8 +638,8 @@ export default function MyAssets() {
             />
           ) : (
             <ComingSoonPanel
-              title="No address for this network"
-              description="This wallet does not have an address on the selected chain yet."
+              title={t('wallets.assets.noAddressNetwork')}
+              description={t('wallets.assets.noAddressYet')}
             />
           )}
         </div>
@@ -638,8 +656,8 @@ export default function MyAssets() {
           />
         ) : (
           <ComingSoonPanel
-            title="No address for this network"
-            description="This wallet does not have an address on the selected chain yet."
+            title={t('wallets.assets.noAddressNetwork')}
+            description={t('wallets.assets.noAddressYet')}
           />
         )
       ) : null}
@@ -655,8 +673,8 @@ export default function MyAssets() {
           />
         ) : (
           <ComingSoonPanel
-            title="No address for this network"
-            description="This wallet does not have an address on the selected chain yet."
+            title={t('wallets.assets.noAddressNetwork')}
+            description={t('wallets.assets.noAddressYet')}
           />
         )
       ) : null}
@@ -672,8 +690,8 @@ export default function MyAssets() {
           />
         ) : (
           <ComingSoonPanel
-            title="No address for this network"
-            description="This wallet does not have an address on the selected chain yet."
+            title={t('wallets.assets.noAddressNetwork')}
+            description={t('wallets.assets.noAddressYet')}
           />
         )
       ) : null}

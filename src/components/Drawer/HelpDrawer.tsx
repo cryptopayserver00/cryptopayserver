@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { HelpCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   Accordion,
@@ -8,47 +9,52 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Separator } from '@/components/ui/separator'
+import { CPS_DOCS_URL, CPS_TELEGRAM_URL } from '@/packages/constants/pricing'
 
 interface DrawerType {
   openDrawer: boolean
   setOpenDrawer: (value: boolean) => void
 }
 
-const FAQ_ITEMS = [
-  {
-    question: 'What is CryptoPayServer?',
-    answer:
-      'CryptoPayServer is a leading coin payment processor. CryptoPayServer makes it possible for you to send and receive transactions very quickly using the crypto network.',
-  },
-  {
-    question: 'What is CryptoPayServer wallet?',
-    answer:
-      "A wallet is a software program that allows you to send and receive crypto from others in the network. It keeps track of your balance and transaction history. Each wallet has its own address, which functions similarly to your bank account's account number. There are lots of wallets available. Picking the right one is a matter of personal preference.",
-  },
-  {
-    question: 'How to make the payment?',
-    answer: (
-      <div className="space-y-1.5">
-        <p>There are many ways to pay:</p>
-        <p className="pt-1 font-medium">QR Code</p>
-        <ol className="list-inside list-decimal space-y-1 text-muted-foreground">
-          <li>Open your onchain wallet and tap scan.</li>
-          <li>Scan the QR code.</li>
-          <li>Tap Pay, and you&apos;re done!</li>
-        </ol>
-      </div>
-    ),
-  },
-]
+type FaqItem = { q: string; a: string }
 
 export default function HelpDrawer(props: DrawerType) {
+  const { t } = useTranslation()
+  const pricingFaqs = t('pricing.faqs', { returnObjects: true })
+  const faqList: FaqItem[] = Array.isArray(pricingFaqs) ? (pricingFaqs as FaqItem[]) : []
+
+  const items: { question: string; answer: React.ReactNode }[] = [
+    {
+      question: t('help.whatIsCps'),
+      answer: t('help.whatIsCpsAnswer'),
+    },
+    {
+      question: t('help.howToPay'),
+      answer: (
+        <div className="space-y-1.5">
+          <p>{t('help.howToPayIntro')}</p>
+          <p className="pt-1 font-medium">{t('help.howToPayQr')}</p>
+          <ol className="list-inside list-decimal space-y-1 text-muted-foreground">
+            <li>{t('help.howToPayStep1')}</li>
+            <li>{t('help.howToPayStep2')}</li>
+            <li>{t('help.howToPayStep3')}</li>
+          </ol>
+        </div>
+      ),
+    },
+    ...faqList.map((item) => ({
+      question: item.q,
+      answer: item.a,
+    })),
+  ]
+
   return (
     <Dialog open={props.openDrawer} onOpenChange={props.setOpenDrawer}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HelpCircle className="h-5 w-5" />
-            Help
+            {t('help.title')}
           </DialogTitle>
         </DialogHeader>
 
@@ -56,7 +62,7 @@ export default function HelpDrawer(props: DrawerType) {
 
         <div className="space-y-6">
           <Accordion type="single" collapsible className="w-full">
-            {FAQ_ITEMS.map((item, index) => (
+            {items.map((item, index) => (
               <AccordionItem key={index} value={`item-${index}`}>
                 <AccordionTrigger className="text-left text-sm">{item.question}</AccordionTrigger>
                 <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
@@ -67,18 +73,25 @@ export default function HelpDrawer(props: DrawerType) {
           </Accordion>
 
           <div className="space-y-1.5 rounded-lg border p-4">
-            <p className="text-sm font-medium">More Questions?</p>
+            <p className="text-sm font-medium">{t('help.moreQuestions')}</p>
             <p className="text-sm text-muted-foreground">
-              You can reach out to us{' '}
               <Link
-                href="https://docs.cryptopayserver.online"
+                href={CPS_DOCS_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="text-primary underline-offset-4 hover:underline"
               >
-                here
-              </Link>{' '}
-              for more information
+                {t('common.docs')}
+              </Link>
+              {' · '}
+              <Link
+                href={CPS_TELEGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                {t('common.telegram')}
+              </Link>
             </p>
           </div>
         </div>

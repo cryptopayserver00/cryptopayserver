@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Check, Copy, Loader2, QrCode, RefreshCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { SectionHeader } from '@/components/Common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,6 +14,7 @@ import { useShallow } from 'zustand/react/shallow'
 type CodeStatus = 'idle' | 'pending' | 'used' | 'expired'
 
 const LoginCodes = () => {
+  const { t } = useTranslation()
   const [displayCode, setDisplayCode] = useState('')
   const [qrValue, setQrValue] = useState('')
   const [remainingSec, setRemainingSec] = useState(0)
@@ -71,7 +73,7 @@ const LoginCodes = () => {
           if (next === 'used') {
             setStatus('used')
             clearTimers()
-            showSnack('success', 'Login code used — other device is signed in')
+            showSnack('success', t('account.loginCodes.usedSnack'))
           } else if (next === 'expired') {
             setStatus('expired')
             clearTimers()
@@ -81,7 +83,7 @@ const LoginCodes = () => {
         }
       }, 2000)
     },
-    [clearTimers, showSnack]
+    [clearTimers, showSnack, t]
   )
 
   const startCountdown = useCallback(
@@ -106,7 +108,7 @@ const LoginCodes = () => {
       setLoading(true)
       const response: any = await axios.post(Http.create_login_code, {})
       if (!response.result || !response.data?.rawCode) {
-        showSnack('error', response.message || 'Failed to create login code')
+        showSnack('error', response.message || t('account.loginCodes.createFailed'))
         return
       }
 
@@ -143,35 +145,30 @@ const LoginCodes = () => {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      showSnack('error', 'Could not copy code')
+      showSnack('error', t('account.loginCodes.couldNotCopy'))
     }
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <SectionHeader
-        title="Login codes"
-        description="Sign in on another device with a one-time code from this already authenticated session."
+        title={t('account.loginCodes.title')}
+        description={t('account.loginCodes.description')}
       />
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <QrCode className="h-4 w-4" />
-            Scan or enter code
+            {t('account.loginCodes.scanTitle')}
           </CardTitle>
-          <CardDescription>
-            Open <span className="font-medium text-foreground">/login</span> on your other device,
-            scan this QR code, or type the code below. Codes expire in about two minutes and can
-            only be used once. Two-factor authentication is skipped when signing in with a login
-            code.
-          </CardDescription>
+          <CardDescription>{t('account.loginCodes.scanDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {status === 'idle' && loading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Generating login code…
+              {t('account.loginCodes.generating')}
             </div>
           ) : null}
 
@@ -182,7 +179,7 @@ const LoginCodes = () => {
                   <QRCodeSVG value={qrValue} width={220} height={220} />
                 ) : (
                   <div className="flex h-[220px] w-[220px] items-center justify-center text-sm text-muted-foreground">
-                    No code
+                    {t('account.loginCodes.noCode')}
                   </div>
                 )}
               </div>
@@ -190,7 +187,7 @@ const LoginCodes = () => {
               <div className="flex min-w-0 flex-1 flex-col gap-4">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Login code
+                    {t('account.loginCodes.loginCode')}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <p className="font-mono text-3xl font-semibold tracking-[0.2em] text-foreground">
@@ -202,7 +199,7 @@ const LoginCodes = () => {
                       size="icon"
                       onClick={onCopy}
                       disabled={!displayCode || status !== 'pending'}
-                      aria-label="Copy login code"
+                      aria-label={t('account.loginCodes.copyCodeAria')}
                     >
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     </Button>
@@ -211,7 +208,7 @@ const LoginCodes = () => {
 
                 {status === 'pending' ? (
                   <p className="text-sm text-muted-foreground">
-                    Expires in{' '}
+                    {t('account.loginCodes.expiresIn')}{' '}
                     <span className="font-medium text-foreground tabular-nums">
                       {remainingSec}s
                     </span>
@@ -220,12 +217,12 @@ const LoginCodes = () => {
 
                 {status === 'used' ? (
                   <p className="text-sm font-medium text-teal-800">
-                    Code used — the other device is signed in.
+                    {t('account.loginCodes.codeUsed')}
                   </p>
                 ) : null}
 
                 {status === 'expired' ? (
-                  <p className="text-sm text-muted-foreground">This code has expired.</p>
+                  <p className="text-sm text-muted-foreground">{t('account.loginCodes.codeExpired')}</p>
                 ) : null}
 
                 <div className="flex flex-wrap gap-2">
@@ -240,11 +237,13 @@ const LoginCodes = () => {
                     ) : (
                       <RefreshCw className="h-4 w-4" />
                     )}
-                    {status === 'pending' ? 'Generate new code' : 'Generate code'}
+                    {status === 'pending'
+                      ? t('account.loginCodes.generateNewCode')
+                      : t('account.loginCodes.generateCode')}
                   </Button>
                   {status === 'used' || status === 'expired' ? (
                     <Button type="button" variant="ghost" onClick={resetCode}>
-                      Clear
+                      {t('account.loginCodes.clear')}
                     </Button>
                   ) : null}
                 </div>
@@ -255,7 +254,7 @@ const LoginCodes = () => {
           {status === 'idle' && !loading ? (
             <Button type="button" onClick={() => void generateCode()} className="gap-2">
               <RefreshCw className="h-4 w-4" />
-              Generate login code
+              {t('account.loginCodes.generateLoginCode')}
             </Button>
           ) : null}
         </CardContent>

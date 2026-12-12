@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,6 +45,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 export const Users = () => {
+  const { t } = useTranslation()
   const [email, setEmail] = useState<string>('')
   const [userRole, setUserRole] = useState<string>('')
   const [role, setRole] = useState<string[]>([])
@@ -79,7 +81,7 @@ export const Users = () => {
 
       if (!email || email === '' || !IsValidEmail(email)) {
         setSnackSeverity('error')
-        setSnackMessage('Please enter a valid email')
+        setSnackMessage(t('settings.shared.validEmail'))
         setSnackOpen(true)
         return
       }
@@ -93,11 +95,11 @@ export const Users = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Add successful!')
+        setSnackMessage(t('settings.shared.addSuccessful'))
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Add failed!')
+        setSnackMessage(t('settings.shared.addFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -146,26 +148,26 @@ export const Users = () => {
       <GuideChecklist
         guideId="settings-users"
         storeId={storeId}
-        title="Team access guide"
-        description="Invitees must already have a CPS account with that email."
+        title={t('settings.users.guide.title')}
+        description={t('settings.users.guide.description')}
         steps={[
           {
             id: 'roles',
-            title: 'Review Roles permissions',
-            description: 'Owner / Manager / Employee / Guest or a custom role.',
+            title: t('settings.users.guide.steps.roles.title'),
+            description: t('settings.users.guide.steps.roles.description'),
             href: '/settings?tab=roles',
             markable: true,
           },
           {
             id: 'invite',
-            title: 'Invite by email with the least privilege needed',
-            description: 'They get a Team invite in-app notification when enabled.',
+            title: t('settings.users.guide.steps.invite.title'),
+            description: t('settings.users.guide.steps.invite.description'),
             markable: true,
           },
           {
             id: '2fa',
-            title: 'Ask signers to enable 2FA',
-            description: 'Anyone who can approve payouts or broadcast should harden login.',
+            title: t('settings.users.guide.steps.2fa.title'),
+            description: t('settings.users.guide.steps.2fa.description'),
             href: '/account?tab=tfauthentication',
             markable: true,
           },
@@ -173,29 +175,31 @@ export const Users = () => {
       />
 
       <div className="space-y-2">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Store Users</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">
+          {t('settings.users.title')}
+        </h3>
         <p className="text-sm text-muted-foreground">
-          Give other registered CryptoPay Server users access to your store. See the{' '}
+          {t('settings.users.descriptionPrefix')}{' '}
           <Link
             href="/settings?tab=roles"
             className="text-primary underline underline-offset-4 hover:text-primary/80"
           >
-            roles
+            {t('settings.users.rolesLink')}
           </Link>{' '}
-          for granted permissions.
+          {t('settings.users.descriptionSuffix')}
         </p>
       </div>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-3xl">
         <Input
-          placeholder="user@example.com"
+          placeholder={t('settings.users.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="flex-1"
         />
         <Select value={userRole} onValueChange={(val) => setUserRole(val)}>
           <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Select role" />
+            <SelectValue placeholder={t('settings.shared.selectRole')} />
           </SelectTrigger>
           <SelectContent>
             {role &&
@@ -212,7 +216,7 @@ export const Users = () => {
           onClick={onClickAddUser}
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium min-w-[120px]"
         >
-          Add User
+          {t('settings.users.addUser')}
         </Button>
       </div>
 
@@ -239,6 +243,7 @@ interface TableType {
 }
 
 function StoreUserTable(props: TableType) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [openDialog, setOpenDialog] = useState<boolean>(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
@@ -314,11 +319,11 @@ function StoreUserTable(props: TableType) {
         await init(userId, storeId)
 
         setSnackSeverity('success')
-        setSnackMessage('Change successful!')
+        setSnackMessage(t('settings.shared.changeSuccessful'))
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Change failed!')
+        setSnackMessage(t('settings.shared.changeFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -341,7 +346,7 @@ function StoreUserTable(props: TableType) {
         await init(userId, storeId)
 
         setSnackSeverity('success')
-        setSnackMessage('Removed successfully!')
+        setSnackMessage(t('settings.shared.removedSuccessfully'))
         setSnackOpen(true)
         setPendingDeleteId(null)
       }
@@ -370,9 +375,9 @@ function StoreUserTable(props: TableType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('settings.shared.email')}</TableHead>
+              <TableHead>{t('settings.shared.role')}</TableHead>
+              <TableHead className="text-right">{t('settings.shared.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -393,7 +398,7 @@ function StoreUserTable(props: TableType) {
                           setOpenDialog(true)
                         }}
                       >
-                        Change Role
+                        {t('settings.users.table.changeRole')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -401,7 +406,7 @@ function StoreUserTable(props: TableType) {
                         className="text-destructive hover:text-destructive"
                         onClick={() => setPendingDeleteId(row.rid)}
                       >
-                        Remove
+                        {t('settings.shared.remove')}
                       </Button>
                     </div>
                   </TableCell>
@@ -410,7 +415,7 @@ function StoreUserTable(props: TableType) {
             ) : (
               <TableRow>
                 <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                  No rows
+                  {t('settings.shared.noRows')}
                 </TableCell>
               </TableRow>
             )}
@@ -426,13 +431,13 @@ function StoreUserTable(props: TableType) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove store user?</AlertDialogTitle>
+            <AlertDialogTitle>{t('settings.users.table.removeTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This user will lose access to the store until invited again.
+              {t('settings.users.table.removeDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => {
@@ -440,7 +445,7 @@ function StoreUserTable(props: TableType) {
                 if (pendingDeleteId !== null) onClickRemove(pendingDeleteId)
               }}
             >
-              Remove user
+              {t('settings.users.table.removeUser')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -449,13 +454,13 @@ function StoreUserTable(props: TableType) {
       <Dialog open={openDialog} onOpenChange={(open) => !open && handleDialogClose()}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Edit {email}</DialogTitle>
+            <DialogTitle>{t('settings.users.table.editTitle', { email })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <Label>New role</Label>
+            <Label>{t('settings.users.table.newRole')}</Label>
             <Select value={userRole} onValueChange={(val) => setUserRole(val)}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select new role" />
+                <SelectValue placeholder={t('settings.shared.selectNewRole')} />
               </SelectTrigger>
               <SelectContent>
                 {props.defaultRole &&
@@ -470,14 +475,14 @@ function StoreUserTable(props: TableType) {
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={handleDialogClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={async () => {
                 await onClickChangeRole()
               }}
             >
-              Change Role
+              {t('settings.users.table.changeRole')}
             </Button>
           </DialogFooter>
         </DialogContent>

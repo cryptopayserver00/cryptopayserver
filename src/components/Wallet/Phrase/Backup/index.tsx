@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/navigation'
 import { Copy, Eye, EyeOff, Loader2, ShieldAlert } from 'lucide-react'
 
@@ -14,9 +15,17 @@ import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletSetupLayout } from '../../WalletSetupLayout'
 
-const CREATE_STEPS = ['Choose', 'Create', 'Secure', 'Backup']
-
 const PhraseBackup = () => {
+  const { t } = useTranslation()
+  const createSteps = useMemo(
+    () => [
+      t('wallets.setup.stepChoose'),
+      t('wallets.setup.stepCreate'),
+      t('wallets.setup.stepSecure'),
+      t('wallets.setup.stepBackup'),
+    ],
+    [t]
+  )
   const router = useRouter()
   const [phrase, setPhrase] = useState<string[]>([])
   const [revealed, setRevealed] = useState(false)
@@ -127,9 +136,9 @@ const PhraseBackup = () => {
 
   return (
     <WalletSetupLayout
-      title="Record your mnemonic phrase"
-      description="Write these words down offline and keep them safe. Anyone with this phrase can control the wallet."
-      steps={CREATE_STEPS}
+      title={t('wallets.setup.backupTitle')}
+      description={t('wallets.setup.createNewDesc')}
+      steps={createSteps}
       currentStep={4}
       backHref="/wallet/phrase/intro"
     >

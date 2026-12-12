@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { Key, Plus, ArrowLeft, Trash2, Copy, Check } from 'lucide-react'
 import {
@@ -36,6 +37,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 
 const ApiKey = () => {
+  const { t } = useTranslation()
   const [page, setPage] = useState<number>(1)
   const [label, setLabel] = useState<string>('')
   const [isGenerating, setIsGenerating] = useState(false)
@@ -65,7 +67,7 @@ const ApiKey = () => {
   )
 
   if (!isStore) {
-    return <div className="py-20 text-center">No store found. Please create one first.</div>
+    return <div className="py-20 text-center">{t('account.noStore')}</div>
   }
 
   const onClickGenerateAPIKEY = async () => {
@@ -78,13 +80,13 @@ const ApiKey = () => {
 
       if (ids.length === 0) {
         setSnackSeverity('error')
-        setSnackMessage('Please turn on at least one permissions!')
+        setSnackMessage(t('account.apiKeys.needOnePermission'))
         setSnackOpen(true)
         return
       }
 
       const { promptAccountPassword } = await import('@/utils/wallet-password')
-      const accountPassword = await promptAccountPassword('Enter your account password to create API key')
+      const accountPassword = await promptAccountPassword(t('account.apiKeys.promptCreatePassword'))
       if (accountPassword === null) return
 
       setIsGenerating(true)
@@ -101,14 +103,14 @@ const ApiKey = () => {
         setCreatedApiKey(response.data?.apiKey || '')
         setCopiedCreated(false)
         setSnackSeverity('success')
-        setSnackMessage('API key created — copy it now, it will not be shown again.')
+        setSnackMessage(t('account.apiKeys.createdMessage'))
         setSnackOpen(true)
 
         clearData()
         setPage(1)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Save failed!')
+        setSnackMessage(t('common.saveFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -136,12 +138,12 @@ const ApiKey = () => {
       {page === 1 && (
         <>
           <SectionHeader
-            title="API keys"
-            description="Manage programmatic access to your instance."
+            title={t('account.apiKeys.title')}
+            description={t('account.apiKeys.description')}
             actions={
               <Button onClick={() => setPage(2)} className="gap-2">
                 <Plus className="h-4 w-4" />
-                Generate key
+                {t('account.apiKeys.generateKey')}
               </Button>
             }
           />
@@ -150,32 +152,32 @@ const ApiKey = () => {
             guideId="account-apikeys"
             storeId={storeId}
             compact
-            title="API key guide"
-            description="Keys are shown once. Prefer least privilege and rotate if leaked."
+            title={t('account.apiKeys.guideTitle')}
+            description={t('account.apiKeys.guideDescription')}
             steps={[
               {
                 id: 'label',
-                title: 'Generate with a clear label and minimal permissions',
-                description: 'Account password is required. Copy the plaintext immediately.',
+                title: t('account.apiKeys.guideLabel'),
+                description: t('account.apiKeys.guideLabelDesc'),
                 markable: true,
               },
               {
                 id: 'store',
-                title: 'Store the key in your secrets manager',
-                description: 'List view only shows a hint afterward.',
+                title: t('account.apiKeys.guideStore'),
+                description: t('account.apiKeys.guideStoreDesc'),
                 markable: true,
               },
               {
                 id: 'use',
-                title: 'Call APIs with X-API-Key',
-                description: 'Use for invoice create/release and other allowed scopes.',
+                title: t('account.apiKeys.guideUse'),
+                description: t('account.apiKeys.guideUseDesc'),
                 href: 'https://docs.cryptopayserver.online/integrations/custom-integration',
                 markable: true,
               },
               {
                 id: 'revoke',
-                title: 'Revoke unused keys',
-                description: 'Revocation triggers an in-app security notification when enabled.',
+                title: t('account.apiKeys.guideRevoke'),
+                description: t('account.apiKeys.guideRevokeDesc'),
                 markable: true,
               },
             ]}
@@ -184,10 +186,8 @@ const ApiKey = () => {
           {createdApiKey ? (
             <Card className="border-amber-200 bg-amber-50">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Copy your API key now</CardTitle>
-                <CardDescription>
-                  This is the only time the full key is shown. Store it securely.
-                </CardDescription>
+                <CardTitle className="text-base">{t('account.apiKeys.copyNowTitle')}</CardTitle>
+                <CardDescription>{t('account.apiKeys.copyNowDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <code className="flex-1 break-all rounded-md bg-white px-3 py-2 text-sm border">
@@ -203,16 +203,16 @@ const ApiKey = () => {
                       setCopiedCreated(true)
                     } catch {
                       setSnackSeverity('error')
-                      setSnackMessage('Copy failed')
+                      setSnackMessage(t('common.copyFailedShort'))
                       setSnackOpen(true)
                     }
                   }}
                 >
                   {copiedCreated ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copiedCreated ? 'Copied' : 'Copy'}
+                  {copiedCreated ? t('common.copied') : t('common.copy')}
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => setCreatedApiKey('')}>
-                  Dismiss
+                  {t('account.apiKeys.dismiss')}
                 </Button>
               </CardContent>
             </Card>
@@ -221,36 +221,35 @@ const ApiKey = () => {
           <Card>
             <CardContent className="pt-6">
               <p className="text-sm text-muted-foreground leading-relaxed">
-                The{' '}
-                <Link
-                  href="https://docs.cryptopayserver.online"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Greenfield API
-                </Link>{' '}
-                offers programmatic access to your instance. You can manage your CryptoPay Server
-                (e.g. stores, invoices, users) as well as automate workflows and integrations (see{' '}
-                <Link
-                  href="https://docs.cryptopayserver.online"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  use case examples
-                </Link>
-                ). For that you need the API keys, which can be generated here. Find more
-                information in the{' '}
-                <Link
-                  href="https://docs.cryptopayserver.online"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  API authentication docs
-                </Link>
-                .
+                <Trans
+                  i18nKey="account.apiKeys.greenfieldIntro"
+                  components={{
+                    greenfield: (
+                      <Link
+                        href="https://docs.cryptopayserver.online"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                      />
+                    ),
+                    examples: (
+                      <Link
+                        href="https://docs.cryptopayserver.online"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                      />
+                    ),
+                    authDocs: (
+                      <Link
+                        href="https://docs.cryptopayserver.online"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                      />
+                    ),
+                  }}
+                />
               </p>
             </CardContent>
           </Card>
@@ -263,9 +262,11 @@ const ApiKey = () => {
         <>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">Generate API key</h2>
+              <h2 className="text-lg font-semibold tracking-tight">
+                {t('account.apiKeys.generatePageTitle')}
+              </h2>
               <p className="text-sm text-muted-foreground mt-1">
-                Create a new key to access CryptoPay through its API
+                {t('account.apiKeys.generatePageDesc')}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -278,40 +279,36 @@ const ApiKey = () => {
                 className="gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back
+                {t('common.back')}
               </Button>
               <Button onClick={onClickGenerateAPIKEY} disabled={isGenerating} className="gap-2">
                 <Key className="h-4 w-4" />
-                {isGenerating ? 'Generating...' : 'Generate API Key'}
+                {isGenerating ? t('common.generating') : t('account.apiKeys.generateApiKey')}
               </Button>
             </div>
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle>Key details</CardTitle>
-              <CardDescription>
-                Give your key a label and select the permissions it should have
-              </CardDescription>
+              <CardTitle>{t('account.apiKeys.keyDetails')}</CardTitle>
+              <CardDescription>{t('account.apiKeys.keyDetailsDesc')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="label">Label</Label>
+                <Label htmlFor="label">{t('account.apiKeys.label')}</Label>
                 <Input
                   id="label"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  placeholder="e.g. Production server, CI pipeline..."
+                  placeholder={t('account.apiKeys.labelPlaceholder')}
                 />
               </div>
 
               <Separator />
 
               <div className="space-y-3">
-                <Label>Permissions</Label>
-                <p className="text-sm text-muted-foreground">
-                  Select at least one permission for this API key
-                </p>
+                <Label>{t('account.apiKeys.permissions')}</Label>
+                <p className="text-sm text-muted-foreground">{t('account.apiKeys.permissionsHint')}</p>
 
                 <div className="space-y-3 pt-1">
                   {permissions.map((item, index) => (
@@ -365,6 +362,7 @@ interface RowType {
 }
 
 function AccountApiKeyTable() {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [copiedId, setCopiedId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
@@ -419,7 +417,7 @@ function AccountApiKeyTable() {
         setRows(rows)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('common.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -443,7 +441,7 @@ function AccountApiKeyTable() {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Deleted successfully!')
+        setSnackMessage(t('common.deletedSuccessfully'))
         setSnackOpen(true)
         await init(userId, storeId)
       }
@@ -464,7 +462,7 @@ function AccountApiKeyTable() {
       setTimeout(() => setCopiedId(null), 2000)
     } catch {
       setSnackSeverity('error')
-      setSnackMessage('Failed to copy')
+      setSnackMessage(t('common.copyFailed'))
       setSnackOpen(true)
     }
   }
@@ -472,21 +470,21 @@ function AccountApiKeyTable() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Your API Keys</CardTitle>
+        <CardTitle className="text-base">{t('account.apiKeys.yourKeys')}</CardTitle>
         <CardDescription>
           {rows.length > 0
-            ? `${rows.length} key${rows.length > 1 ? 's' : ''} created`
-            : 'No API keys yet'}
+            ? t('account.apiKeys.keysCount', { count: rows.length })
+            : t('account.apiKeys.noKeysYet')}
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[180px]">Label</TableHead>
-              <TableHead>Key</TableHead>
-              <TableHead>Permissions</TableHead>
-              <TableHead className="text-right w-[100px]">Actions</TableHead>
+              <TableHead className="w-[180px]">{t('account.apiKeys.label')}</TableHead>
+              <TableHead>{t('account.apiKeys.key')}</TableHead>
+              <TableHead>{t('account.apiKeys.permissions')}</TableHead>
+              <TableHead className="text-right w-[100px]">{t('account.apiKeys.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -503,7 +501,7 @@ function AccountApiKeyTable() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 shrink-0"
-                        aria-label="Copy API key"
+                        aria-label={t('account.apiKeys.copyApiKeyAria')}
                         onClick={() => copyToClipboard(row.key, row.id)}
                       >
                         {copiedId === row.id ? (
@@ -532,7 +530,7 @@ function AccountApiKeyTable() {
                       onClick={() => setPendingDeleteId(row.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      {deletingId === row.id ? 'Deleting...' : 'Delete'}
+                      {deletingId === row.id ? t('common.deleting') : t('common.delete')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -542,8 +540,8 @@ function AccountApiKeyTable() {
                 <TableCell colSpan={4} className="h-32 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <Key className="h-8 w-8 opacity-40" />
-                    <p className="text-sm">No API keys found</p>
-                    <p className="text-xs">Generate your first key to get started</p>
+                    <p className="text-sm">{t('account.apiKeys.noKeysFound')}</p>
+                    <p className="text-xs">{t('account.apiKeys.noKeysFoundHint')}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -560,13 +558,11 @@ function AccountApiKeyTable() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Revoke API key?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Clients using this key will lose access immediately. This cannot be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('account.apiKeys.revokeTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('account.apiKeys.revokeDesc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletingId !== null}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deletingId !== null}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={deletingId !== null}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -577,7 +573,7 @@ function AccountApiKeyTable() {
                 }
               }}
             >
-              {deletingId !== null ? 'Deleting...' : 'Revoke key'}
+              {deletingId !== null ? t('common.deleting') : t('account.apiKeys.revokeKey')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

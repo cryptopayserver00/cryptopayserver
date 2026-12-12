@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import dayjs from 'dayjs'
 import Papa from 'papaparse'
@@ -19,6 +20,7 @@ import ReportDataGrid from '@/components/DataList/ReportDataGrid'
 import { CHAINNAMES } from '@/packages/constants/blockchain'
 import { useSnackPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 export interface RowType {
   id: number
@@ -90,6 +92,7 @@ function downloadReportCsv(rows: RowType[], filename: string) {
 }
 
 const Reporting = () => {
+  const { t } = useTranslation()
   const [reportStatus, setReportStatus] = useState<string>(REPORT_STATUS.All)
 
   const [startDateStr, setStartDateStr] = useState<string>(
@@ -110,7 +113,7 @@ const Reporting = () => {
   const onClickExport = () => {
     if (!rows.length) {
       setSnackSeverity('warning')
-      setSnackMessage('No rows to export for the selected filters.')
+      setSnackMessage(t('payments.reporting.noRowsToExport'))
       setSnackOpen(true)
       return
     }
@@ -118,12 +121,12 @@ const Reporting = () => {
     try {
       downloadReportCsv(rows, `report-${dayjs().format('YYYYMMDD-HHmm')}.csv`)
       setSnackSeverity('success')
-      setSnackMessage(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'}.`)
+      setSnackMessage(t('payments.reporting.exportedRows', { count: rows.length }))
       setSnackOpen(true)
     } catch (e) {
       console.error(e)
       setSnackSeverity('error')
-      setSnackMessage('Failed to export CSV.')
+      setSnackMessage(t('payments.reporting.exportFailed'))
       setSnackOpen(true)
     }
   }
@@ -131,25 +134,31 @@ const Reporting = () => {
   return (
     <PageShell>
       <PageHeader
-        title="Reporting"
-        description="Filter settled and open invoices by date, then export a CSV for accounting."
+        title={t('payments.reporting.title')}
+        description={t('payments.reporting.description')}
         actions={
           <Button
             onClick={onClickExport}
             variant="outline"
             className="gap-1.5"
             disabled={rows.length === 0}
-            title={rows.length === 0 ? 'No data to export' : `Export ${rows.length} rows`}
+            title={
+              rows.length === 0
+                ? t('payments.reporting.noDataToExport')
+                : t('payments.reporting.exportTitle', { count: rows.length })
+            }
           >
             <Download className="h-4 w-4" />
-            Export CSV{rows.length > 0 ? ` (${rows.length})` : ''}
+            {rows.length > 0
+              ? t('payments.reporting.exportCsvCount', { count: rows.length })
+              : t('payments.reporting.exportCsv')}
           </Button>
         }
       />
 
       <div className="grid grid-cols-1 items-end gap-4 rounded-lg border bg-card p-4 sm:grid-cols-3">
         <div className="space-y-2">
-          <Label>Status</Label>
+          <Label>{t('payments.filters.status')}</Label>
           <Select value={reportStatus} onValueChange={(val) => setReportStatus(val)}>
             <SelectTrigger>
               <SelectValue />
@@ -158,7 +167,7 @@ const Reporting = () => {
               {REPORT_STATUS &&
                 Object.entries(REPORT_STATUS).map(([key, value]) => (
                   <SelectItem key={key} value={value}>
-                    {value}
+                    {tPaymentLabel(t, value)}
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -166,7 +175,7 @@ const Reporting = () => {
         </div>
 
         <div className="space-y-2">
-          <Label>Start date</Label>
+          <Label>{t('payments.filters.startDate')}</Label>
           <Input
             type="datetime-local"
             value={startDateStr}
@@ -175,7 +184,7 @@ const Reporting = () => {
         </div>
 
         <div className="space-y-2">
-          <Label>End date</Label>
+          <Label>{t('payments.filters.endDate')}</Label>
           <Input
             type="datetime-local"
             value={endDateStr}

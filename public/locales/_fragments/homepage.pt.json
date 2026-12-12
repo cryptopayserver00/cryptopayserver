@@ -1,0 +1,281 @@
+{
+  "welcome": {
+    "capabilities": "Recursos",
+    "payments": "Pagamentos",
+    "wallets": "Carteiras",
+    "plugins": "Plugins",
+    "pricing": "Preços",
+    "faq": "Perguntas frequentes",
+    "signIn": "Entrar",
+    "getStarted": "Começar",
+    "startAccepting": "Começar a receber",
+    "viewSource": "Ver código-fonte",
+    "heroTitle": "Aceite cripto em infraestrutura que você controla.",
+    "heroBody": "Faturas auto-hospedadas, carteiras, repasses e plugins de loja em Bitcoin, Lightning, EVM, Solana, TRON, TON e mais — sem entregar chaves ou histórico a um custodiante.",
+    "builtForMerchants": "Feito para lojistas",
+    "capabilitiesTitle": "Os mesmos recursos do painel — de faturas a carteiras e plugins.",
+    "capabilitiesBody": "CryptoPayServer é o gateway open source desta stack: checkout, repasses, relatórios, custódia multichain no seu servidor e plugins integráveis.",
+    "ctaTitle": "Execute em localhost:8888 ou implante sua própria instância.",
+    "ctaBody": "Alterne mainnet e testnet no app, resgate fundos do faucet enquanto integra e entre em produção quando estiver pronto.",
+    "createAccount": "Criar conta",
+    "readDocs": "Ler a documentação",
+    "footerTag": "MIT · auto-hospedado",
+    "capabilityCards": [
+      {
+        "title": "Faturas",
+        "body": "Checkout com taxa fixa, QR codes, expiração, pagamentos parciais e status ao vivo — pela interface ou API key da loja."
+      },
+      {
+        "title": "Solicitações de pagamento",
+        "body": "Páginas reutilizáveis que o comprador pode abrir depois, com acompanhamento de pagamentos parciais até completar o valor."
+      },
+      {
+        "title": "Pull payments e repasses",
+        "body": "Reembolsos, recompensas e saques a reclamar; repasses saem da carteira da loja para um destino na agenda."
+      },
+      {
+        "title": "Carteiras multichain",
+        "body": "Uma seed para UTXO, EVM, Solana, TRON, TON e XRP — saldos, estimativa de taxas, envio/recebimento e Lightning."
+      },
+      {
+        "title": "Webhooks e relatórios",
+        "body": "Callbacks de pagamento assinados para seu backend, além de listas de transações e relatórios exportáveis da loja."
+      },
+      {
+        "title": "Auto-hospedado por design",
+        "body": "As chaves ficam na sua infraestrutura. Sessões, 2FA opcional, RBAC e licença MIT — sem taxa de custódia."
+      }
+    ],
+    "flows": [
+      {
+        "title": "Faturas",
+        "items": [
+          "Criar no painel ou pela API",
+          "Travar taxa fiat na emissão",
+          "Checkout com QR e deep link",
+          "Expirar e liquidar automaticamente"
+        ]
+      },
+      {
+        "title": "Solicitações",
+        "items": [
+          "Páginas de pagamento públicas",
+          "Reutilizar um link várias vezes",
+          "Acompanhar pagamentos parciais",
+          "Notificar quando pago"
+        ]
+      },
+      {
+        "title": "Pull e repasses",
+        "items": [
+          "Emitir reembolsos reclamáveis",
+          "Aprovar destinos de repasse",
+          "Enviar das carteiras da loja",
+          "Auditar em Transações"
+        ]
+      }
+    ],
+    "paymentsTitle": "Cobre, solicite, reembolse e repasse em uma única área de pagamentos.",
+    "paymentsBody": "Corresponde ao que você já usa em Pagamentos: faturas, solicitações, pull payments, repasses, transações e relatórios.",
+    "walletsTitle": "Uma seed, várias redes — gerencie ativos sem sair da loja.",
+    "walletsBody": "Gestão de carteiras, envios por rede, agenda de endereços e Lightning ao conectar um backend.",
+    "walletPoints": [
+      {
+        "title": "Ativos e redes",
+        "body": "Saldos no painel em cada rede habilitada. Alterne mainnet e testnet com um toggle enquanto desenvolve."
+      },
+      {
+        "title": "Enviar, receber e Lightning",
+        "body": "Envios on-chain com controle de taxas, endereços de recebimento e backends Bitcoin Lightning quando conectados."
+      },
+      {
+        "title": "Agenda de endereços",
+        "body": "Salve destinos frequentes por loja e rede e escolha-os nas telas de envio e repasse."
+      },
+      {
+        "title": "Higiene da carteira",
+        "body": "Importação de mnemônico ou chave privada, proteção por senha, lembretes de backup e gestão por loja."
+      }
+    ],
+    "pluginsTitle": "Amplie a loja sem abrir mão da custódia.",
+    "pluginsBody": "Apps integrados em Plugins — cada um ligado a uma loja, liquidando nas mesmas carteiras e faturas.",
+    "storeOperations": "Operação da loja",
+    "storeOperationsTitle": "Configurações para manter sua loja no dia a dia.",
+    "storeOps": [
+      {
+        "title": "Página pública da loja",
+        "body": "Publique /s/{slug} com sua marca para que compradores caiam em uma página que você controla."
+      },
+      {
+        "title": "API keys",
+        "body": "Emita API keys da loja (X-API-Key) para criar faturas a partir do seu backend."
+      },
+      {
+        "title": "Equipe e segurança",
+        "body": "Acesso à loja por papéis, cookies de sessão, 2FA TOTP opcional e redefinição por e-mail."
+      },
+      {
+        "title": "Notificações",
+        "body": "Alertas no app para eventos de pagamento, para ver liquidações assim que chegarem."
+      }
+    ],
+    "howItWorks": "Como funciona",
+    "howItWorksTitle": "Do servidor vazio à primeira fatura paga.",
+    "steps": [
+      {
+        "n": "01",
+        "title": "Crie loja e carteira",
+        "body": "Registre-se, abra uma loja, gere ou importe um mnemônico e habilite as moedas que aceita."
+      },
+      {
+        "n": "02",
+        "title": "Configure o checkout",
+        "body": "Defina taxas, webhooks, API keys e plugins opcionais — PoS, Pay Button ou Shopify."
+      },
+      {
+        "n": "03",
+        "title": "Emita uma fatura",
+        "body": "Escolha rede e ativo, trave a taxa, compartilhe a página de pagamento ou incorpore um botão."
+      },
+      {
+        "n": "04",
+        "title": "Liquide on-chain",
+        "body": "O status atualiza quando os fundos confirmam. Use o faucet de testnet enquanto integra."
+      }
+    ],
+    "ledger": {
+      "title": "Livro ao vivo",
+      "demoBadge": "testnet · demo",
+      "kindInvoice": "Fatura",
+      "kindRequest": "Solicitação",
+      "kindPayout": "Repasse",
+      "statusSettled": "Liquidado",
+      "statusProcessing": "Processando",
+      "statusPending": "Pendente",
+      "statusSent": "Enviado"
+    },
+    "pluginCards": [
+      {
+        "title": "Point of Sale",
+        "body": "Carrinho, teclado e vistas estáticas para tablet — checkout cripto presencial."
+      },
+      {
+        "title": "Pay Button",
+        "body": "Incorpore um botão de pagamento em qualquer site que abre uma fatura CryptoPayServer."
+      },
+      {
+        "title": "Crowdfund",
+        "body": "Arrecade contribuições para uma meta com liquidação on-chain transparente."
+      },
+      {
+        "title": "Shopify",
+        "body": "Conecte uma loja Shopify para que pedidos liquidem pelo seu gateway auto-hospedado."
+      }
+    ]
+  },
+  "pricing": {
+    "title": "Preços",
+    "pageDesc": "Auto-hospede de graça ou deixe que operemos Cloud / Enterprise — nunca uma fatia do volume de pagamentos.",
+    "sectionEyebrow": "Preços",
+    "sectionTitle": "Três formas de rodar o CryptoPayServer — zero corte em pagamentos em todos os planos.",
+    "sectionBody": "Free é auto-hospedagem completa. Cloud é hospedagem gerenciada. Enterprise é orçamento sob medida para white-label, SLA e integrações profundas. Fale conosco no Telegram para Cloud ou Enterprise.",
+    "whatsIncluded": "O que está incluído",
+    "perMonth": "/mês",
+    "faqEyebrow": "Perguntas frequentes",
+    "faqTitle": "Perguntas comuns",
+    "recommended": "Recomendado",
+    "plans": {
+      "free": {
+        "badge": "Auto-hospedado",
+        "name": "Free",
+        "price": "$0",
+        "priceNote": "para sempre · MIT open source",
+        "summary": "Execute o CryptoPayServer no seu VPS ou notebook. Produto completo, zero taxa de software e zero corte em pagamentos — você paga só infraestrutura e taxas de rede on-chain.",
+        "cta": "Ver código e implantar",
+        "includes": [
+          "Gateway completo: faturas, solicitações de pagamento, pull payments, repasses",
+          "Carteiras multichain (UTXO, EVM, Solana, TRON, TON, XRP + backends Lightning)",
+          "API keys da loja, webhooks assinados, relatórios e RBAC",
+          "Superfície de plugins (PoS, Pay Button, Crowdfund, conector Shopify)",
+          "Página pública /s/{slug} e fluxos de faucet testnet",
+          "Você opera MySQL, Redis, TLS, backups e Blockscan",
+          "Suporte da comunidade via docs + Telegram"
+        ]
+      },
+      "cloud": {
+        "badge": "Mais popular",
+        "name": "Cloud",
+        "price": "$49",
+        "priceNote": "por mês · cobrança mensal",
+        "summary": "Hospedamos e operamos uma instância dedicada do CryptoPayServer — os mesmos trilhos sem corte, sem o peso de DevOps. Ideal para lojistas que querem controle das chaves com uptime gerenciado.",
+        "cta": "Conversar no Telegram",
+        "includes": [
+          "Tudo do Free, provisionado em infraestrutura gerenciada",
+          "Instância dedicada (suas lojas e dados isolados)",
+          "TLS, upgrades, health checks e backups de rotina",
+          "Configuração SMTP / e-mail do sistema para redefinir senha e verificar e-mail",
+          "Fila prioritária para incidentes e upgrades de versão",
+          "Domínio personalizado opcional apontando para sua instância",
+          "Ainda zero corte da plataforma sobre o volume de pagamentos"
+        ]
+      },
+      "enterprise": {
+        "badge": "Sob medida",
+        "name": "Enterprise",
+        "price": "Sob medida",
+        "priceNote": "conforme seu stack e SLA",
+        "summary": "Implantações white-label, operação multirregião / multi-tenant, integrações profundas de e-commerce e canal de suporte nomeado. Preço após uma breve chamada de escopo.",
+        "cta": "Contato no Telegram",
+        "includes": [
+          "Tudo do Cloud, dimensionado para carga de produção",
+          "Marca white-label, domínios personalizados e opções SSO / IdP",
+          "Revisão de arquitetura: HA, drills de backup/restauração, observabilidade",
+          "Integração customizada de API e webhooks (Shopify, reservas, ERP, …)",
+          "Playbooks de repasse escrow / CREATE2 / multisig quando necessário",
+          "Treinamento para equipes de ops e finanças",
+          "Suporte nomeado por Telegram / e-mail com metas de resposta acordadas",
+          "Termos comerciais sob NDA — apenas orçamento, sem preço público"
+        ]
+      }
+    },
+    "faqs": [
+      {
+        "q": "O CryptoPayServer cobra uma fatia dos pagamentos?",
+        "a": "Não. As taxas de software são só Free ($0 auto-hospedado), Cloud (mensalidade fixa) ou Enterprise (sob medida). Não há percentual sobre o volume de faturas — você paga apenas as taxas de rede blockchain."
+      },
+      {
+        "q": "Qual a diferença entre Free e Cloud?",
+        "a": "Free é o mesmo produto open source que você roda (Docker/VPS). Cloud é esse produto operado por nós: cuidamos de servidores, TLS, upgrades e backups, e você continua com carteiras de loja não custodiais."
+      },
+      {
+        "q": "Quem guarda as chaves privadas?",
+        "a": "Você. O CryptoPayServer é não custodial: mnemônicos e chaves ficam na configuração da sua carteira. O Cloud hospeda sua instância — não custodiamos fundos de lojistas."
+      },
+      {
+        "q": "Como obter preço Enterprise?",
+        "a": "Envie mensagem no canal Telegram do CryptoPayServer com volume, redes e necessidades de integração. Respondemos com orçamento escopado — não há tabela pública Enterprise."
+      },
+      {
+        "q": "Posso começar no Free e migrar depois?",
+        "a": "Sim. Exporte ou migre os dados da loja / implante o mesmo schema em uma instância gerenciada. Muitas equipes prototipam no Free ou testnet e vão para Cloud ou Enterprise em produção."
+      },
+      {
+        "q": "Verificação de e-mail e 2FA estão incluídas?",
+        "a": "Sim em todos os planos. Free auto-hospedado exige configurar SMTP e SESSION_SECRET; Cloud e Enterprise incluem o e-mail no setup gerenciado."
+      }
+    ]
+  },
+  "common": {
+    "docs": "Documentação",
+    "telegram": "Telegram",
+    "github": "GitHub",
+    "language": "Idioma",
+    "learnMore": "Saiba mais"
+  },
+  "nav": {
+    "dashboard": "Painel",
+    "pricing": "Preços",
+    "faq": "Perguntas frequentes"
+  },
+  "Contact us": "Fale conosco"
+}

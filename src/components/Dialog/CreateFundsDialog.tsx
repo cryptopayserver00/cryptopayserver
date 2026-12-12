@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,6 +26,7 @@ interface DialogType {
 }
 
 export default function CreateFundsDialog(props: DialogType) {
+  const { t } = useTranslation()
   const [address, setAddress] = useState('')
   const [amount, setAmount] = useState('')
   const [isClaiming, setIsClaiming] = useState(false)
@@ -46,19 +48,19 @@ export default function CreateFundsDialog(props: DialogType) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Wallet className="h-5 w-5" />
-            Claim Funds
+            {t('dialogs.createFunds.title')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label htmlFor="claim-address">Address</Label>
+            <Label htmlFor="claim-address">{t('dialogs.createFunds.address')}</Label>
             <div className="relative">
               <Input
                 id="claim-address"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Enter your address"
+                placeholder={t('dialogs.createFunds.addressPlaceholder')}
                 className="pr-24 font-mono text-sm"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
@@ -68,13 +70,13 @@ export default function CreateFundsDialog(props: DialogType) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="claim-amount">Amount</Label>
+            <Label htmlFor="claim-amount">{t('dialogs.createFunds.amount')}</Label>
             <div className="relative">
               <NumericInput
                 id="claim-amount"
                 value={amount}
                 onValueChange={setAmount}
-                placeholder="Enter your amount"
+                placeholder={t('dialogs.createFunds.amountPlaceholder')}
                 className="pr-16"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
@@ -83,7 +85,10 @@ export default function CreateFundsDialog(props: DialogType) {
             </div>
             {maxAmount != null && (
               <p className="text-xs text-muted-foreground">
-                Available to claim: {maxAmount} {props.currency}
+                {t('dialogs.createFunds.available', {
+                  amount: maxAmount,
+                  currency: props.currency,
+                })}
               </p>
             )}
           </div>
@@ -91,7 +96,7 @@ export default function CreateFundsDialog(props: DialogType) {
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={handleClose}>
-            Close
+            {t('common.close')}
           </Button>
           <Button
             disabled={
@@ -113,7 +118,7 @@ export default function CreateFundsDialog(props: DialogType) {
               }
             }}
           >
-            {isClaiming ? 'Claiming...' : 'Claim Funds'}
+            {isClaiming ? t('dialogs.createFunds.claiming') : t('dialogs.createFunds.claim')}
           </Button>
         </DialogFooter>
       </DialogContent>

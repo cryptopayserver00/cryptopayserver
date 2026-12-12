@@ -21,7 +21,10 @@ import {
 import { SiGithub } from '@icons-pack/react-simple-icons'
 import { Button } from '@/components/ui/button'
 import { SiteLogo } from '@/components/Logo/SiteLogo'
+import { PricingPlans } from '@/components/Pricing/PricingPlans'
+import { LanguageSwitcher } from '@/components/Common/LanguageSwitcher'
 import { cn } from '@/lib/utils'
+import { useTranslation } from 'react-i18next'
 
 const display = Instrument_Serif({
   subsets: ['latin'],
@@ -55,141 +58,11 @@ const CHAINS = [
   'XRP',
 ]
 
-const CAPABILITIES = [
-  {
-    icon: FileText,
-    title: 'Invoices',
-    body: 'Fixed-rate checkout with QR codes, expiry, partial payments, and live status — from the UI or store API key.',
-  },
-  {
-    icon: Link2,
-    title: 'Payment requests',
-    body: 'Reusable shareable pages buyers can open later, with partial settlement tracked until the amount is filled.',
-  },
-  {
-    icon: HandCoins,
-    title: 'Pull payments & payouts',
-    body: 'Refunds, rewards, and withdrawals recipients claim; payouts leave your store wallet to an address-book destination.',
-  },
-  {
-    icon: Wallet,
-    title: 'Multi-chain wallets',
-    body: 'One seed across UTXO, EVM, Solana, TRON, TON, and XRP — balances, fee estimates, send/receive, and Lightning.',
-  },
-  {
-    icon: Webhook,
-    title: 'Webhooks & reporting',
-    body: 'Signed payment callbacks for your backend, plus transaction lists and store reports you can export.',
-  },
-  {
-    icon: Shield,
-    title: 'Self-hosted by design',
-    body: 'Keys stay on your infrastructure. Sessions, optional 2FA, RBAC, and MIT licensing — no custodian fee.',
-  },
-]
+const CAPABILITY_ICONS = [FileText, Link2, HandCoins, Wallet, Webhook, Shield] as const
 
-const PAYMENT_FLOW = [
-  {
-    title: 'Invoices',
-    items: ['Create from dashboard or API', 'Lock fiat rate at issue time', 'QR + deep-link checkout', 'Expire and settle automatically'],
-  },
-  {
-    title: 'Requests',
-    items: ['Public payment pages', 'Reuse one link many times', 'Track partial fills', 'Notify when paid'],
-  },
-  {
-    title: 'Pull & payout',
-    items: ['Issue claimable refunds', 'Approve payout destinations', 'Send from store wallets', 'Audit in Transactions'],
-  },
-]
+const PLUGIN_ICONS = [Store, CircleDot, Users, ShoppingBag] as const
 
-const WALLET_POINTS = [
-  {
-    icon: Wallet,
-    title: 'Assets & networks',
-    body: 'Dashboard balances across every enabled chain. Switch mainnet and testnet in one toggle while you build.',
-  },
-  {
-    icon: Zap,
-    title: 'Send, receive, Lightning',
-    body: 'On-chain sends with fee controls, receive addresses, and Bitcoin Lightning backends when you connect them.',
-  },
-  {
-    icon: BookUser,
-    title: 'Address book',
-    body: 'Save frequent destinations per store and network, then pick them on send and payout screens.',
-  },
-  {
-    icon: KeyRound,
-    title: 'Wallet hygiene',
-    body: 'Mnemonic or private-key import, password protect, backup reminders, and per-store wallet management.',
-  },
-]
-
-const PLUGINS = [
-  {
-    icon: Store,
-    title: 'Point of Sale',
-    body: 'Tablet-friendly cart, keypad, and static views for in-person crypto checkout.',
-  },
-  {
-    icon: CircleDot,
-    title: 'Pay Button',
-    body: 'Embed a payment button on any site that opens a CryptoPayServer invoice.',
-  },
-  {
-    icon: Users,
-    title: 'Crowdfund',
-    body: 'Collect contributions toward a goal with transparent on-chain settlement.',
-  },
-  {
-    icon: ShoppingBag,
-    title: 'Shopify',
-    body: 'Connect a Shopify storefront so orders settle through your self-hosted gateway.',
-  },
-]
-
-const STORE_OPS = [
-  {
-    title: 'Public store page',
-    body: 'Publish /s/{slug} with your branding so buyers land on a page you control.',
-  },
-  {
-    title: 'API keys',
-    body: 'Issue store API keys (X-API-Key) to create invoices from your own backend.',
-  },
-  {
-    title: 'Team & security',
-    body: 'Role-based store access, session cookies, optional TOTP 2FA, and email reset.',
-  },
-  {
-    title: 'Notifications',
-    body: 'In-app alerts for payment events so operators see settlements as they land.',
-  },
-]
-
-const STEPS = [
-  {
-    n: '01',
-    title: 'Create a store & wallet',
-    body: 'Register, open a store, generate or import a mnemonic, then enable the coins you accept.',
-  },
-  {
-    n: '02',
-    title: 'Configure checkout',
-    body: 'Set rates, webhooks, API keys, and optional plugins — PoS, Pay Button, or Shopify.',
-  },
-  {
-    n: '03',
-    title: 'Issue an invoice',
-    body: 'Pick chain and asset, lock the rate, share the payment page or embed a button.',
-  },
-  {
-    n: '04',
-    title: 'Settle on-chain',
-    body: 'Watch status update as funds confirm. Use testnet faucet funds while you integrate.',
-  },
-]
+const WALLET_ICONS = [Wallet, Zap, BookUser, KeyRound] as const
 
 function HeroVisual() {
   return (
@@ -219,19 +92,57 @@ function HeroVisual() {
   )
 }
 
+type LedgerStatus = 'settled' | 'processing' | 'pending' | 'sent'
+
 function LedgerPreview() {
+  const { t } = useTranslation()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 180)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setVisible(true), 180)
+    return () => clearTimeout(timer)
   }, [])
 
-  const rows = [
-    { id: 'INV-1842', kind: 'Invoice', chain: 'ETH', amount: '0.42 ETH', status: 'Settled' },
-    { id: 'INV-1843', kind: 'Invoice', chain: 'BTC', amount: '0.015 BTC', status: 'Processing' },
-    { id: 'PR-2201', kind: 'Request', chain: 'SOL', amount: '12.5 SOL', status: 'Pending' },
-    { id: 'PO-0911', kind: 'Payout', chain: 'TRON', amount: '240 USDT', status: 'Sent' },
+  const rows: {
+    id: string
+    kind: string
+    chain: string
+    amount: string
+    status: string
+    statusKey: LedgerStatus
+  }[] = [
+    {
+      id: 'INV-1842',
+      kind: t('welcome.ledger.kindInvoice'),
+      chain: 'ETH',
+      amount: '0.42 ETH',
+      status: t('welcome.ledger.statusSettled'),
+      statusKey: 'settled',
+    },
+    {
+      id: 'INV-1843',
+      kind: t('welcome.ledger.kindInvoice'),
+      chain: 'BTC',
+      amount: '0.015 BTC',
+      status: t('welcome.ledger.statusProcessing'),
+      statusKey: 'processing',
+    },
+    {
+      id: 'PR-2201',
+      kind: t('welcome.ledger.kindRequest'),
+      chain: 'SOL',
+      amount: '12.5 SOL',
+      status: t('welcome.ledger.statusPending'),
+      statusKey: 'pending',
+    },
+    {
+      id: 'PO-0911',
+      kind: t('welcome.ledger.kindPayout'),
+      chain: 'TRON',
+      amount: '240 USDT',
+      status: t('welcome.ledger.statusSent'),
+      statusKey: 'sent',
+    },
   ]
 
   return (
@@ -244,9 +155,11 @@ function LedgerPreview() {
       <div className="overflow-hidden border border-slate-900/10 bg-white/70 backdrop-blur-sm dark:border-border dark:bg-card/70">
         <div className="flex items-center justify-between border-b border-slate-900/5 px-5 py-3 dark:border-border">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-800 dark:text-teal-300">
-            Live ledger
+            {t('welcome.ledger.title')}
           </span>
-          <span className="text-xs text-slate-500 dark:text-muted-foreground">testnet · demo</span>
+          <span className="text-xs text-slate-500 dark:text-muted-foreground">
+            {t('welcome.ledger.demoBadge')}
+          </span>
         </div>
         <div className="divide-y divide-slate-900/5 dark:divide-border">
           {rows.map((row, i) => (
@@ -264,10 +177,10 @@ function LedgerPreview() {
               <span
                 className={cn(
                   'shrink-0 text-xs font-medium',
-                  row.status === 'Settled' && 'text-teal-700 dark:text-teal-300',
-                  row.status === 'Sent' && 'text-teal-700 dark:text-teal-300',
-                  row.status === 'Processing' && 'text-amber-700 dark:text-amber-300',
-                  row.status === 'Pending' && 'text-slate-500 dark:text-muted-foreground'
+                  row.statusKey === 'settled' && 'text-teal-700 dark:text-teal-300',
+                  row.statusKey === 'sent' && 'text-teal-700 dark:text-teal-300',
+                  row.statusKey === 'processing' && 'text-amber-700 dark:text-amber-300',
+                  row.statusKey === 'pending' && 'text-slate-500 dark:text-muted-foreground'
                 )}
               >
                 {row.status}
@@ -280,9 +193,27 @@ function LedgerPreview() {
   )
 }
 
+type TitledBody = { title: string; body: string }
+type FlowColumn = { title: string; items: string[] }
+type StepCard = { n: string; title: string; body: string }
+
 export default function Welcome() {
+  const { t } = useTranslation()
   const startHref =
     process.env.NEXT_PUBLIC_DISABLE_PUBLIC_REGISTRATION === 'true' ? '/login' : '/register'
+
+  const capabilityRaw = t('welcome.capabilityCards', { returnObjects: true })
+  const flowsRaw = t('welcome.flows', { returnObjects: true })
+  const pluginsRaw = t('welcome.pluginCards', { returnObjects: true })
+  const walletPointsRaw = t('welcome.walletPoints', { returnObjects: true })
+  const storeOpsRaw = t('welcome.storeOps', { returnObjects: true })
+  const stepsRaw = t('welcome.steps', { returnObjects: true })
+  const capabilityCards = Array.isArray(capabilityRaw) ? (capabilityRaw as TitledBody[]) : []
+  const paymentFlows = Array.isArray(flowsRaw) ? (flowsRaw as FlowColumn[]) : []
+  const pluginCards = Array.isArray(pluginsRaw) ? (pluginsRaw as TitledBody[]) : []
+  const walletPoints = Array.isArray(walletPointsRaw) ? (walletPointsRaw as TitledBody[]) : []
+  const storeOps = Array.isArray(storeOpsRaw) ? (storeOpsRaw as TitledBody[]) : []
+  const steps = Array.isArray(stepsRaw) ? (stepsRaw as StepCard[]) : []
 
   return (
     <div
@@ -298,16 +229,22 @@ export default function Welcome() {
           <SiteLogo href="/" wordmark="CryptoPayServer" size="md" displayWordmark />
           <nav className="hidden items-center gap-7 text-sm text-slate-600 md:flex dark:text-muted-foreground">
             <a href="#capabilities" className="transition-colors hover:text-slate-900 dark:hover:text-foreground">
-              Capabilities
+              {t('welcome.capabilities')}
             </a>
             <a href="#payments" className="transition-colors hover:text-slate-900 dark:hover:text-foreground">
-              Payments
+              {t('welcome.payments')}
             </a>
             <a href="#wallets" className="transition-colors hover:text-slate-900 dark:hover:text-foreground">
-              Wallets
+              {t('welcome.wallets')}
             </a>
             <a href="#plugins" className="transition-colors hover:text-slate-900 dark:hover:text-foreground">
-              Plugins
+              {t('welcome.plugins')}
+            </a>
+            <a href="#pricing" className="transition-colors hover:text-slate-900 dark:hover:text-foreground">
+              {t('welcome.pricing')}
+            </a>
+            <a href="#faq" className="transition-colors hover:text-slate-900 dark:hover:text-foreground">
+              {t('welcome.faq')}
             </a>
             <Link
               href="https://docs.cryptopayserver.online"
@@ -315,20 +252,21 @@ export default function Welcome() {
               rel="noreferrer"
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
             >
-              Docs
+              {t('common.docs')}
             </Link>
           </nav>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher variant="header" />
             <Button
               asChild
               variant="ghost"
               className="hidden text-slate-700 sm:inline-flex dark:text-muted-foreground"
             >
-              <Link href="/login">Sign in</Link>
+              <Link href="/login">{t('welcome.signIn')}</Link>
             </Button>
             <Button asChild className="bg-teal-800 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500">
               <Link href={startHref}>
-                Get started <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                {t('welcome.getStarted')} <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </Link>
             </Button>
           </div>
@@ -348,18 +286,17 @@ export default function Welcome() {
             </p>
 
             <h1 className="mt-6 max-w-xl text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-foreground">
-              Accept crypto on infrastructure you control.
+              {t('welcome.heroTitle')}
             </h1>
 
             <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg dark:text-muted-foreground">
-              Self-hosted invoices, wallets, payouts, and store plugins across Bitcoin, Lightning,
-              EVM, Solana, TRON, TON, and more — without handing keys or history to a custodian.
+              {t('welcome.heroBody')}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button asChild size="lg" className="bg-teal-800 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500">
                 <Link href={startHref}>
-                  Start accepting payments <ArrowRight className="ml-1.5 h-4 w-4" />
+                  {t('welcome.startAccepting')} <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Link>
               </Button>
               <Button
@@ -374,7 +311,7 @@ export default function Welcome() {
                   rel="noreferrer"
                 >
                   <SiGithub className="mr-1.5 h-4 w-4" />
-                  View source
+                  {t('welcome.viewSource')}
                 </Link>
               </Button>
             </div>
@@ -401,23 +338,24 @@ export default function Welcome() {
 
       <section id="capabilities" className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800 dark:text-teal-300">
-          Built for merchants
+          {t('welcome.builtForMerchants')}
         </p>
         <h2
           className="mt-3 max-w-2xl text-3xl text-slate-900 sm:text-4xl dark:text-foreground"
           style={{ fontFamily: 'var(--font-cps-display), serif' }}
         >
-          The same rails you run in the dashboard — invoices through wallets to plugins.
+          {t('welcome.capabilitiesTitle')}
         </h2>
         <p className="mt-3 max-w-2xl text-slate-600 dark:text-muted-foreground">
-          CryptoPayServer is the open-source gateway behind this stack: checkout, payouts,
-          reporting, multi-chain custody on your host, and embeddable store plugins.
+          {t('welcome.capabilitiesBody')}
         </p>
 
         <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map((item) => (
+          {capabilityCards.map((item, index) => {
+            const Icon = CAPABILITY_ICONS[index] ?? FileText
+            return (
             <div key={item.title} className="border-t border-slate-900/10 pt-5 dark:border-border">
-              <item.icon className="h-5 w-5 text-teal-800 dark:text-teal-300" />
+              <Icon className="h-5 w-5 text-teal-800 dark:text-teal-300" />
               <h3 className="mt-3 text-base font-semibold text-slate-900 dark:text-foreground">
                 {item.title}
               </h3>
@@ -425,7 +363,8 @@ export default function Welcome() {
                 {item.body}
               </p>
             </div>
-          ))}
+            )
+          })}
         </div>
       </section>
 
@@ -435,27 +374,26 @@ export default function Welcome() {
       >
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800 dark:text-teal-300">
-            Payments
+            {t('welcome.payments')}
           </p>
           <h2
             className="mt-3 max-w-2xl text-3xl text-slate-900 sm:text-4xl dark:text-foreground"
             style={{ fontFamily: 'var(--font-cps-display), serif' }}
           >
-            Collect, request, refund, and pay out from one payment surface.
+            {t('welcome.paymentsTitle')}
           </h2>
           <p className="mt-3 max-w-2xl text-slate-600 dark:text-muted-foreground">
-            Matches what you already use under Payments: invoices, requests, pull payments,
-            payouts, transactions, and reporting.
+            {t('welcome.paymentsBody')}
           </p>
 
           <div className="mt-12 grid gap-10 md:grid-cols-3">
-            {PAYMENT_FLOW.map((col) => (
+            {paymentFlows.map((col) => (
               <div key={col.title} className="border-t border-slate-900/10 pt-5 dark:border-border">
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-foreground">
                   {col.title}
                 </h3>
                 <ul className="mt-4 space-y-2.5">
-                  {col.items.map((item) => (
+                  {(col.items ?? []).map((item) => (
                     <li
                       key={item}
                       className="flex gap-2 text-sm leading-relaxed text-slate-600 dark:text-muted-foreground"
@@ -473,23 +411,24 @@ export default function Welcome() {
 
       <section id="wallets" className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800 dark:text-teal-300">
-          Wallets
+          {t('welcome.wallets')}
         </p>
         <h2
           className="mt-3 max-w-2xl text-3xl text-slate-900 sm:text-4xl dark:text-foreground"
           style={{ fontFamily: 'var(--font-cps-display), serif' }}
         >
-          One seed, many networks — manage assets without leaving the store.
+          {t('welcome.walletsTitle')}
         </h2>
         <p className="mt-3 max-w-2xl text-slate-600 dark:text-muted-foreground">
-          Wallet management, per-chain send pages, address book destinations, and Lightning when
-          you wire a backend.
+          {t('welcome.walletsBody')}
         </p>
 
         <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2">
-          {WALLET_POINTS.map((item) => (
+          {walletPoints.map((item, index) => {
+            const Icon = WALLET_ICONS[index] ?? Wallet
+            return (
             <div key={item.title} className="border-t border-slate-900/10 pt-5 dark:border-border">
-              <item.icon className="h-5 w-5 text-teal-800 dark:text-teal-300" />
+              <Icon className="h-5 w-5 text-teal-800 dark:text-teal-300" />
               <h3 className="mt-3 text-base font-semibold text-slate-900 dark:text-foreground">
                 {item.title}
               </h3>
@@ -497,7 +436,8 @@ export default function Welcome() {
                 {item.body}
               </p>
             </div>
-          ))}
+            )
+          })}
         </div>
       </section>
 
@@ -506,42 +446,44 @@ export default function Welcome() {
         className="border-y border-slate-900/5 bg-slate-900 text-slate-100"
       >
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-300">Plugins</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-300">{t('welcome.plugins')}</p>
           <h2
             className="mt-3 max-w-xl text-3xl sm:text-4xl"
             style={{ fontFamily: 'var(--font-cps-display), serif' }}
           >
-            Extend the store without giving up custody.
+            {t('welcome.pluginsTitle')}
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
-            Built-in apps under Plugins — each tied to a store, settling into the same wallets and
-            invoices.
+            {t('welcome.pluginsBody')}
           </p>
 
           <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {PLUGINS.map((plugin) => (
+            {pluginCards.map((plugin, index) => {
+              const Icon = PLUGIN_ICONS[index] ?? Store
+              return (
               <div key={plugin.title} className="border-t border-white/15 pt-5">
-                <plugin.icon className="h-5 w-5 text-teal-300" />
+                <Icon className="h-5 w-5 text-teal-300" />
                 <h3 className="mt-3 text-base font-semibold">{plugin.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">{plugin.body}</p>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800 dark:text-teal-300">
-          Store operations
+          {t('welcome.storeOperations')}
         </p>
         <h2
           className="mt-3 max-w-2xl text-3xl text-slate-900 sm:text-4xl dark:text-foreground"
           style={{ fontFamily: 'var(--font-cps-display), serif' }}
         >
-          Settings that keep a merchant store runnable day to day.
+          {t('welcome.storeOperationsTitle')}
         </h2>
         <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {STORE_OPS.map((item) => (
+          {storeOps.map((item) => (
             <div key={item.title} className="border-t border-slate-900/10 pt-5 dark:border-border">
               <h3 className="text-base font-semibold text-slate-900 dark:text-foreground">
                 {item.title}
@@ -557,17 +499,17 @@ export default function Welcome() {
       <section id="how" className="border-y border-slate-900/5 bg-white/60 dark:border-border dark:bg-card/30">
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800 dark:text-teal-300">
-            How it works
+            {t('welcome.howItWorks')}
           </p>
           <h2
             className="mt-3 max-w-xl text-3xl text-slate-900 sm:text-4xl dark:text-foreground"
             style={{ fontFamily: 'var(--font-cps-display), serif' }}
           >
-            From empty server to first paid invoice.
+            {t('welcome.howItWorksTitle')}
           </h2>
 
           <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step) => (
+            {steps.map((step) => (
               <div key={step.n} className="border-t border-slate-900/10 pt-5 dark:border-border">
                 <p className="font-mono text-sm text-teal-800/80 dark:text-teal-300/80">{step.n}</p>
                 <h3 className="mt-2 text-lg font-semibold text-slate-900 dark:text-foreground">
@@ -582,21 +524,26 @@ export default function Welcome() {
         </div>
       </section>
 
+      <section className="border-y border-slate-900/5 bg-[#F7FAF9] dark:border-border dark:bg-background">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+          <PricingPlans variant="marketing" showFaq />
+        </div>
+      </section>
+
       <section className="mx-auto max-w-6xl px-6 py-20 text-center sm:py-24">
         <h2
           className="mx-auto max-w-2xl text-3xl text-slate-900 sm:text-4xl dark:text-foreground"
           style={{ fontFamily: 'var(--font-cps-display), serif' }}
         >
-          Run it on localhost:8888, or deploy your own instance.
+          {t('welcome.ctaTitle')}
         </h2>
         <p className="mx-auto mt-3 max-w-lg text-slate-600 dark:text-muted-foreground">
-          Switch mainnet and testnet in the app, claim faucet funds while you integrate, then go
-          live when you are ready.
+          {t('welcome.ctaBody')}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button asChild size="lg" className="bg-teal-800 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500">
             <Link href={startHref}>
-              Create account <ArrowRight className="ml-1.5 h-4 w-4" />
+              {t('welcome.createAccount')} <ArrowRight className="ml-1.5 h-4 w-4" />
             </Link>
           </Button>
           <Button
@@ -606,7 +553,7 @@ export default function Welcome() {
             className="text-slate-700 hover:bg-slate-900/5 dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground"
           >
             <Link href="https://docs.cryptopayserver.online" target="_blank" rel="noreferrer">
-              Read the docs <ArrowUpRight className="ml-1.5 h-4 w-4" />
+              {t('welcome.readDocs')} <ArrowUpRight className="ml-1.5 h-4 w-4" />
             </Link>
           </Button>
         </div>
@@ -614,7 +561,9 @@ export default function Welcome() {
 
       <footer className="border-t border-slate-900/5 py-10 dark:border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-sm text-slate-500 sm:flex-row dark:text-muted-foreground">
-          <span>© {new Date().getFullYear()} CryptoPayServer — MIT · self-hosted</span>
+          <span>
+            © {new Date().getFullYear()} CryptoPayServer — {t('welcome.footerTag')}
+          </span>
           <div className="flex items-center gap-5">
             <Link
               href="https://github.com/cryptopayserver00/cryptopayserver"
@@ -622,7 +571,7 @@ export default function Welcome() {
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900 dark:hover:text-foreground"
             >
-              <SiGithub className="h-3.5 w-3.5" /> GitHub
+              <SiGithub className="h-3.5 w-3.5" /> {t('common.github')}
             </Link>
             <Link
               href="https://docs.cryptopayserver.online"
@@ -630,7 +579,7 @@ export default function Welcome() {
               rel="noreferrer"
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
             >
-              Docs
+              {t('common.docs')}
             </Link>
             <Link
               href="https://t.me/cryptopayserver"
@@ -638,13 +587,13 @@ export default function Welcome() {
               rel="noreferrer"
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
             >
-              Telegram
+              {t('common.telegram')}
             </Link>
             <Link
               href="/login"
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
             >
-              Dashboard
+              {t('nav.dashboard')}
             </Link>
           </div>
         </div>

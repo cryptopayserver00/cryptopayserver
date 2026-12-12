@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 
@@ -7,6 +8,7 @@ import MultisigProposals from './MultisigProposals'
 import { PAYOUT_STATUS } from '@/packages/constants'
 
 const Payouts = () => {
+  const { t } = useTranslation()
   const [proposalsTick, setProposalsTick] = useState(0)
   const bumpProposals = useCallback(() => {
     setProposalsTick((n) => n + 1)
@@ -15,28 +17,36 @@ const Payouts = () => {
   const tabList = [
     {
       key: 'awaitingPayment',
-      label: 'Awaiting payment',
+      label: t('payments.payoutStatus.awaitingPayment'),
       status: PAYOUT_STATUS.AwaitingPayment,
     },
     {
       key: 'inProgress',
-      label: 'In progress',
+      label: t('payments.payoutStatus.inProgress'),
       status: PAYOUT_STATUS.InProgress,
     },
     {
       key: 'awaitingApproval',
-      label: 'Awaiting approval',
+      label: t('payments.payoutStatus.awaitingApproval'),
       status: PAYOUT_STATUS.AwaitingApproval,
     },
-    { key: 'completed', label: 'Completed', status: PAYOUT_STATUS.Completed },
-    { key: 'cancelled', label: 'Cancelled', status: PAYOUT_STATUS.Cancelled },
+    {
+      key: 'completed',
+      label: t('payments.payoutStatus.completed'),
+      status: PAYOUT_STATUS.Completed,
+    },
+    {
+      key: 'cancelled',
+      label: t('payments.payoutStatus.cancelled'),
+      status: PAYOUT_STATUS.Cancelled,
+    },
   ]
 
   return (
     <PageShell>
       <PageHeader
-        title="Payouts"
-        description="Send escrow splits, refunds, and pull-payment claims. Send on-chain first, then confirm with the tx hash."
+        title={t('payments.payouts.title')}
+        description={t('payments.payouts.description')}
       />
 
       <div className="space-y-6">

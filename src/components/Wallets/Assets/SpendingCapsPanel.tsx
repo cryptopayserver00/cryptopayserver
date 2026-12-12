@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ExternalLink, Loader2, RefreshCw, ShieldAlert, ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -40,13 +41,6 @@ type Props = {
   chainName: string
 }
 
-function riskBadge(risk: string) {
-  if (risk === 'high') return <Badge variant="destructive">High</Badge>
-  if (risk === 'medium') return <Badge variant="secondary">Medium</Badge>
-  if (risk === 'low') return <Badge variant="outline">Low</Badge>
-  return <Badge variant="outline">Unknown</Badge>
-}
-
 export default function SpendingCapsPanel({
   walletId,
   storeId,
@@ -54,6 +48,7 @@ export default function SpendingCapsPanel({
   network,
   chainName,
 }: Props) {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState<AllowanceRow[]>([])
   const [supported, setSupported] = useState(true)
@@ -87,7 +82,7 @@ export default function SpendingCapsPanel({
       } else {
         setItems([])
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Could not load spending caps')
+        setSnackMessage(response.message || t('wallets.assets.spendingCaps.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -98,7 +93,21 @@ export default function SpendingCapsPanel({
     } finally {
       setLoading(false)
     }
-  }, [walletId, storeId, chainId, network, setSnackSeverity, setSnackMessage, setSnackOpen])
+  }, [walletId, storeId, chainId, network, setSnackSeverity, setSnackMessage, setSnackOpen, t])
+
+  const riskBadge = (risk: string) => {
+    let label = t('wallets.assets.spendingCaps.riskLevel.unknown')
+    if (risk === 'high') label = t('wallets.assets.spendingCaps.riskLevel.high')
+    else if (risk === 'medium') label = t('wallets.assets.spendingCaps.riskLevel.medium')
+    else if (risk === 'low') label = t('wallets.assets.spendingCaps.riskLevel.low')
+    const variant =
+      risk === 'high'
+        ? 'destructive'
+        : risk === 'medium'
+          ? 'secondary'
+          : 'outline'
+    return <Badge variant={variant}>{label}</Badge>
+  }
 
   useEffect(() => {
     void load()
@@ -108,7 +117,7 @@ export default function SpendingCapsPanel({
     const key = `${row.tokenAddress}-${row.spender}`
     try {
       const accountPassword = await promptAccountPassword(
-        'Enter your account password to revoke this allowance'
+        t('wallets.assets.spendingCaps.promptRevokePassword')
       )
       if (accountPassword === null) return
 
@@ -119,7 +128,9 @@ export default function SpendingCapsPanel({
         walletPassword = pwd
       } catch (e) {
         setSnackSeverity('error')
-        setSnackMessage(e instanceof Error ? e.message : 'Wallet password required')
+        setSnackMessage(
+          e instanceof Error ? e.message : t('wallets.assets.spendingCaps.walletPasswordRequired')
+        )
         setSnackOpen(true)
         return
       }
@@ -140,12 +151,12 @@ export default function SpendingCapsPanel({
       if (response.result && response.data?.hash) {
         const hash = String(response.data.hash)
         setSnackSeverity('success')
-        setSnackMessage(`Revoke submitted: ${hash.slice(0, 10)}…`)
+        setSnackMessage(t('wallets.assets.spendingCaps.revokeSubmitted', { hash: hash.slice(0, 10) }))
         setSnackOpen(true)
         await load()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Revoke failed')
+        setSnackMessage(response.message || t('wallets.assets.spendingCaps.revokeFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -161,43 +172,39 @@ export default function SpendingCapsPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Spending Caps</h2>
+          <h2 className="text-lg font-semibold">{t('wallets.assets.spendingCaps.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Active ERC-20 allowances for this wallet on {chainName}. Revoke unused approvals to
-            reduce risk.
+            {t('wallets.assets.spendingCaps.subtitle', { chainName })}
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => void load()} className="gap-1.5">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Scanning allowances…
+          {t('wallets.assets.spendingCaps.scanning')}
         </div>
       ) : !supported ? (
-        <EmptyState title="Not supported on this network" description={note || ''} />
+        <EmptyState title={t('wallets.assets.spendingCaps.notSupported')} description={note || ''} />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No active spending caps"
-          description={
-            note ||
-            'No non-zero allowances found for configured tokens against known or recent spenders.'
-          }
+          title={t('wallets.assets.spendingCaps.emptyTitle')}
+          description={note || t('wallets.assets.spendingCaps.emptyDesc')}
         />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Token</TableHead>
-                <TableHead>Spender</TableHead>
-                <TableHead>Risk</TableHead>
-                <TableHead>Allowance</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('wallets.assets.spendingCaps.token')}</TableHead>
+                <TableHead>{t('wallets.assets.spendingCaps.spender')}</TableHead>
+                <TableHead>{t('wallets.assets.spendingCaps.risk')}</TableHead>
+                <TableHead>{t('wallets.assets.spendingCaps.allowance')}</TableHead>
+                <TableHead className="text-right">{t('wallets.assets.spendingCaps.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -244,7 +251,7 @@ export default function SpendingCapsPanel({
                     <TableCell>{riskBadge(row.risk)}</TableCell>
                     <TableCell>
                       <span className={row.unlimited ? 'font-medium text-amber-700 dark:text-amber-400' : 'font-mono text-sm'}>
-                        {row.unlimited ? 'Unlimited' : row.allowance}
+                        {row.unlimited ? t('wallets.assets.spendingCaps.unlimited') : row.allowance}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
@@ -257,7 +264,9 @@ export default function SpendingCapsPanel({
                         onClick={() => void onRevoke(row)}
                       >
                         <ShieldOff className="h-3.5 w-3.5" />
-                        {revokingKey === key ? 'Revoking…' : 'Revoke'}
+                        {revokingKey === key
+                          ? t('wallets.assets.spendingCaps.revoking')
+                          : t('wallets.assets.spendingCaps.revoke')}
                       </Button>
                     </TableCell>
                   </TableRow>

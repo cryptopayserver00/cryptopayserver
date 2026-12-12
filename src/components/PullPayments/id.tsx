@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import Image from 'next/image'
@@ -45,6 +46,7 @@ import ReportPaymentDialog from '@/components/Dialog/ReportPaymentDialog'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { PayoutRowType, PullPaymentType } from '@/utils/types'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 const DetailRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex items-start justify-between gap-4 py-2">
@@ -86,6 +88,7 @@ function payoutStatusTone(status: string) {
 }
 
 const PullPaymentsDetails = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { id, t: accessTokenQuery } = router.query
   const accessToken = String(accessTokenQuery || '')
@@ -215,7 +218,7 @@ const PullPaymentsDetails = () => {
             response.data.pullPaymentId
           )
         } else {
-          setError(response.message || 'Could not find the pull payment.')
+          setError(response.message || t('payments.publicSnack.notFoundPull'))
         }
       } catch (e) {
         setError(getApiErrorMessage(e))
@@ -231,7 +234,7 @@ const PullPaymentsDetails = () => {
     if (!id) return
     if (!accessToken) {
       setLoading(false)
-      setError('Invalid or missing access token')
+      setError(t('payments.publicSnack.invalidAccessToken'))
       return
     }
     init(String(id))
@@ -239,12 +242,17 @@ const PullPaymentsDetails = () => {
 
   const onClickCoin = async (item: COIN, address: string, amount: number) => {
     if (!item || !address || !amount) {
-      showSnack('error', 'Missing or invalid parameters')
+      showSnack('error', t('payments.publicSnack.missingParams'))
       return
     }
 
     if (BigCmp(String(amount), availableClaim) > 0) {
-      showSnack('error', `Available claim is ${fiatSymbol}${availableClaim}`)
+      showSnack(
+        'error',
+        t('payments.publicSnack.availableClaim', {
+          amount: `${fiatSymbol}${availableClaim}`,
+        })
+      )
       return
     }
 
@@ -259,7 +267,7 @@ const PullPaymentsDetails = () => {
       })
 
       if (!response.result) {
-        showSnack('error', 'The address is invalid. Please try again.')
+        showSnack('error', t('payments.publicSnack.invalidAddress'))
         return
       }
 
@@ -278,11 +286,11 @@ const PullPaymentsDetails = () => {
       })
 
       if (create_payout_resp.result) {
-        showSnack('success', 'Claim submitted')
+        showSnack('success', t('payments.publicSnack.claimSubmitted'))
         await init(String(id))
         setPage(1)
       } else {
-        showSnack('error', create_payout_resp.message || 'Could not create claim')
+        showSnack('error', create_payout_resp.message || t('payments.publicSnack.couldNotCreateClaim'))
       }
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
@@ -295,7 +303,7 @@ const PullPaymentsDetails = () => {
   const copyLink = async () => {
     await navigator.clipboard.writeText(websiteUrl || window.location.href)
     setCopied(true)
-    showSnack('success', 'Link copied')
+    showSnack('success', t('payments.publicSnack.linkCopied'))
     window.setTimeout(() => setCopied(false), 1600)
   }
 
@@ -308,7 +316,7 @@ const PullPaymentsDetails = () => {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Loading pull payment…</p>
+        <p className="text-sm text-muted-foreground">{t('public.pullPayment.loading')}</p>
       </div>
     )
   }
@@ -323,22 +331,22 @@ const PullPaymentsDetails = () => {
         </div>
         <div>
           <h1 className="text-xl font-semibold">
-            {isRateLimited ? 'Please wait a moment' : 'Unable to open pull payment'}
+            {isRateLimited ? t('public.invoice.rateLimited') : t('public.pullPayment.unableOpen')}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           {isAuthError ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Public links need a valid access token (`?t=`).
+              {t('public.common.accessTokenHint')}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" onClick={() => id && init(String(id))}>
-            Try again
+            {t('public.common.tryAgain')}
           </Button>
           {isAuthError ? (
             <Button asChild>
-              <Link href="/login">Sign in</Link>
+              <Link href="/login">{t('auth.signIn')}</Link>
             </Button>
           ) : null}
         </div>
@@ -363,11 +371,11 @@ const PullPaymentsDetails = () => {
         {pullPaymentData.network === 2 && (
           <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
             <AlertTriangle className="h-4 w-4 !text-amber-600" />
-            <AlertTitle>Test network</AlertTitle>
+            <AlertTitle>{t('public.common.testNetworkTitle')}</AlertTitle>
             <AlertDescription className="text-amber-800">
-              Coins on this network have no real value.{' '}
+              {t('public.common.testNetworkDesc')}{' '}
               <Link href="/freecoin" className="font-medium underline underline-offset-2">
-                Get free coins
+                {t('public.common.getFreeCoins')}
               </Link>
             </AlertDescription>
           </Alert>
@@ -376,16 +384,16 @@ const PullPaymentsDetails = () => {
         {pullPaymentData.pullPaymentStatus === PULL_PAYMENT_STATUS.Settled && (
           <Alert className="mb-4 border-emerald-200 bg-emerald-50 text-emerald-900">
             <CheckCircle2 className="h-4 w-4 !text-emerald-600" />
-            <AlertTitle>Settled</AlertTitle>
-            <AlertDescription>This pull payment has been fully claimed.</AlertDescription>
+            <AlertTitle>{t('public.common.settled')}</AlertTitle>
+            <AlertDescription>{t('public.pullPayment.settledDesc')}</AlertDescription>
           </Alert>
         )}
 
         {pullPaymentData.pullPaymentStatus === PULL_PAYMENT_STATUS.Expired && (
           <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
             <AlertTriangle className="h-4 w-4 !text-amber-600" />
-            <AlertTitle>Expired</AlertTitle>
-            <AlertDescription>New claims are closed for this pull payment.</AlertDescription>
+            <AlertTitle>{t('public.common.expired')}</AlertTitle>
+            <AlertDescription>{t('public.pullPayment.expiredDesc')}</AlertDescription>
           </Alert>
         )}
 
@@ -393,7 +401,7 @@ const PullPaymentsDetails = () => {
           <div className="flex min-w-0 items-center gap-3">
             {pullPaymentData.storeLogoUrl ? (
               <Image
-                alt={pullPaymentData.storeName || 'Store'}
+                alt={pullPaymentData.storeName || t('public.invoice.store')}
                 src={pullPaymentData.storeLogoUrl}
                 width={120}
                 height={40}
@@ -419,7 +427,7 @@ const PullPaymentsDetails = () => {
                 <p className="truncate font-semibold">{pullPaymentData.storeName}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                Pull payment #{pullPaymentData.pullPaymentId}
+                {t('public.pullPayment.number', { id: pullPaymentData.pullPaymentId })}
               </p>
             </div>
           </div>
@@ -427,19 +435,19 @@ const PullPaymentsDetails = () => {
           <div className="flex flex-wrap items-center gap-2">
             {pullPaymentData.network === 2 && (
               <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">
-                Test mode
+                {t('public.common.testMode')}
               </Badge>
             )}
             <Badge
               variant="outline"
               className={cn('font-medium', statusTone(pullPaymentData.pullPaymentStatus))}
             >
-              {pullPaymentData.pullPaymentStatus}
+              {tPaymentLabel(t, pullPaymentData.pullPaymentStatus)}
             </Badge>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Payment help"
+              aria-label={t('public.common.paymentHelp')}
               onClick={() => setOpenDrawer(true)}
             >
               <HelpCircle className="h-5 w-5" />
@@ -450,28 +458,30 @@ const PullPaymentsDetails = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="text-base">Pull payment details</CardTitle>
+              <CardTitle className="text-base">{t('public.pullPayment.detailsTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-5">
               <div className="rounded-xl border bg-muted/30 px-4 py-5">
-                <p className="text-sm text-muted-foreground">Claim limit</p>
+                <p className="text-sm text-muted-foreground">{t('public.pullPayment.claimLimit')}</p>
                 <p className="mt-1 text-3xl font-bold tracking-tight">
                   {fiatSymbol}
                   {FormatCryptoAmount(pullPaymentData.amount, 2)}{' '}
                   <span className="text-xl font-semibold">{pullPaymentData.currency}</span>
                 </p>
-                <p className="mt-1 text-sm font-medium">{pullPaymentData.name || 'Pull payment'}</p>
+                <p className="mt-1 text-sm font-medium">
+                  {pullPaymentData.name || t('public.pullPayment.defaultTitle')}
+                </p>
               </div>
 
               <div className="mt-5 space-y-3">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
-                      Claimed {fiatSymbol}
+                      {t('public.pullPayment.claimed')} {fiatSymbol}
                       {FormatCryptoAmount(alreadyClaim, 2)}
                     </span>
                     <span>
-                      Available {fiatSymbol}
+                      {t('public.pullPayment.available')} {fiatSymbol}
                       {availableClaim}
                     </span>
                   </div>
@@ -484,7 +494,7 @@ const PullPaymentsDetails = () => {
                 </div>
 
                 <DetailRow
-                  label="Created"
+                  label={t('public.common.created')}
                   value={
                     pullPaymentData.createdAt
                       ? new Date(pullPaymentData.createdAt).toLocaleString()
@@ -492,22 +502,22 @@ const PullPaymentsDetails = () => {
                   }
                 />
                 <DetailRow
-                  label="Due date"
+                  label={t('public.common.dueDate')}
                   value={
                     pullPaymentData.expirationAt
                       ? new Date(pullPaymentData.expirationAt).toLocaleString()
-                      : 'No due date'
+                      : t('public.common.noDueDate')
                   }
                 />
                 {pullPaymentData.description ? (
-                  <DetailRow label="Description" value={pullPaymentData.description} />
+                  <DetailRow label={t('public.common.description')} value={pullPaymentData.description} />
                 ) : null}
               </div>
 
               <Separator className="my-5" />
 
               <div>
-                <p className="mb-3 text-sm font-medium">Claims</p>
+                <p className="mb-3 text-sm font-medium">{t('public.pullPayment.claimsTitle')}</p>
                 {payoutRows.length > 0 ? (
                   <ul className="divide-y rounded-xl border">
                     {payoutRows.map((row, index) => (
@@ -534,7 +544,7 @@ const PullPaymentsDetails = () => {
                               variant="outline"
                               className={cn('font-normal', payoutStatusTone(row.status))}
                             >
-                              {row.status}
+                              {tPaymentLabel(t, row.status)}
                             </Badge>
                           </div>
                         </div>
@@ -558,7 +568,7 @@ const PullPaymentsDetails = () => {
                   </ul>
                 ) : (
                   <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-                    No claims yet
+                    {t('public.pullPayment.noClaimsYet')}
                   </p>
                 )}
               </div>
@@ -566,7 +576,8 @@ const PullPaymentsDetails = () => {
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                 <div className="inline-flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5" />
-                  Secured by <span className="font-medium text-foreground">CryptoPayServer</span>
+                  {t('public.common.securedBy')}{' '}
+                  <span className="font-medium text-foreground">CryptoPayServer</span>
                 </div>
                 <div className="inline-flex items-center gap-2">
                   <Link
@@ -575,7 +586,7 @@ const PullPaymentsDetails = () => {
                     rel="noreferrer"
                     className="hover:underline"
                   >
-                    Terms
+                    {t('public.common.terms')}
                   </Link>
                   <span>·</span>
                   <Link
@@ -584,7 +595,7 @@ const PullPaymentsDetails = () => {
                     rel="noreferrer"
                     className="hover:underline"
                   >
-                    Privacy
+                    {t('public.common.privacy')}
                   </Link>
                 </div>
               </div>
@@ -595,7 +606,9 @@ const PullPaymentsDetails = () => {
             <CardHeader className="border-b">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">
-                  {page === 1 ? 'Claim funds' : 'Choose destination'}
+                  {page === 1
+                    ? t('public.pullPayment.claimFunds')
+                    : t('public.pullPayment.chooseDestination')}
                 </CardTitle>
                 <Button
                   variant="outline"
@@ -604,7 +617,7 @@ const PullPaymentsDetails = () => {
                   onClick={() => setOpenDialog(true)}
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Report
+                  {t('public.common.report')}
                 </Button>
               </div>
             </CardHeader>
@@ -613,21 +626,21 @@ const PullPaymentsDetails = () => {
                 <>
                   <div className="grid grid-cols-3 gap-2 rounded-xl border bg-muted/30 p-3 text-center">
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Available</p>
+                      <p className="text-[11px] text-muted-foreground">{t('public.pullPayment.available')}</p>
                       <p className="mt-1 text-sm font-semibold text-emerald-600">
                         {fiatSymbol}
                         {availableClaim}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Claimed</p>
+                      <p className="text-[11px] text-muted-foreground">{t('public.pullPayment.claimed')}</p>
                       <p className="mt-1 text-sm font-semibold">
                         {fiatSymbol}
                         {FormatCryptoAmount(alreadyClaim, 2)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground">Limit</p>
+                      <p className="text-[11px] text-muted-foreground">{t('public.pullPayment.limit')}</p>
                       <p className="mt-1 text-sm font-semibold">
                         {fiatSymbol}
                         {FormatCryptoAmount(pullPaymentData.amount, 2)}
@@ -637,22 +650,24 @@ const PullPaymentsDetails = () => {
 
                   {canClaim && BigCmp(availableClaim, '0') > 0 ? (
                     <Button size="lg" className="w-full" onClick={() => setPage(2)}>
-                      Claim funds
+                      {t('public.pullPayment.claimFunds')}
                     </Button>
                   ) : (
                     <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
-                      {canClaim ? 'Nothing left to claim.' : 'Claims are closed for this status.'}
+                      {canClaim
+                        ? t('public.pullPayment.nothingLeft')
+                        : t('public.pullPayment.claimsClosed')}
                     </p>
                   )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="gap-1.5" onClick={copyLink}>
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      {copied ? 'Copied' : 'Copy link'}
+                      {copied ? t('public.common.copied') : t('public.common.copyLink')}
                     </Button>
                     <Button variant="outline" className="gap-1.5" onClick={() => setShowQR(true)}>
                       <QrCode className="h-4 w-4" />
-                      Show QR
+                      {t('public.common.showQr')}
                     </Button>
                   </div>
                 </>
@@ -668,12 +683,12 @@ const PullPaymentsDetails = () => {
                     disabled={claiming}
                   >
                     <ArrowLeft className="h-4 w-4" />
-                    Back
+                    {t('public.common.back')}
                   </Button>
                   {claiming ? (
                     <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Submitting claim…
+                      {t('public.pullPayment.submittingClaim')}
                     </div>
                   ) : (
                     <PullPaymentSelectChainAndCryptoCard

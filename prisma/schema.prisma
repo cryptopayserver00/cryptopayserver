@@ -609,15 +609,19 @@ model stores {
 }
 
 model users {
-  id                  Int      @id @default(autoincrement())
-  email               String   @unique
-  password            String
-  username            String
-  profile_picture_url String
-  authenticator       String
-  status              Int
-  created_at          DateTime @default(now())
-  updated_at          DateTime @updatedAt
+  id                     Int       @id @default(autoincrement())
+  email                  String    @unique
+  password               String
+  username               String
+  profile_picture_url    String
+  authenticator          String
+  status                 Int
+  /// Set when the mailbox has been confirmed via verification link.
+  email_verified_at      DateTime?
+  /// 1 = must verify before password/2FA login (new registrations). Legacy accounts stay 0.
+  email_verify_required  Int       @default(0)
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
 }
 
 model wallets {

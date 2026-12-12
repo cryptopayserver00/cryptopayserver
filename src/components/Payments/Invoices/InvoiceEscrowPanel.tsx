@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import Link from 'next/link'
 import { FileSignature, Loader2, Shield, Unlock, Undo2, Wand2 } from 'lucide-react'
 
@@ -52,26 +54,26 @@ function newOpId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-function escrowBadge(status?: string | null) {
+function escrowBadge(status: string | null | undefined, t: TFunction) {
   const s = String(status || ESCROW_STATUS.None).toLowerCase()
   if (s === ESCROW_STATUS.Held) {
     return (
       <Badge className="bg-amber-500/10 text-amber-700 border-amber-200 hover:bg-amber-500/20">
-        Held
+        {t('payments.invoices.escrow.badgeHeld')}
       </Badge>
     )
   }
   if (s === ESCROW_STATUS.Released) {
     return (
       <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200 hover:bg-emerald-500/20">
-        Released
+        {t('payments.invoices.escrow.badgeReleased')}
       </Badge>
     )
   }
   if (s === ESCROW_STATUS.Refunded) {
-    return <Badge variant="destructive">Refunded</Badge>
+    return <Badge variant="destructive">{t('payments.invoices.escrow.badgeRefunded')}</Badge>
   }
-  return <Badge variant="secondary">None</Badge>
+  return <Badge variant="secondary">{t('payments.invoices.escrow.badgeNone')}</Badge>
 }
 
 const DetailRow = ({ label, value }: { label: React.ReactNode; value: React.ReactNode }) => (
@@ -82,6 +84,7 @@ const DetailRow = ({ label, value }: { label: React.ReactNode; value: React.Reac
 )
 
 export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
+  const { t } = useTranslation()
   const status = String(order.escrowStatus || ESCROW_STATUS.None).toLowerCase()
   const isSettled =
     order.orderStatus === ORDER_STATUS.Settled || Number(order.paid) === 1
@@ -193,7 +196,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         setSnackSeverity('success')
         setSnackMessage(
           response.data?.completed
-            ? 'CREATE2 sweep already completed.'
+            ? t('payments.invoices.escrow.snack.create2Done')
             : `Multisig ${response.data?.step || 'sweep'} proposal #${response.data?.proposalId} ready for signatures`
         )
         setSnackOpen(true)
@@ -201,7 +204,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         await onUpdated()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Propose failed.')
+        setSnackMessage(response.message || t('payments.invoices.escrow.snack.proposeFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -217,14 +220,14 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
     const signer = String(signerByProposal[row.id] || '').trim()
     if (!signer) {
       setSnackSeverity('error')
-      setSnackMessage('Enter a signer address that exists in your wallets')
+      setSnackMessage(t('payments.invoices.escrow.snack.signerRequired'))
       setSnackOpen(true)
       return
     }
     try {
       setSubmitting(true)
       const accountPassword = await promptAccountPassword(
-        'Account password required to sign CREATE2 multisig sweep'
+        t('payments.invoices.escrow.snack.signAccountPassword')
       )
       if (accountPassword === null) return
 
@@ -254,7 +257,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         await loadSweepProposals()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Sign failed')
+        setSnackMessage(response.message || t('payments.invoices.escrow.snack.signFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -285,7 +288,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         await onUpdated()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Broadcast failed')
+        setSnackMessage(response.message || t('payments.invoices.escrow.snack.broadcastFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -310,13 +313,15 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
       const walletId = Number(preview?.data?.walletId || 0)
       if (!preview?.result || !walletId) {
         setSnackSeverity('error')
-        setSnackMessage(preview?.message || 'Could not resolve store Tron treasury wallet')
+        setSnackMessage(
+          preview?.message || t('payments.invoices.escrow.snack.tronTreasuryFailed')
+        )
         setSnackOpen(true)
         return
       }
 
       const accountPassword = await promptAccountPassword(
-        'Account password required to broadcast CREATE2 deployDeposit / sweepToken'
+        t('payments.invoices.escrow.snack.broadcastAccountPassword')
       )
       if (accountPassword === null) return
 
@@ -339,7 +344,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         setSnackSeverity('success')
         setSnackMessage(
           response.data?.skippedEmpty
-            ? 'Deposit deployed; token balance was empty.'
+            ? t('payments.invoices.escrow.snack.depositEmpty')
             : `CREATE2 sweep completed${
                 response.data?.sweepTxId ? ` (${response.data.sweepTxId})` : ''
               }`
@@ -348,7 +353,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         await onUpdated()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Sweep broadcast failed.')
+        setSnackMessage(response.message || t('payments.invoices.escrow.snack.sweepBroadcastFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -364,13 +369,13 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
     const beneficiary = beneficiaryAddress.trim()
     if (!beneficiary) {
       setSnackSeverity('error')
-      setSnackMessage('Beneficiary address is required to release escrow.')
+      setSnackMessage(t('payments.invoices.escrow.snack.beneficiaryRequired'))
       setSnackOpen(true)
       return
     }
     if (!releaseId.trim()) {
       setSnackSeverity('error')
-      setSnackMessage('Release ID is required.')
+      setSnackMessage(t('payments.invoices.escrow.snack.releaseIdRequired'))
       setSnackOpen(true)
       return
     }
@@ -390,15 +395,15 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         setSnackSeverity('success')
         setSnackMessage(
           response.data?.idempotent
-            ? 'Release already recorded (idempotent).'
-            : 'Escrow released — payouts queued when enabled.'
+            ? t('payments.invoices.escrow.snack.releaseIdempotent')
+            : t('payments.invoices.escrow.snack.releaseSuccess')
         )
         setSnackOpen(true)
         setReleaseOpen(false)
         await onUpdated()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Release failed.')
+        setSnackMessage(response.message || t('payments.invoices.escrow.snack.releaseFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -413,7 +418,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
   const onRefund = async () => {
     if (!refundId.trim()) {
       setSnackSeverity('error')
-      setSnackMessage('Refund ID is required.')
+      setSnackMessage(t('payments.invoices.escrow.snack.refundIdRequired'))
       setSnackOpen(true)
       return
     }
@@ -436,21 +441,21 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         setSnackSeverity('success')
         setSnackMessage(
           response.data?.idempotent
-            ? 'Refund already recorded (idempotent).'
+            ? t('payments.invoices.escrow.snack.refundIdempotent')
             : response.data?.phase === 'post_release'
               ? response.data?.full
-                ? 'Post-release refund recorded (full). Unpaid split payouts cancelled when pending.'
-                : 'Post-release refund recorded — send the EscrowRefund payout from treasury.'
+                ? t('payments.invoices.escrow.snack.refundPostFull')
+                : t('payments.invoices.escrow.snack.refundPostTreasury')
               : response.data?.full
-                ? 'Escrow fully refunded.'
-                : 'Partial escrow refund recorded.'
+                ? t('payments.invoices.escrow.snack.refundFull')
+                : t('payments.invoices.escrow.snack.refundPartial')
         )
         setSnackOpen(true)
         setRefundOpen(false)
         await onUpdated()
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Refund failed.')
+        setSnackMessage(response.message || t('payments.invoices.escrow.snack.refundFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -470,16 +475,16 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             <div className="space-y-1">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Shield className="h-4 w-4 text-amber-600" />
-                Escrow
+                {t('payments.invoices.escrow.title')}
               </CardTitle>
-              <CardDescription>
-                Settled funds stay held until you release the split or refund the payer.
-              </CardDescription>
+              <CardDescription>{t('payments.invoices.escrow.cardDesc')}</CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {escrowBadge(status)}
+              {escrowBadge(status, t)}
               <Badge variant="outline" className="font-normal">
-                {depositMode === DEPOSIT_MODE.Create2 ? 'CREATE2' : 'Fixed'}
+                {depositMode === DEPOSIT_MODE.Create2
+                  ? t('payments.invoices.escrow.depositCreate2')
+                  : t('payments.invoices.escrow.depositFixed')}
               </Badge>
             </div>
           </div>
@@ -489,13 +494,13 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             guideId={`invoice-escrow-${order.orderId}`}
             storeId={storeId}
             compact
-            title="Escrow actions on this invoice"
-            description="Follow the path that matches deposit mode and treasury type."
+            title={t('payments.invoices.escrow.guideTitle')}
+            description={t('payments.invoices.escrow.guideDesc')}
             steps={[
               {
                 id: 'held',
-                title: 'Wait until status is Held (after settlement)',
-                description: 'Fixed deposits settle to the store address; CREATE2 may still need deploy/sweep.',
+                title: t('payments.invoices.escrow.guideHeld'),
+                description: t('payments.invoices.escrow.guideHeldDesc'),
                 done: String(status).toLowerCase() === ESCROW_STATUS.Held ||
                   String(status).toLowerCase() === ESCROW_STATUS.Released ||
                   String(status).toLowerCase() === ESCROW_STATUS.Refunded,
@@ -503,15 +508,15 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
               },
               {
                 id: 'sweep',
-                title: 'CREATE2: Broadcast sweep or Propose multisig sweep',
-                description: 'EOA treasury uses Broadcast; multisig treasury uses Propose → Sign → Broadcast.',
+                title: t('payments.invoices.escrow.guideSweep'),
+                description: t('payments.invoices.escrow.guideSweepDesc'),
                 done: depositMode !== DEPOSIT_MODE.Create2,
                 markable: true,
               },
               {
                 id: 'release',
-                title: 'Release with a unique release_id (or refund while held)',
-                description: 'Release creates platform/beneficiary payouts; refunds can be full or partial.',
+                title: t('payments.invoices.escrow.guideRelease'),
+                description: t('payments.invoices.escrow.guideReleaseDesc'),
                 done:
                   String(status).toLowerCase() === ESCROW_STATUS.Released ||
                   String(status).toLowerCase() === ESCROW_STATUS.Refunded,
@@ -521,31 +526,36 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
           />
 
           <div className="divide-y divide-border/60 text-sm">
-            <DetailRow label="Fee split" value={feeLabel} />
+            <DetailRow label={t('payments.invoices.escrow.feeSplit')} value={feeLabel} />
             <DetailRow
-              label="Beneficiary"
+              label={t('payments.invoices.escrow.beneficiary')}
               value={
                 order.beneficiaryAddress ? (
                   <span className="font-mono text-xs break-all">
                     {OmitMiddleString(String(order.beneficiaryAddress), 14)}
                   </span>
                 ) : (
-                  <span className="text-amber-700 dark:text-amber-400">Not set — required on release</span>
+                  <span className="text-amber-700 dark:text-amber-400">
+                    {t('payments.invoices.escrow.beneficiaryNotSet')}
+                  </span>
                 )
               }
             />
             {order.heldAt ? (
-              <DetailRow label="Held at" value={new Date(order.heldAt).toLocaleString()} />
+              <DetailRow
+                label={t('payments.invoices.escrow.heldAt')}
+                value={new Date(order.heldAt).toLocaleString()}
+              />
             ) : null}
             {order.releaseId ? (
               <DetailRow
-                label="Release ID"
+                label={t('payments.invoices.escrow.releaseId')}
                 value={<span className="font-mono text-xs">{order.releaseId}</span>}
               />
             ) : null}
             {order.platformCryptoAmount != null ? (
               <DetailRow
-                label="Platform share"
+                label={t('payments.invoices.escrow.platformShare')}
                 value={
                   <span className="font-mono text-xs">
                     {order.platformCryptoAmount} {order.crypto}
@@ -555,7 +565,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             ) : null}
             {order.beneficiaryCryptoAmount != null ? (
               <DetailRow
-                label="Beneficiary share"
+                label={t('payments.invoices.escrow.beneficiaryShare')}
                 value={
                   <span className="font-mono text-xs">
                     {order.beneficiaryCryptoAmount} {order.crypto}
@@ -565,7 +575,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             ) : null}
             {order.refundedCryptoAmount != null && Number(order.refundedCryptoAmount) > 0 ? (
               <DetailRow
-                label="Refunded"
+                label={t('payments.invoices.escrow.refunded')}
                 value={
                   <span className="font-mono text-xs">
                     {order.refundedCryptoAmount} {order.crypto}
@@ -575,7 +585,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             ) : null}
             {(order.platformPayoutId || order.beneficiaryPayoutId || order.refundPayoutId) && (
               <DetailRow
-                label="Payouts"
+                label={t('payments.invoices.escrow.payouts')}
                 value={
                   <div className="flex flex-wrap justify-end gap-2 text-xs">
                     {order.platformPayoutId ? (
@@ -583,7 +593,9 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                         href="/payments/payouts"
                         className="text-primary hover:underline"
                       >
-                        Platform #{order.platformPayoutId}
+                        {t('payments.invoices.escrow.platformPayout', {
+                          id: order.platformPayoutId,
+                        })}
                       </Link>
                     ) : null}
                     {order.beneficiaryPayoutId ? (
@@ -591,12 +603,14 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                         href="/payments/payouts"
                         className="text-primary hover:underline"
                       >
-                        Beneficiary #{order.beneficiaryPayoutId}
+                        {t('payments.invoices.escrow.beneficiaryPayout', {
+                          id: order.beneficiaryPayoutId,
+                        })}
                       </Link>
                     ) : null}
                     {order.refundPayoutId ? (
                       <Link href="/payments/payouts" className="text-primary hover:underline">
-                        Refund #{order.refundPayoutId}
+                        {t('payments.invoices.escrow.refundPayout', { id: order.refundPayoutId })}
                       </Link>
                     ) : null}
                   </div>
@@ -610,7 +624,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
               <>
                 <Button onClick={openRelease} className="gap-1.5" disabled={submitting}>
                   <Unlock className="h-4 w-4" />
-                  Release escrow
+                  {t('payments.invoices.escrow.releaseEscrow')}
                 </Button>
                 <Button
                   variant="outline"
@@ -619,7 +633,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   disabled={submitting}
                 >
                   <Undo2 className="h-4 w-4" />
-                  Refund
+                  {t('payments.invoices.escrow.refund')}
                 </Button>
               </>
             ) : null}
@@ -631,7 +645,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                 disabled={submitting}
               >
                 <Undo2 className="h-4 w-4" />
-                Post-release refund
+                {t('payments.invoices.escrow.postReleaseRefund')}
               </Button>
             ) : null}
             {depositMode === DEPOSIT_MODE.Create2 ? (
@@ -647,7 +661,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   ) : (
                     <Wand2 className="h-4 w-4" />
                   )}
-                  Broadcast CREATE2 sweep
+                  {t('payments.invoices.escrow.broadcastCreate2')}
                 </Button>
                 <Button
                   variant="outline"
@@ -656,12 +670,12 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   disabled={submitting}
                 >
                   <FileSignature className="h-4 w-4" />
-                  Propose multisig sweep
+                  {t('payments.invoices.escrow.proposeMultisig')}
                 </Button>
               </>
             ) : null}
             <Button variant="ghost" asChild className="text-muted-foreground">
-              <Link href="/settings?tab=escrow">Escrow settings</Link>
+              <Link href="/settings?tab=escrow">{t('payments.invoices.escrow.escrowSettings')}</Link>
             </Button>
           </div>
 
@@ -675,10 +689,9 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             <div className="rounded-md border p-3 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-medium">CREATE2 multisig proposals</p>
+                  <p className="text-sm font-medium">{t('payments.invoices.escrow.multisigTitle')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Sign with treasury Account Permission keys, then broadcast. Deploy first, then
-                    propose sweep.
+                    {t('payments.invoices.escrow.multisigDesc')}
                   </p>
                 </div>
                 <Button
@@ -687,7 +700,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   disabled={submitting}
                   onClick={() => void loadSweepProposals()}
                 >
-                  Refresh
+                  {t('common.refresh')}
                 </Button>
               </div>
               {sweepProposals
@@ -711,7 +724,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                         <div className="text-destructive break-all">{row.lastError}</div>
                       ) : null}
                       <Input
-                        placeholder="Signer address"
+                        placeholder={t('payments.invoices.escrow.signerPlaceholder')}
                         className="font-mono text-xs h-8 max-w-sm"
                         value={signerByProposal[row.id] || ''}
                         onChange={(e) =>
@@ -729,7 +742,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                         disabled={submitting}
                         onClick={() => void onSignSweepProposal(row)}
                       >
-                        Sign
+                        {t('payments.invoices.escrow.sign')}
                       </Button>
                       <Button
                         size="sm"
@@ -739,7 +752,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                         }
                         onClick={() => void onBroadcastSweepProposal(row)}
                       >
-                        Broadcast
+                        {t('payments.invoices.escrow.broadcast')}
                       </Button>
                     </div>
                   </div>
@@ -757,32 +770,37 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Release escrow</DialogTitle>
+            <DialogTitle>{t('payments.invoices.escrow.releaseDialogTitle')}</DialogTitle>
             <DialogDescription>
-              Split {order.cryptoAmount} {order.crypto} by the platform fee and create awaiting
-              payouts when enabled.
+              {t('payments.invoices.escrow.releaseDialogDesc', {
+                amount: order.cryptoAmount,
+                crypto: order.crypto,
+              })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-1">
             <div className="space-y-2">
-              <Label htmlFor="release-id">Release ID</Label>
+              <Label htmlFor="release-id">{t('payments.invoices.escrow.releaseId')}</Label>
               <Input
                 id="release-id"
                 value={releaseId}
                 onChange={(e) => setReleaseId(e.target.value)}
                 className="font-mono text-xs"
               />
-              <p className="text-xs text-muted-foreground">Idempotent key — reuse to safely retry.</p>
+              <p className="text-xs text-muted-foreground">
+                {t('payments.invoices.escrow.releaseIdHint')}
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="beneficiary">
-                Beneficiary address <span className="text-destructive">*</span>
+                {t('payments.invoices.escrow.beneficiaryRequired')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="beneficiary"
                 value={beneficiaryAddress}
                 onChange={(e) => setBeneficiaryAddress(e.target.value)}
-                placeholder="School / merchant receive address"
+                placeholder={t('payments.invoices.escrow.beneficiaryPlaceholder')}
                 className="font-mono text-xs"
               />
             </div>
@@ -794,10 +812,10 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
               />
               <div className="space-y-0.5">
                 <Label htmlFor="create-payouts" className="cursor-pointer">
-                  Create platform & beneficiary payouts
+                  {t('payments.invoices.escrow.createPayouts')}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Payouts appear under Payments → Payouts as Awaiting Payment.
+                  {t('payments.invoices.escrow.createPayoutsHint')}
                 </p>
               </div>
             </div>
@@ -810,11 +828,10 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                 />
                 <div className="space-y-0.5">
                   <Label htmlFor="queue-sweep" className="cursor-pointer">
-                    Queue CREATE2 deposit sweep
+                    {t('payments.invoices.escrow.queueSweep')}
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Queues a sweep job. Use “Broadcast CREATE2 sweep” (or auto_sweep cron) to
-                    deployDeposit + sweepToken on-chain.
+                    {t('payments.invoices.escrow.queueSweepHint')}
                   </p>
                 </div>
               </div>
@@ -822,11 +839,11 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={submitting} onClick={() => setReleaseOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button disabled={submitting} onClick={onRelease}>
               {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Confirm release
+              {t('payments.invoices.escrow.confirmRelease')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -841,17 +858,19 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {postReleaseRefund ? 'Post-release refund' : 'Refund escrow'}
+              {postReleaseRefund
+                ? t('payments.invoices.escrow.refundDialogTitlePost')
+                : t('payments.invoices.escrow.refundDialogTitle')}
             </DialogTitle>
             <DialogDescription>
               {postReleaseRefund
-                ? 'Creates an EscrowRefund payout from treasury to the buyer. Escrow stays Released; unpaid platform/beneficiary payouts are cancelled on a full clawback.'
-                : 'Refund from Held before release. Leave amount empty for the full remaining balance.'}
+                ? t('payments.invoices.escrow.refundDescPost')
+                : t('payments.invoices.escrow.refundDescHeld')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-1">
             <div className="space-y-2">
-              <Label htmlFor="refund-id">Refund ID</Label>
+              <Label htmlFor="refund-id">{t('payments.invoices.escrow.refundId')}</Label>
               <Input
                 id="refund-id"
                 value={refundId}
@@ -860,22 +879,25 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="refund-amount">Crypto amount (optional)</Label>
+              <Label htmlFor="refund-amount">{t('payments.invoices.escrow.refundAmountOptional')}</Label>
               <NumericInput
                 id="refund-amount"
                 value={refundAmount}
                 onValueChange={setRefundAmount}
                 maxDecimals={Number(order.cryptoDecimals) || 8}
-                placeholder={`Full remaining (${order.cryptoAmount} ${order.crypto})`}
+                placeholder={t('payments.invoices.escrow.refundAmountPlaceholder', {
+                  amount: order.cryptoAmount,
+                  crypto: order.crypto,
+                })}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="refund-address">Refund address (optional)</Label>
+              <Label htmlFor="refund-address">{t('payments.invoices.escrow.refundAddressOptional')}</Label>
               <Input
                 id="refund-address"
                 value={refundAddress}
                 onChange={(e) => setRefundAddress(e.target.value)}
-                placeholder="Defaults to payer when creating a payout"
+                placeholder={t('payments.invoices.escrow.refundAddressPlaceholder')}
                 className="font-mono text-xs"
               />
             </div>
@@ -888,19 +910,19 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
               />
               <div className="space-y-0.5">
                 <Label htmlFor="create-refund-payout" className="cursor-pointer">
-                  Create refund payout
+                  {t('payments.invoices.escrow.createRefundPayout')}
                 </Label>
                 <p className="text-xs text-muted-foreground">
                   {postReleaseRefund
-                    ? 'Required for post-release — treasury must send EscrowRefund to the buyer.'
-                    : 'Off by default — turn on to queue an Awaiting Payment refund send.'}
+                    ? t('payments.invoices.escrow.createRefundPayoutHintPost')
+                    : t('payments.invoices.escrow.createRefundPayoutHintHeld')}
                 </p>
               </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={submitting} onClick={() => setRefundOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               disabled={submitting}
@@ -908,7 +930,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
               onClick={onRefund}
             >
               {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Confirm refund
+              {t('payments.invoices.escrow.confirmRefund')}
             </Button>
           </DialogFooter>
         </DialogContent>

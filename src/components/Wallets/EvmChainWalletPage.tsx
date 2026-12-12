@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image, { StaticImageData } from 'next/image'
 import { Copy, Settings, UserCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -51,6 +52,7 @@ const EvmChainWalletPage = ({
   getBlockchainAddressUrl,
   holdingsTitle,
 }: Props) => {
+  const { t } = useTranslation()
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
   const [settingId, setSettingId] = useState<number>(0)
@@ -90,7 +92,7 @@ const EvmChainWalletPage = ({
   const onClickRescanAddress = async () => {
     await getWalletAddress(walletId, network)
     setSnackSeverity('success')
-    setSnackMessage('Successful rescan!')
+    setSnackMessage(t('wallets.chain.successfulRescan'))
     setSnackOpen(true)
   }
 
@@ -117,7 +119,7 @@ const EvmChainWalletPage = ({
         setWallet(ws)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('common.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -149,7 +151,7 @@ const EvmChainWalletPage = ({
         )
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('common.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -171,7 +173,7 @@ const EvmChainWalletPage = ({
       })
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage(t('common.updatedSuccessfully'))
         setSnackOpen(true)
         await init(userId, storeId, walletId, network)
       }
@@ -214,7 +216,7 @@ const EvmChainWalletPage = ({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => (window.location.href = sendHref)} disabled={loading}>
-            Send
+            {t('wallets.chain.sendLabel')}
           </Button>
           <Button
             disabled={loading}
@@ -222,21 +224,21 @@ const EvmChainWalletPage = ({
               (window.location.href = `/wallets/receive?chainId=${chainId}&storeId=${storeId}&network=${network}`)
             }
           >
-            Receive
+            {t('wallets.chain.receiveLabel')}
           </Button>
           <Button
             disabled={loading}
             onClick={() => (window.location.href = '/wallets/manage/privatekey')}
           >
-            Private Key
+            {t('wallets.chain.privateKey')}
           </Button>
           <Button onClick={onClickRescanAddress} disabled={loading}>
-            Rescan address
+            {t('wallets.chain.rescanAddress')}
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Wallet settings"
+            aria-label={t('wallets.chain.walletSettingsAria')}
             aria-pressed={isSettings}
             disabled={loading}
             onClick={() => setIsSettings(!isSettings)}
@@ -247,7 +249,7 @@ const EvmChainWalletPage = ({
       </div>
 
       {loading ? (
-        <LoadingBlock label={`Loading ${displayName}…`} />
+        <LoadingBlock label={t('wallets.chain.loadingChain', { name: displayName })} />
       ) : (
       <>
       <WalletNetworkPanel
@@ -260,10 +262,10 @@ const EvmChainWalletPage = ({
       <div className="mt-12">
         {isSettings ? (
           <div className="max-w-xl">
-            <h2 className="text-lg font-semibold">Payment</h2>
+            <h2 className="text-lg font-semibold">{t('wallets.chain.payment')}</h2>
 
             <div className="mt-4 space-y-2">
-              <Label>The transaction address currently used</Label>
+              <Label>{t('wallets.chain.currentAddress')}</Label>
               <Select
                 value={String(currentUsedAddressId)}
                 onValueChange={(v) => setCurrentUsedAddressId(Number(v))}
@@ -272,7 +274,7 @@ const EvmChainWalletPage = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">None</SelectItem>
+                  <SelectItem value="0">{t('wallets.chain.none')}</SelectItem>
                   {wallet.map((item, index) => (
                     <SelectItem value={String(item.id)} key={index}>
                       {item.address}
@@ -283,9 +285,7 @@ const EvmChainWalletPage = ({
             </div>
 
             <div className="mt-4 space-y-2">
-              <Label>
-                Payment invalid if the transaction fails to confirm … after invoice expiration
-              </Label>
+              <Label>{t('wallets.chain.paymentExpireLabel')}</Label>
               <div className="relative w-[220px]">
                 <NumericInput
                   value={paymentExpire}
@@ -294,13 +294,13 @@ const EvmChainWalletPage = ({
                   className="pr-16"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  minutes
+                  {t('wallets.chain.minutes')}
                 </span>
               </div>
             </div>
 
             <div className="mt-4 space-y-2">
-              <Label>Consider the invoice settled when the payment transaction …</Label>
+              <Label>{t('wallets.chain.settleWhen')}</Label>
               <Select
                 value={String(confirmBlock)}
                 onValueChange={(v) => setConfirmBlock(Number(v))}
@@ -309,21 +309,21 @@ const EvmChainWalletPage = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">Is unconfirmed</SelectItem>
-                  <SelectItem value="1">Has at least 1 confirmation</SelectItem>
-                  <SelectItem value="2">Has at least 2 confirmations</SelectItem>
-                  <SelectItem value="3">Has at least 6 confirmations</SelectItem>
+                  <SelectItem value="0">{t('wallets.chain.confirmUnconfirmed')}</SelectItem>
+                  <SelectItem value="1">{t('wallets.chain.confirm1')}</SelectItem>
+                  <SelectItem value="2">{t('wallets.chain.confirm2')}</SelectItem>
+                  <SelectItem value="3">{t('wallets.chain.confirm6')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="mt-4 flex items-center gap-2">
               <Switch checked={showRecommendedFee} onCheckedChange={setShowRecommendedFee} />
-              <Label>Show recommended fee</Label>
+              <Label>{t('wallets.chain.showRecommendedFee')}</Label>
             </div>
 
             <Button className="mt-6" onClick={updatePaymentSetting}>
-              Save Payment Settings
+              {t('wallets.chain.savePaymentSettings')}
             </Button>
           </div>
         ) : (
@@ -336,7 +336,7 @@ const EvmChainWalletPage = ({
                     <button
                       onClick={async () => {
                         await navigator.clipboard.writeText(item.address)
-                        setSnackMessage('Copied successfully')
+                        setSnackMessage(t('common.copySuccess'))
                         setSnackSeverity('success')
                         setSnackOpen(true)
                       }}
@@ -376,7 +376,7 @@ const EvmChainWalletPage = ({
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Check onChain
+                          {t('wallets.chain.checkOnChain')}
                         </a>
                       </Button>
                     }

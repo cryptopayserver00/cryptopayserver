@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStorePresistStore } from '@/lib/store'
@@ -11,6 +12,7 @@ import ImportPrivateKey from './PrivateKey'
 const IMPORT_STEPS = ['Choose', 'Import', 'Secure']
 
 const ImportMnemonicPhraseOrPrivateKey = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('mnemonic')
 
@@ -28,7 +30,7 @@ const ImportMnemonicPhraseOrPrivateKey = () => {
 
   return (
     <WalletSetupLayout
-      title="Restore wallet secrets"
+      title={t('wallets.setup.restoreSecrets')}
       description="Enter your mnemonic phrase or private key carefully. Spaces and order matter."
       steps={IMPORT_STEPS}
       currentStep={2}

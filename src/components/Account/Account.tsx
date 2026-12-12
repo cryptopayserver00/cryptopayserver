@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { Upload, Trash2, Save } from 'lucide-react'
 import { SectionHeader } from '@/components/Common/PageHeader'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -27,14 +28,18 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
 import { useAbortableEffect } from '@/hooks/useAbortableEffect'
+import { useTranslation } from 'react-i18next'
 
 const MainAccount = () => {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [profileUrl, setProfileUrl] = useState('')
+  const [emailVerified, setEmailVerified] = useState(true)
   const [isUploading, setIsUploading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isSendingVerify, setIsSendingVerify] = useState(false)
 
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -72,6 +77,28 @@ const MainAccount = () => {
     setSnackSeverity(severity)
     setSnackMessage(message)
     setSnackOpen(true)
+  }
+
+  const onClickSendVerifyEmail = async () => {
+    try {
+      setIsSendingVerify(true)
+      const response: any = await axios.post(Http.send_verify_email, {})
+      if (response.result) {
+        if (response.data?.alreadyVerified) {
+          setEmailVerified(true)
+          showSnack('success', 'Email is already verified')
+        } else {
+          showSnack('success', 'Verification email sent')
+        }
+      } else {
+        showSnack('error', response.message || 'Unable to send verification email')
+      }
+    } catch (e) {
+      showSnack('error', getApiErrorMessage(e))
+      console.error(e)
+    } finally {
+      setIsSendingVerify(false)
+    }
   }
 
   const onClickSave = async () => {
@@ -130,31 +157,34 @@ const MainAccount = () => {
     }
   }
 
-  const init = async (userId: number) => {
+  const init = async (nextUserId: number, signal?: AbortSignal) => {
+    if (!nextUserId) return
     try {
       const response: any = await axios.get(Http.find_user_by_userid, {
         params: {
-          user_id: userId,
+          user_id: nextUserId,
         },
+        signal,
       })
 
+      if (signal?.aborted) return
       if (response.result) {
         setName(response.data.username)
         setEmail(response.data.email)
         setProfileUrl(response.data.profilePictureUrl)
+        setEmailVerified(Boolean(response.data.emailVerified))
       }
-    } catch (e) {
+    } catch (e: any) {
+      // Logout clears the session then resets userId — ignore expected aborts/401s.
+      if (signal?.aborted || e?.code === 'ERR_CANCELED' || e?.name === 'CanceledError') return
+      if (e?.response?.status === 401) return
       showSnack('error', getApiErrorMessage(e))
       console.error(e)
     }
   }
 
-  // useEffect(() => {
-  //   init(userId)
-  // }, [userId])
-
   useAbortableEffect((signal) => {
-    init(userId)
+    void init(userId, signal)
   }, [userId])
 
   const uploadFile = async (files: FileList | null) => {
@@ -215,20 +245,39 @@ const MainAccount = () => {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <SectionHeader
-        title="Profile"
-        description="Update your personal information and profile picture."
+        title={t('account.profile')}
+        description={t('account.profileDesc')}
         actions={
           <Button onClick={() => void onClickSave()} disabled={isSaving} className="gap-2">
             <Save className="h-4 w-4" />
-            {isSaving ? 'Saving…' : 'Save changes'}
+            {isSaving ? t('account.saving') : t('account.saveChanges')}
           </Button>
         }
       />
 
+      {!emailVerified && (
+        <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          <AlertTitle className="text-amber-950 dark:text-amber-50">{t('account.verifyTitle')}</AlertTitle>
+          <AlertDescription className="space-y-3 text-amber-900 dark:text-amber-100/90">
+            <p>{t('account.verifyBody', { email })}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="border-amber-300 bg-white text-amber-950 hover:bg-amber-100/80 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/50"
+              disabled={isSendingVerify || !email}
+              onClick={() => void onClickSendVerifyEmail()}
+            >
+              {isSendingVerify ? t('common.sending') : t('account.sendVerify')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Card>
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Update your personal information and profile picture</CardDescription>
+          <CardTitle>{t('account.profile')}</CardTitle>
+          <CardDescription>{t('account.profileDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center gap-6">
@@ -266,7 +315,7 @@ const MainAccount = () => {
           <Separator />
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('auth.email')}</Label>
             <Input
               id="email"
               type="email"
@@ -275,10 +324,13 @@ const MainAccount = () => {
               placeholder="your@email.com"
               disabled
             />
+            <p className="text-xs text-muted-foreground">
+              {emailVerified ? t('account.emailVerified') : t('account.emailNotVerified')}
+            </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">Display name</Label>
+            <Label htmlFor="name">{t('account.displayName')}</Label>
             <Input
               id="name"
               value={name}
@@ -291,17 +343,14 @@ const MainAccount = () => {
 
       <Card className="border-destructive/50">
         <CardHeader>
-          <CardTitle className="text-destructive">Danger Zone</CardTitle>
-          <CardDescription>Irreversible and destructive actions</CardDescription>
+          <CardTitle className="text-destructive">{t('account.dangerZone')}</CardTitle>
+          <CardDescription>{t('account.dangerDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/5 p-4">
             <div className="space-y-1">
-              <p className="font-medium">Delete account</p>
-              <p className="text-sm text-muted-foreground">
-                Permanently delete your account and all associated data. This action cannot be
-                undone.
-              </p>
+              <p className="font-medium">{t('account.deleteAccount')}</p>
+              <p className="text-sm text-muted-foreground">{t('account.deleteHint')}</p>
             </div>
             <Button
               variant="destructive"
@@ -310,7 +359,7 @@ const MainAccount = () => {
               className="shrink-0 gap-2"
             >
               <Trash2 className="h-4 w-4" />
-              Delete account
+              {t('account.deleteAccount')}
             </Button>
           </div>
         </CardContent>
@@ -319,16 +368,13 @@ const MainAccount = () => {
       <AlertDialog open={openDeleteDialog} onOpenChange={handleOpenChange}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete your account, wallets, and all associated data. This
-              action <span className="font-semibold text-destructive">cannot be undone</span>.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('account.deleteConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('account.deleteConfirmBody')}</AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="space-y-2 py-2">
             <Label htmlFor="confirm-email" className="text-sm">
-              Type <span className="font-mono font-semibold">{email}</span> to confirm
+              {t('account.typeEmailConfirm', { email })}
             </Label>
             <Input
               id="confirm-email"
@@ -340,7 +386,7 @@ const MainAccount = () => {
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={!isConfirmMatched || isDeleting}
               onClick={(e) => {
@@ -349,7 +395,7 @@ const MainAccount = () => {
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? 'Deleting...' : 'Delete account'}
+              {isDeleting ? t('account.deleting') : t('account.deleteAccount')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

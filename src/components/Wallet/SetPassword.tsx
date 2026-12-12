@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
@@ -16,10 +17,19 @@ import { isValidPassword } from '@/utils/verify'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletSetupLayout } from './WalletSetupLayout'
 
-const CREATE_STEPS = ['Choose', 'Create', 'Secure', 'Backup']
-
 const SetPassword = () => {
+  const { t } = useTranslation()
   const router = useRouter()
+
+  const createSteps = useMemo(
+    () => [
+      t('wallets.setup.stepChoose'),
+      t('wallets.setup.stepCreate'),
+      t('wallets.setup.stepSecure'),
+      t('wallets.setup.stepBackup'),
+    ],
+    [t]
+  )
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -114,12 +124,12 @@ const SetPassword = () => {
 
   return (
     <WalletSetupLayout
-      title="Set a wallet password"
-      description="This password unlocks wallet keys on your server. We cannot recover it for you."
-      steps={existingWallet ? undefined : CREATE_STEPS}
+      title={t('wallets.setup.setPasswordTitle')}
+      description={t('wallets.setup.createNewDesc')}
+      steps={existingWallet ? undefined : createSteps}
       currentStep={existingWallet ? undefined : 3}
       backHref="/dashboard"
-      backLabel="Back to dashboard"
+      backLabel={t('wallets.setup.backToDashboard')}
     >
       <div className="space-y-5">
         <Alert>

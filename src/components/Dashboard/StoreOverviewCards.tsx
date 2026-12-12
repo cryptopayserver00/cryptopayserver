@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslation } from 'react-i18next'
 import {
   Banknote,
   Clock3,
@@ -56,6 +57,7 @@ type Metric = {
 }
 
 export default function StoreOverviewCards({ data, loading }: Props) {
+  const { t } = useTranslation()
   const { hideSensitiveInfo, amount } = useHideSensitiveInfo()
   const symbol = data?.currencySymbol ?? ''
   const currencyCode = data?.currency ? `${data.currency} ` : ''
@@ -72,30 +74,36 @@ export default function StoreOverviewCards({ data, loading }: Props) {
   const metrics: Metric[] = [
     {
       id: 'settled7d',
-      label: 'Settled (7d)',
+      label: t('dashboard.storeOverview.settled7d'),
       value: settled7d,
       hint: data
-        ? `${data.last7Days.settledCount} paid · ${data.last7Days.createdCount} created`
-        : 'Loading…',
+        ? t('dashboard.storeOverview.paidCreated', {
+            paid: data.last7Days.settledCount,
+            created: data.last7Days.createdCount,
+          })
+        : t('common.loading'),
       href: '/payments/invoices',
       icon: Banknote,
       accent: 'text-teal-700 dark:text-teal-300',
     },
     {
       id: 'settled30d',
-      label: 'Settled (30d)',
+      label: t('dashboard.storeOverview.settled30d'),
       value: settled30d,
       hint: data
-        ? `${data.last30Days.settledCount} paid · ${data.last30Days.createdCount} created`
-        : 'Loading…',
+        ? t('dashboard.storeOverview.paidCreated', {
+            paid: data.last30Days.settledCount,
+            created: data.last30Days.createdCount,
+          })
+        : t('common.loading'),
       href: '/payments/invoices',
       icon: Receipt,
     },
     {
       id: 'processing',
-      label: 'Processing invoices',
+      label: t('dashboard.storeOverview.processingInvoices'),
       value: data ? String(data.invoices.processing) : '—',
-      hint: 'Awaiting customer payment',
+      hint: t('dashboard.storeOverview.awaitingPayment'),
       href: '/payments/invoices',
       icon: Clock3,
       accent:
@@ -105,12 +113,12 @@ export default function StoreOverviewCards({ data, loading }: Props) {
     },
     {
       id: 'awaiting-payout',
-      label: 'Awaiting payouts',
+      label: t('dashboard.storeOverview.awaitingPayouts'),
       value: data ? String(data.payouts.awaitingPayment) : '—',
       hint:
         data && data.payouts.awaitingApproval > 0
-          ? `${data.payouts.awaitingApproval} need approval`
-          : 'Ready to send',
+          ? t('dashboard.storeOverview.needApproval', { count: data.payouts.awaitingApproval })
+          : t('dashboard.storeOverview.readyToSend'),
       href: '/payments/payouts',
       icon: Send,
       accent:
@@ -120,19 +128,19 @@ export default function StoreOverviewCards({ data, loading }: Props) {
     },
     {
       id: 'in-progress-payout',
-      label: 'Payouts in progress',
+      label: t('dashboard.storeOverview.payoutsInProgress'),
       value: data ? String(data.payouts.inProgress) : '—',
-      hint: 'Sent but not marked complete',
+      hint: t('dashboard.storeOverview.sentNotComplete'),
       href: '/payments/payouts',
       icon: HandCoins,
     },
     {
       id: 'expired',
-      label: 'Expired invoices',
+      label: t('dashboard.storeOverview.expiredInvoices'),
       value: data ? String(data.invoices.expired) : '—',
       hint: data
-        ? `${data.invoices.settled} settled total`
-        : 'Loading…',
+        ? t('dashboard.storeOverview.settledTotal', { count: data.invoices.settled })
+        : t('common.loading'),
       href: '/payments/invoices',
       icon: FileWarning,
     },

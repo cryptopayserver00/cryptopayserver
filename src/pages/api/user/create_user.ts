@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { assertSameOrigin, hashPassword, rateLimit, validatePasswordStrength } from '@/lib/auth'
+import { sendUserVerifyEmail } from '@/lib/email/send-verify-email'
 import { tgNewUserRegistered } from '@/lib/telegram'
 
 export default async function handle(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
@@ -62,7 +63,7 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
         .json({ message: 'Unable to create account with that email', result: false, data: null })
     }
 
-    await prisma.users.create({
+    const user = await prisma.users.create({
       data: {
         email: normalizedEmail,
         username: username ? username : '',
@@ -70,12 +71,32 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
         profile_picture_url: '',
         authenticator: '',
         status: 1,
+        email_verify_required: 1,
+        email_verified_at: null,
       },
     })
 
     await tgNewUserRegistered(normalizedEmail)
 
-    return res.status(200).json({ message: '', result: true, data: null })
+    // Soft-fail if SMTP is missing — account exists; user can resend from /verify-email.
+    try {
+      await sendUserVerifyEmail({
+        id: user.id,
+        email: user.email,
+        username: user.username,
+      })
+    } catch (e) {
+      console.error('[create_user] verify email send failed:', e)
+    }
+
+    return res.status(200).json({
+      message: '',
+      result: true,
+      data: {
+        emailVerificationRequired: true,
+        email: normalizedEmail,
+      },
+    })
   } catch (e) {
     console.error(e)
     return res.status(500).json({

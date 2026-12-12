@@ -1,15 +1,25 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { KeyRound, Sparkles } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { useStorePresistStore, useWalletPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletOptionCard, WalletSetupLayout } from './WalletSetupLayout'
 
-const CREATE_STEPS = ['Choose', 'Create', 'Secure', 'Backup']
-
 const CreateWallet = () => {
+  const { t } = useTranslation()
   const router = useRouter()
+
+  const createSteps = useMemo(
+    () => [
+      t('wallets.setup.stepChoose'),
+      t('wallets.setup.stepCreate'),
+      t('wallets.setup.stepSecure'),
+      t('wallets.setup.stepBackup'),
+    ],
+    [t]
+  )
 
   const { isStore } = useStorePresistStore(
     useShallow((state) => ({
@@ -28,7 +38,6 @@ const CreateWallet = () => {
       router.push('/stores/create')
       return
     }
-    // One wallet per store — don't re-enter create/import after it exists.
     if (isWallet) {
       router.push('/dashboard')
     }
@@ -36,24 +45,24 @@ const CreateWallet = () => {
 
   return (
     <WalletSetupLayout
-      title="Set up your wallet"
-      description="Create a new multi-chain wallet for this store, or import one you already control."
-      steps={CREATE_STEPS}
+      title={t('wallets.setup.createTitle')}
+      description={t('wallets.setup.createDescription')}
+      steps={createSteps}
       currentStep={1}
       backHref="/dashboard"
-      backLabel="Back to dashboard"
+      backLabel={t('wallets.setup.backToDashboard')}
     >
       <div className="space-y-3">
         <WalletOptionCard
           recommended
-          title="Create a new wallet"
-          description="Generate a fresh mnemonic phrase. You’ll set a password and back it up next."
+          title={t('wallets.setup.createNew')}
+          description={t('wallets.setup.createNewDesc')}
           icon={<Sparkles className="h-5 w-5" />}
           onClick={() => router.push('/wallet/generate')}
         />
         <WalletOptionCard
-          title="Import an existing wallet"
-          description="Restore from a mnemonic phrase or private key you already have backed up."
+          title={t('wallets.setup.importExisting')}
+          description={t('wallets.setup.importExistingDesc')}
           icon={<KeyRound className="h-5 w-5" />}
           onClick={() => router.push('/wallet/import')}
         />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '@/components/Common/PageHeader'
 import {
   Select,
@@ -26,8 +27,16 @@ const TAB_PANELS: Record<number, React.ReactNode> = {
   5: <LoginCodes />,
 }
 
+const GROUP_LABEL_KEYS: Record<string, string> = {
+  Profile: 'account.tabs.groupProfile',
+  Security: 'account.tabs.groupSecurity',
+  Developer: 'account.tabs.groupDeveloper',
+  Preferences: 'account.tabs.groupPreferences',
+}
+
 const Account = () => {
   const router = useRouter()
+  const { t } = useTranslation()
   const { tab } = router.query
   const [activeId, setActiveId] = useState(0)
 
@@ -36,6 +45,12 @@ const Account = () => {
     for (const item of ACCOUNT_TAB_DATAS) map.set(item.id, item)
     return map
   }, [])
+
+  const tabTitle = (tabId: string, fallback: string) => {
+    const key = `account.tabs.${tabId}`
+    const translated = t(key)
+    return translated === key ? fallback : translated
+  }
 
   const navigateToTab = (id: number) => {
     const tabId = tabById.get(id)?.tabId
@@ -57,32 +72,32 @@ const Account = () => {
     setActiveId(matched?.id ?? 0)
   }, [tab])
 
-  const activeTitle = tabById.get(activeId)?.title ?? 'Profile'
+  const activeItem = tabById.get(activeId)
+  const activeTitle = activeItem
+    ? tabTitle(activeItem.tabId, activeItem.title)
+    : t('account.tabs.account')
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <PageHeader
-        title="Account"
-        description="Manage your profile, security, API keys, and notification preferences."
-      />
+      <PageHeader title={t('account.tabs.pageTitle')} description={t('account.tabs.pageDesc')} />
 
       <div className="mb-4 md:hidden">
         <Select value={String(activeId)} onValueChange={(v) => navigateToTab(Number(v))}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Choose a section" />
+            <SelectValue placeholder={t('account.tabs.chooseSection')} />
           </SelectTrigger>
           <SelectContent>
             {ACCOUNT_TAB_GROUPS.map((group) => (
               <div key={group.label}>
                 <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-                  {group.label}
+                  {t(GROUP_LABEL_KEYS[group.label] || group.label)}
                 </div>
                 {group.tabIds.map((id) => {
                   const item = tabById.get(id)
                   if (!item) return null
                   return (
                     <SelectItem key={item.id} value={String(item.id)}>
-                      {item.title}
+                      {tabTitle(item.tabId, item.title)}
                     </SelectItem>
                   )
                 })}
@@ -94,11 +109,11 @@ const Account = () => {
 
       <div className="flex flex-col gap-8 md:flex-row md:gap-10">
         <aside className="hidden w-52 shrink-0 md:block lg:w-56">
-          <nav className="sticky top-6 space-y-6" aria-label="Account sections">
+          <nav className="sticky top-6 space-y-6" aria-label={t('account.tabs.sections')}>
             {ACCOUNT_TAB_GROUPS.map((group) => (
               <div key={group.label} className="space-y-1">
                 <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {group.label}
+                  {t(GROUP_LABEL_KEYS[group.label] || group.label)}
                 </p>
                 <ul className="space-y-0.5">
                   {group.tabIds.map((id) => {
@@ -117,7 +132,7 @@ const Account = () => {
                               : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                           )}
                         >
-                          {item.title}
+                          {tabTitle(item.tabId, item.title)}
                         </button>
                       </li>
                     )

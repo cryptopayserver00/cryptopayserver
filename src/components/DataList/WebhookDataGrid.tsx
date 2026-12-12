@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, X, FlaskConical, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   Table,
@@ -24,6 +25,7 @@ import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { useShallow } from 'zustand/react/shallow'
+import { gridPageOf } from '@/utils/payments-i18n'
 
 interface RowType {
   id: number
@@ -50,6 +52,7 @@ interface GridType {
 const PAGE_SIZE = 10
 
 export default function WebhookDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RowType[]>([])
   const [page, setPage] = useState(0)
   const [testingId, setTestingId] = useState<number | null>(null)
@@ -198,9 +201,9 @@ export default function WebhookDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px]">Status</TableHead>
-              <TableHead>Url</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="w-[100px]">{t('grid.status')}</TableHead>
+              <TableHead>{t('grid.webhookUi.url')}</TableHead>
+              <TableHead className="text-right">{t('grid.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -255,7 +258,7 @@ export default function WebhookDataGrid(props: GridType) {
             ) : (
               <TableRow>
                 <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                  No webhooks found
+                  {t('grid.webhookUi.noWebhooks')}
                 </TableCell>
               </TableRow>
             )}
@@ -266,10 +269,10 @@ export default function WebhookDataGrid(props: GridType) {
       {props.source !== 'dashboard' && totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
+            {gridPageOf(t, page + 1, totalPages)}
           </span>
           <Button
-            aria-label="Previous page"
+            aria-label={t('grid.pagination.previousPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -279,7 +282,7 @@ export default function WebhookDataGrid(props: GridType) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Next page"
+            aria-label={t('grid.pagination.nextPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"

@@ -1,4 +1,5 @@
 import { useRouter } from 'next/router'
+import { useTranslation } from 'react-i18next'
 import Head from 'next/head'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
@@ -47,6 +48,7 @@ import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { OrderType } from '@/utils/types'
+import { tPaymentLabel } from '@/utils/payments-i18n'
 
 const DetailRow = ({
   label,
@@ -79,6 +81,7 @@ function statusTone(status?: string) {
 }
 
 const InvoiceDetails = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { id, t: accessTokenQuery } = router.query
   const accessToken = String(accessTokenQuery || '')
@@ -148,8 +151,8 @@ const InvoiceDetails = () => {
           }
           setError('')
         } else if (!opts?.silent) {
-          setError(response.message || 'Could not find the invoice.')
-          showSnack('error', response.message || 'Could not find the invoice.')
+          setError(response.message || t('public.invoice.notFound'))
+          showSnack('error', response.message || t('public.invoice.notFound'))
         }
       } catch (e) {
         const message = getApiErrorMessage(e)
@@ -232,7 +235,7 @@ const InvoiceDetails = () => {
     if (!text) return
     await navigator.clipboard.writeText(text)
     setCopiedKey(key)
-    showSnack('success', 'Copied')
+    showSnack('success', t('public.invoice.copied'))
     window.setTimeout(() => setCopiedKey(''), 1600)
   }
 
@@ -264,7 +267,7 @@ const InvoiceDetails = () => {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Loading invoice…</p>
+        <p className="text-sm text-muted-foreground">{t('public.invoice.loading')}</p>
       </div>
     )
   }
@@ -280,27 +283,26 @@ const InvoiceDetails = () => {
         </div>
         <div>
           <h1 className="text-xl font-semibold">
-            {isRateLimited ? 'Please wait a moment' : 'Unable to open invoice'}
+            {isRateLimited ? t('public.invoice.rateLimited') : t('public.invoice.unableOpen')}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           {isRateLimited ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              This page refreshes often while waiting for payment. Wait a bit, then try again.
+              {t('public.common.rateLimitedPollHint')}
             </p>
           ) : isAuthError ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Public checkout links need a valid access token (`?t=`). Merchants can open invoices
-              while signed in to the store.
+              {t('public.common.checkoutAccessTokenHint')}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" onClick={() => id && init(String(id))}>
-            Try again
+            {t('public.common.tryAgain')}
           </Button>
           {isAuthError ? (
             <Button asChild>
-              <Link href="/login">Sign in</Link>
+              <Link href="/login">{t('auth.signIn')}</Link>
             </Button>
           ) : null}
         </div>
@@ -329,11 +331,11 @@ const InvoiceDetails = () => {
         {order.network === 2 && (
           <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
             <AlertTriangle className="h-4 w-4 !text-amber-600" />
-            <AlertTitle>Test network</AlertTitle>
+            <AlertTitle>{t('public.invoice.testnetBannerTitle')}</AlertTitle>
             <AlertDescription className="text-amber-800">
-              Coins on this network have no real value. Need test funds?{' '}
+              {t('public.invoice.testnetBannerDesc')}
               <Link href="/freecoin" className="font-medium underline underline-offset-2">
-                Get free coins
+                {t('public.invoice.getTestCoins')}
               </Link>
             </AlertDescription>
           </Alert>
@@ -342,24 +344,24 @@ const InvoiceDetails = () => {
         {order.orderStatus === ORDER_STATUS.Settled && (
           <Alert className="mb-4 border-emerald-200 bg-emerald-50 text-emerald-900">
             <CheckCircle2 className="h-4 w-4 !text-emerald-600" />
-            <AlertTitle>Paid</AlertTitle>
-            <AlertDescription>This invoice has been settled successfully.</AlertDescription>
+            <AlertTitle>{t('public.invoice.settledTitle')}</AlertTitle>
+            <AlertDescription>{t('public.invoice.settledDesc')}</AlertDescription>
           </Alert>
         )}
 
         {order.orderStatus === ORDER_STATUS.Expired && (
           <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900">
             <Clock3 className="h-4 w-4 !text-amber-600" />
-            <AlertTitle>Expired</AlertTitle>
-            <AlertDescription>Do not send further payments to this invoice.</AlertDescription>
+            <AlertTitle>{t('public.invoice.expiredTitle')}</AlertTitle>
+            <AlertDescription>{t('public.invoice.expiredDesc')}</AlertDescription>
           </Alert>
         )}
 
         {order.orderStatus === ORDER_STATUS.Invalid && (
           <Alert variant="destructive" className="mb-4">
             <XCircle className="h-4 w-4" />
-            <AlertTitle>Invalid</AlertTitle>
-            <AlertDescription>This invoice is invalid. Do not continue paying.</AlertDescription>
+            <AlertTitle>{t('public.invoice.invalidTitle')}</AlertTitle>
+            <AlertDescription>{t('public.invoice.invalidDesc')}</AlertDescription>
           </Alert>
         )}
 
@@ -367,7 +369,7 @@ const InvoiceDetails = () => {
           <div className="flex min-w-0 items-center gap-3">
             {order.storeLogoUrl ? (
               <Image
-                alt={order.storeName || 'Store'}
+                alt={order.storeName || t('public.invoice.store')}
                 src={order.storeLogoUrl}
                 width={120}
                 height={40}
@@ -391,18 +393,20 @@ const InvoiceDetails = () => {
               ) : (
                 <p className="truncate font-semibold">{order.storeName}</p>
               )}
-              <p className="text-xs text-muted-foreground">Invoice #{order.orderId}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('public.invoice.invoiceNumber', { id: order.orderId })}
+              </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {order.network === 2 && (
               <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">
-                Test mode
+                {t('public.common.testMode')}
               </Badge>
             )}
             <Badge variant="outline" className={cn('font-medium', statusTone(order.orderStatus))}>
-              {order.orderStatus}
+              {tPaymentLabel(t, order.orderStatus)}
             </Badge>
             {canPay && countdownVal ? (
               <Badge
@@ -419,7 +423,7 @@ const InvoiceDetails = () => {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Payment help"
+              aria-label={t('public.common.paymentHelp')}
               onClick={() => setOpenDrawer(true)}
             >
               <HelpCircle className="h-5 w-5" />
@@ -430,11 +434,11 @@ const InvoiceDetails = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="text-base">Invoice details</CardTitle>
+              <CardTitle className="text-base">{t('public.invoice.detailsTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-5">
               <div className="rounded-xl border bg-muted/30 px-4 py-5">
-                <p className="text-sm text-muted-foreground">Amount due</p>
+                <p className="text-sm text-muted-foreground">{t('public.invoice.amountDue')}</p>
                 <p className="mt-1 text-3xl font-bold tracking-tight font-mono">
                   {/* API already rounds to on-chain token decimals — do not re-truncate (e.g. USDT→2). */}
                   {order.cryptoAmount}{' '}
@@ -448,23 +452,23 @@ const InvoiceDetails = () => {
 
               <div className="mt-5 space-y-0.5">
                 <DetailRow
-                  label="Due date"
+                  label={t('public.common.dueDate')}
                   value={
                     order.expirationAt
                       ? new Date(order.expirationAt).toLocaleString()
-                      : 'No due date'
+                      : t('public.common.noDueDate')
                   }
                 />
                 <DetailRow
-                  label="Description"
+                  label={t('public.common.description')}
                   value={order.description || '—'}
                 />
                 <DetailRow
-                  label="Exchange rate"
+                  label={t('public.invoice.exchangeRate')}
                   value={`1 ${order.crypto} = ${fiatSymbol}${FormatCryptoAmount(order.rate, 8)}`}
                 />
                 <DetailRow
-                  label="Network"
+                  label={t('public.invoice.network')}
                   value={
                     <span className="inline-flex items-center gap-1.5">
                       {GetImgSrcByChain(order.chainId as CHAINS) ? (
@@ -477,7 +481,7 @@ const InvoiceDetails = () => {
                         />
                       ) : null}
                       {FindChainNamesByChains(order.chainId)}
-                      {order.network === 2 ? ' (testnet)' : ''}
+                      {order.network === 2 ? t('public.invoice.testnetSuffix') : ''}
                     </span>
                   }
                 />
@@ -486,10 +490,10 @@ const InvoiceDetails = () => {
               {order.orderStatus === ORDER_STATUS.Settled && (
                 <>
                   <Separator className="my-5" />
-                  <p className="mb-2 text-sm font-medium">Settlement</p>
+                  <p className="mb-2 text-sm font-medium">{t('public.invoice.settlement')}</p>
                   <div className="space-y-0.5">
                     <DetailRow
-                      label="Transaction"
+                      label={t('public.invoice.transaction')}
                       value={
                         order.hash ? (
                           <Link
@@ -511,7 +515,7 @@ const InvoiceDetails = () => {
                       }
                     />
                     <DetailRow
-                      label="From"
+                      label={t('public.invoice.from')}
                       value={
                         order.fromAddress ? (
                           <Link
@@ -533,7 +537,7 @@ const InvoiceDetails = () => {
                       }
                     />
                     <DetailRow
-                      label="To"
+                      label={t('public.invoice.to')}
                       value={
                         order.toAddress ? (
                           <Link
@@ -561,7 +565,8 @@ const InvoiceDetails = () => {
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                 <div className="inline-flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5" />
-                  Secured by <span className="font-medium text-foreground">CryptoPayServer</span>
+                  {t('public.common.securedBy')}{' '}
+                  <span className="font-medium text-foreground">CryptoPayServer</span>
                 </div>
                 <div className="inline-flex items-center gap-2">
                   <Link
@@ -570,7 +575,7 @@ const InvoiceDetails = () => {
                     rel="noreferrer"
                     className="hover:underline"
                   >
-                    Terms
+                    {t('public.common.terms')}
                   </Link>
                   <span>·</span>
                   <Link
@@ -579,7 +584,7 @@ const InvoiceDetails = () => {
                     rel="noreferrer"
                     className="hover:underline"
                   >
-                    Privacy
+                    {t('public.common.privacy')}
                   </Link>
                 </div>
               </div>
@@ -589,7 +594,7 @@ const InvoiceDetails = () => {
           <Card>
             <CardHeader className="border-b">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base">Pay with crypto</CardTitle>
+                <CardTitle className="text-base">{t('public.invoice.payWithCrypto')}</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
@@ -597,13 +602,13 @@ const InvoiceDetails = () => {
                   onClick={() => setOpenDialog(true)}
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Report
+                  {t('public.common.report')}
                 </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-5 pt-5">
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Currency</p>
+                <p className="text-sm text-muted-foreground">{t('public.invoice.currency')}</p>
                 <div className="flex gap-2">
                   {order.crypto && (
                     <Button
@@ -636,14 +641,14 @@ const InvoiceDetails = () => {
                         src={GetImgSrcByCrypto(COINS.BTC_LN)}
                         className="h-4.5 w-4.5"
                       />
-                      Lightning
+                      {t('public.invoice.lightning')}
                     </Button>
                   )}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Network</p>
+                <p className="text-sm text-muted-foreground">{t('public.invoice.network')}</p>
                 <div className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium">
                   {GetImgSrcByChain(order.chainId as CHAINS) ? (
                     <Image
@@ -674,12 +679,12 @@ const InvoiceDetails = () => {
                   </div>
                 ) : (
                   <div className="mx-auto flex h-[200px] w-[200px] items-center justify-center rounded-2xl border bg-muted/40 text-sm text-muted-foreground">
-                    QR unavailable
+                    {t('public.invoice.qrUnavailable')}
                   </div>
                 )}
 
                 <p className="mt-4 text-xs text-muted-foreground">
-                  Send exactly{' '}
+                  {t('public.invoice.sendExactly')}{' '}
                   <span className="font-medium text-foreground font-mono">
                     {order.cryptoAmount} {order.crypto}
                   </span>
@@ -693,7 +698,7 @@ const InvoiceDetails = () => {
                 >
                   {destinationAddress
                     ? OmitMiddleString(destinationAddress, 14)
-                    : 'No destination'}
+                    : t('public.invoice.noDestination')}
                 </button>
 
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -707,7 +712,9 @@ const InvoiceDetails = () => {
                     ) : (
                       <Copy className="h-4 w-4" />
                     )}
-                    {copiedKey === 'addr' ? 'Copied' : 'Copy address'}
+                    {copiedKey === 'addr'
+                      ? t('public.invoice.copied')
+                      : t('public.invoice.copyAddress')}
                   </Button>
 
                   {canPay &&
@@ -736,14 +743,16 @@ const InvoiceDetails = () => {
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
-                      {copiedKey === 'qr' ? 'Copied' : 'Copy payment URI'}
+                      {copiedKey === 'qr'
+                        ? t('public.invoice.copied')
+                        : t('public.invoice.copyPaymentUri')}
                     </Button>
                   )}
                 </div>
 
                 {!canPay && (
                   <p className="mt-4 text-xs text-muted-foreground">
-                    Payments are closed for this invoice status.
+                    {t('public.invoice.paymentsClosed')}
                   </p>
                 )}
               </div>

@@ -1,0 +1,280 @@
+{
+  "welcome": {
+    "capabilities": "能力",
+    "payments": "支付",
+    "wallets": "钱包",
+    "plugins": "插件",
+    "pricing": "定价",
+    "faq": "常见问题",
+    "signIn": "登录",
+    "getStarted": "开始使用",
+    "startAccepting": "开始收款",
+    "viewSource": "查看源码",
+    "heroTitle": "在你可控的基础设施上接受加密货币。",
+    "heroBody": "自托管发票、钱包、出款与店铺插件，覆盖 Bitcoin、Lightning、EVM、Solana、TRON、TON 等 — 无需把密钥或历史交给托管方。",
+    "builtForMerchants": "为商户而建",
+    "capabilitiesTitle": "与控制台同一套能力 — 从发票到钱包再到插件。",
+    "capabilitiesBody": "CryptoPayServer 是这套栈背后的开源网关：结账、出款、报表、多链自托管，以及可嵌入的店铺插件。",
+    "ctaTitle": "在 localhost:8888 运行，或部署自己的实例。",
+    "ctaBody": "在应用中切换主网/测试网，集成时领取水龙头资金，准备好后再上线。",
+    "createAccount": "创建账号",
+    "readDocs": "阅读文档",
+    "footerTag": "MIT · 自托管",
+    "capabilityCards": [
+      {
+        "title": "发票",
+        "body": "固定汇率结账：二维码、过期、部分付款与实时状态 — 可通过界面或店铺 API Key 创建。"
+      },
+      {
+        "title": "付款请求",
+        "body": "可重复分享的页面，买家稍后再付；部分到账会追踪直至金额填满。"
+      },
+      {
+        "title": "Pull Payments 与出款",
+        "body": "退款、奖励与领取式提现；出款从店铺钱包发往地址簿中的目的地。"
+      },
+      {
+        "title": "多链钱包",
+        "body": "一套助记词覆盖 UTXO、EVM、Solana、TRON、TON 与 XRP — 余额、手续费估算、收发与 Lightning。"
+      },
+      {
+        "title": "Webhook 与报表",
+        "body": "签名的支付回调对接你的后端，以及可导出的交易列表与店铺报表。"
+      },
+      {
+        "title": "自托管设计",
+        "body": "密钥留在你的基础设施上。会话、可选 2FA、RBAC 与 MIT 许可 — 无托管抽成。"
+      }
+    ],
+    "flows": [
+      {
+        "title": "发票",
+        "items": [
+          "在控制台或 API 创建",
+          "开具时锁定法币汇率",
+          "二维码与深层链接结账",
+          "到期自动结算"
+        ]
+      },
+      {
+        "title": "请求",
+        "items": [
+          "公开付款页",
+          "同一链接重复使用",
+          "追踪部分到账",
+          "付款后通知"
+        ]
+      },
+      {
+        "title": "Pull 与出款",
+        "items": [
+          "发放可领取的退款",
+          "审批出款目的地",
+          "从店铺钱包发送",
+          "在交易中审计"
+        ]
+      }
+    ],
+    "paymentsTitle": "在同一支付界面完成收款、请求、退款与出款。",
+    "paymentsBody": "与「支付」模块一致：发票、请求、Pull Payments、出款、交易与报表。",
+    "walletsTitle": "一套助记词，多链网络 — 不必离开店铺即可管理资产。",
+    "walletsBody": "钱包管理、各链发送页、地址簿目的地，连接后端后还可使用 Lightning。",
+    "walletPoints": [
+      {
+        "title": "资产与网络",
+        "body": "控制台展示已启用各链余额。开发时可一键切换主网与测试网。"
+      },
+      {
+        "title": "发送、收款与 Lightning",
+        "body": "链上发送支持手续费控制、收款地址；连接后端后可使用 Bitcoin Lightning。"
+      },
+      {
+        "title": "地址簿",
+        "body": "按店铺与网络保存常用地址，在发送与出款时快速选择。"
+      },
+      {
+        "title": "钱包安全",
+        "body": "助记词或私钥导入、密码保护、备份提醒，以及按店铺管理钱包。"
+      }
+    ],
+    "pluginsTitle": "扩展店铺能力，同时不交出托管权。",
+    "pluginsBody": "「插件」下的内置应用 — 均绑定店铺，结算进入同一套钱包与发票。",
+    "storeOperations": "店铺运营",
+    "storeOperationsTitle": "让商户店铺日常可运维的设置项。",
+    "storeOps": [
+      {
+        "title": "公开店铺页",
+        "body": "发布 /s/{slug} 并带上品牌，让买家进入你控制的页面。"
+      },
+      {
+        "title": "API 密钥",
+        "body": "签发店铺 API Key（X-API-Key），从你的后端创建发票。"
+      },
+      {
+        "title": "团队与安全",
+        "body": "基于角色的店铺访问、会话 Cookie、可选 TOTP 2FA 与邮箱重置。"
+      },
+      {
+        "title": "通知",
+        "body": "应用内支付事件提醒，运营人员可实时看到结算到账。"
+      }
+    ],
+    "howItWorks": "如何运作",
+    "howItWorksTitle": "从空服务器到第一张已付发票。",
+    "steps": [
+      {
+        "n": "01",
+        "title": "创建店铺与钱包",
+        "body": "注册、开设店铺、生成或导入助记词，然后启用要接受的币种。"
+      },
+      {
+        "n": "02",
+        "title": "配置结账",
+        "body": "设置汇率、Webhook、API Key 与可选插件 — PoS、Pay Button 或 Shopify。"
+      },
+      {
+        "n": "03",
+        "title": "开具发票",
+        "body": "选择链与资产、锁定汇率，分享付款页或嵌入按钮。"
+      },
+      {
+        "n": "04",
+        "title": "链上结算",
+        "body": "资金确认时状态会更新。集成期间可使用测试网水龙头资金。"
+      }
+    ],
+    "ledger": {
+      "title": "实时账本",
+      "demoBadge": "testnet · demo",
+      "kindInvoice": "发票",
+      "kindRequest": "请求",
+      "kindPayout": "出款",
+      "statusSettled": "已结算",
+      "statusProcessing": "处理中",
+      "statusPending": "待处理",
+      "statusSent": "已发送"
+    },
+    "pluginCards": [
+      {
+        "title": "Point of Sale",
+        "body": "适合平板的购物车、键盘与静态视图，用于线下加密货币结账。"
+      },
+      {
+        "title": "Pay Button",
+        "body": "在任意网站嵌入支付按钮，打开 CryptoPayServer 发票。"
+      },
+      {
+        "title": "Crowdfund",
+        "body": "为目标收款，链上结算透明可查。"
+      },
+      {
+        "title": "Shopify",
+        "body": "连接 Shopify 店铺，订单通过你的自托管网关结算。"
+      }
+    ]
+  },
+  "pricing": {
+    "title": "定价",
+    "pageDesc": "免费自托管，或由我们运维 Cloud / Enterprise — 从不抽取支付金额。",
+    "sectionEyebrow": "定价",
+    "sectionTitle": "三种方式运行 CryptoPayServer — 每一档都不抽成。",
+    "sectionBody": "Free 是完整自托管。Cloud 是托管运维。Enterprise 为白标、SLA 与深度集成提供定制报价。Cloud / Enterprise 请通过 Telegram 联系。",
+    "whatsIncluded": "包含内容",
+    "perMonth": "/月",
+    "faqEyebrow": "常见问题",
+    "faqTitle": "常见问题",
+    "recommended": "推荐",
+    "plans": {
+      "free": {
+        "badge": "自托管",
+        "name": "Free",
+        "price": "$0",
+        "priceNote": "永久 · MIT 开源",
+        "summary": "在自己的 VPS 或本机运行 CryptoPayServer。完整产品、零软件费、零支付抽成 — 只需支付基础设施与链上网络费。",
+        "cta": "查看源码并部署",
+        "includes": [
+          "完整网关：发票、付款请求、Pull Payments、出款",
+          "多链钱包（UTXO、EVM、Solana、TRON、TON、XRP + Lightning）",
+          "店铺 API Key、签名 Webhook、报表与 RBAC",
+          "插件（PoS、支付按钮、众筹、Shopify）",
+          "公开店铺页 /s/{slug} 与测试网水龙头流程",
+          "自行运维 MySQL、Redis、TLS、备份与 Blockscan",
+          "通过文档与 Telegram 获得社区支持"
+        ]
+      },
+      "cloud": {
+        "badge": "最受欢迎",
+        "name": "Cloud",
+        "price": "$49",
+        "priceNote": "每月 · 按月计费",
+        "summary": "我们为你托管并运维专用 CryptoPayServer 实例 — 同样零抽成支付能力，无需自己扛运维。适合希望自持密钥、又要托管可用性的商户。",
+        "cta": "在 Telegram 咨询",
+        "includes": [
+          "包含 Free 全部能力，部署在托管基础设施上",
+          "专用实例（店铺与数据隔离）",
+          "TLS、升级、健康检查与常规备份由我们处理",
+          "配置 SMTP / 系统邮件（重置密码与邮箱验证）",
+          "故障与版本升级优先响应",
+          "可选自定义域名指向你的实例",
+          "仍不对支付金额抽成"
+        ]
+      },
+      "enterprise": {
+        "badge": "定制",
+        "name": "Enterprise",
+        "price": "定制",
+        "priceNote": "按架构与 SLA 报价",
+        "summary": "白标部署、多区域/多租户运维、深度电商集成与专属支持通道。简短沟通后出具报价。",
+        "cta": "在 Telegram 联系",
+        "includes": [
+          "包含 Cloud 全部能力，按生产负载扩容",
+          "白标品牌、自定义域名与 SSO / IdP 选项",
+          "架构评审：高可用、备份演练与可观测性",
+          "定制 API 与 Webhook 集成（Shopify、预订、ERP 等）",
+          "按需提供托管 / CREATE2 / 多签出款方案",
+          "运维与财务团队培训",
+          "Telegram / 邮件专属支持与约定响应目标",
+          "NDA 商务条款 — 仅报价，无公开标价"
+        ]
+      }
+    },
+    "faqs": [
+      {
+        "q": "CryptoPayServer 会抽取支付金额吗？",
+        "a": "不会。软件费用只有 Free（$0 自托管）、Cloud（固定月费）或 Enterprise（定制）。不对发票金额抽成 — 你只需支付区块链网络费。"
+      },
+      {
+        "q": "Free 和 Cloud 有什么区别？",
+        "a": "Free 是同一套开源产品，由你自己运行（Docker/VPS）。Cloud 是由我们代为运维：负责服务器、TLS、升级与备份，你仍使用非托管店铺钱包。"
+      },
+      {
+        "q": "私钥由谁保管？",
+        "a": "由你保管。CryptoPayServer 是非托管的：助记词与密钥留在你的钱包配置中。Cloud 托管的是你的实例，我们不托管商户资金。"
+      },
+      {
+        "q": "如何获取 Enterprise 报价？",
+        "a": "在 CryptoPayServer Telegram 频道说明业务量、链与集成需求。我们会回复定制报价 — Enterprise 无公开标价。"
+      },
+      {
+        "q": "可以从 Free 升级吗？",
+        "a": "可以。导出或迁移店铺数据，或在托管实例上使用同一 schema。多数团队先在 Free / 测试网验证，再上 Cloud 或 Enterprise。"
+      },
+      {
+        "q": "是否包含邮箱验证与 2FA？",
+        "a": "所有档位都支持。自托管 Free 需自行配置 SMTP 与 SESSION_SECRET；Cloud 与 Enterprise 会在托管设置中包含邮件配置。"
+      }
+    ]
+  },
+  "common": {
+    "docs": "文档",
+    "telegram": "Telegram",
+    "github": "GitHub",
+    "language": "语言",
+    "learnMore": "了解更多"
+  },
+  "nav": {
+    "dashboard": "控制台",
+    "pricing": "定价",
+    "faq": "常见问题"
+  }
+}

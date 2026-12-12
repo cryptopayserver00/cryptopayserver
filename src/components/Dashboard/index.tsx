@@ -28,6 +28,7 @@ import PayoutDataGrid from '@/components/DataList/PayoutDataGrid'
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
+import { useTranslation } from 'react-i18next'
 
 type SetupItem = {
   id: string
@@ -39,6 +40,7 @@ type SetupItem = {
 }
 
 const Dashboard = () => {
+  const { t } = useTranslation()
   const [enablePasswordWarn, setEnablePasswordWarn] = useState(false)
   const [enableBackupWarn, setEnableBackupWarn] = useState(false)
   const [overview, setOverview] = useState<StoreDashboardData | null>(null)
@@ -167,8 +169,8 @@ const Dashboard = () => {
     if (!isStore) {
       items.push({
         id: 'store',
-        title: 'Create a store',
-        description: 'Stores collect payments and manage invoices.',
+        title: t('dashboard.setupCreateStore'),
+        description: t('dashboard.setupCreateStoreDesc'),
         href: '/stores/create',
         icon: Store,
       })
@@ -176,8 +178,8 @@ const Dashboard = () => {
     if (isStore && !isWallet) {
       items.push({
         id: 'wallet',
-        title: 'Create a wallet',
-        description: 'You need a wallet before accepting crypto.',
+        title: t('dashboard.setupCreateWallet'),
+        description: t('dashboard.setupCreateWalletDesc'),
         href: '/wallet/create',
         icon: Wallet,
       })
@@ -185,8 +187,8 @@ const Dashboard = () => {
     if (enablePasswordWarn) {
       items.push({
         id: 'password',
-        title: 'Set a wallet password',
-        description: 'Protect spending and sensitive wallet actions.',
+        title: t('dashboard.setupPassword'),
+        description: t('dashboard.setupPasswordDescFull'),
         href: '/wallet/setPassword',
         icon: KeyRound,
       })
@@ -194,8 +196,8 @@ const Dashboard = () => {
     if (enableBackupWarn) {
       items.push({
         id: 'backup',
-        title: 'Back up your recovery phrase',
-        description: 'Write down your mnemonic so you can restore the wallet.',
+        title: t('dashboard.setupBackupPhrase'),
+        description: t('dashboard.setupBackupPhraseDesc'),
         href: '/wallet/phrase/intro',
         icon: ShieldAlert,
       })
@@ -203,15 +205,15 @@ const Dashboard = () => {
     if (isStore && isWallet && network === 'testnet') {
       items.push({
         id: 'freecoin',
-        title: 'Get testnet coins',
-        description: 'This network has no real value — claim faucet funds to try payments.',
+        title: t('dashboard.setupFreecoin'),
+        description: t('dashboard.setupFreecoinDesc'),
         href: '/freecoin',
         icon: Gift,
         tone: 'sky',
       })
     }
     return items
-  }, [enableBackupWarn, enablePasswordWarn, isStore, isWallet, network])
+  }, [enableBackupWarn, enablePasswordWarn, isStore, isWallet, network, t])
 
   const showActionQueues = isStore && isWallet
   const showInProgressPayouts = (overview?.payouts.inProgress ?? 0) > 0
@@ -220,26 +222,22 @@ const Dashboard = () => {
   return (
     <PageShell>
       <PageHeader
-        title={storeName || 'Dashboard'}
-        description={
-          storeName
-            ? 'Store activity, wallet balances, and items that need attention.'
-            : 'Get started by creating a store and wallet.'
-        }
+        title={storeName || t('dashboard.title')}
+        description={storeName ? t('dashboard.descWithStore') : t('dashboard.descEmpty')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {network === 'testnet' ? (
               <Badge variant="outline" className="border-sky-300 text-sky-700 dark:text-sky-300">
-                Testnet
+                {t('common.testnet')}
               </Badge>
             ) : (
-              <Badge variant="outline">Mainnet</Badge>
+              <Badge variant="outline">{t('common.mainnet')}</Badge>
             )}
             {isStore && isWallet ? (
               <Button asChild size="sm" className="gap-1.5">
                 <Link href="/payments/invoices">
                   <FileText className="h-4 w-4" />
-                  Create invoice
+                  {t('dashboard.createInvoice')}
                 </Link>
               </Button>
             ) : null}
@@ -287,8 +285,8 @@ const Dashboard = () => {
         <GuideChecklist
           guideId="dashboard-merchant-ready"
           storeId={storeId}
-          title="Finish store setup"
-          description="Optional but recommended before going live. Dismiss anytime — reopen from the guide link."
+          title={t('dashboard.guideTitle')}
+          description={t('dashboard.guideDesc')}
           steps={[
             {
               id: 'invoice',
@@ -344,10 +342,8 @@ const Dashboard = () => {
       {isStore && isWallet ? (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Payment analytics</CardTitle>
-            <CardDescription>
-              Settled volume and invoice activity for the selected period.
-            </CardDescription>
+            <CardTitle className="text-base">{t('dashboard.paymentAnalytics')}</CardTitle>
+            <CardDescription>{t('dashboard.paymentAnalyticsDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <PaymentAnalyticsChart />
@@ -362,15 +358,15 @@ const Dashboard = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div>
-                <CardTitle className="text-base">Processing invoices</CardTitle>
+                <CardTitle className="text-base">{t('dashboard.processingInvoices')}</CardTitle>
                 <CardDescription className="mt-1">
-                  Open invoices waiting for payment
+                  {t('dashboard.processingInvoicesDesc')}
                   {overview ? ` · ${overview.invoices.processing}` : ''}
                 </CardDescription>
               </div>
               <Button asChild variant="outline" size="sm" className="gap-1.5">
                 <Link href="/payments/invoices">
-                  View all
+                  {t('common.viewAll')}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
@@ -384,15 +380,15 @@ const Dashboard = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                 <div>
-                  <CardTitle className="text-base">Awaiting approval</CardTitle>
+                  <CardTitle className="text-base">{t('dashboard.awaitingApproval')}</CardTitle>
                   <CardDescription className="mt-1">
-                    Payouts that need review before sending
+                    {t('dashboard.awaitingApprovalDesc')}
                     {overview ? ` · ${overview.payouts.awaitingApproval}` : ''}
                   </CardDescription>
                 </div>
                 <Button asChild variant="outline" size="sm" className="gap-1.5">
                   <Link href="/payments/payouts">
-                    View all
+                    {t('common.viewAll')}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Button>
@@ -406,15 +402,15 @@ const Dashboard = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div>
-                <CardTitle className="text-base">Awaiting payouts</CardTitle>
+                <CardTitle className="text-base">{t('dashboard.awaitingPayouts')}</CardTitle>
                 <CardDescription className="mt-1">
-                  Approved payouts ready to send
+                  {t('dashboard.awaitingPayoutsDesc')}
                   {overview ? ` · ${overview.payouts.awaitingPayment}` : ''}
                 </CardDescription>
               </div>
               <Button asChild variant="outline" size="sm" className="gap-1.5">
                 <Link href="/payments/payouts">
-                  View all
+                  {t('common.viewAll')}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
@@ -428,15 +424,15 @@ const Dashboard = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                 <div>
-                  <CardTitle className="text-base">Payouts in progress</CardTitle>
+                  <CardTitle className="text-base">{t('dashboard.payoutsInProgress')}</CardTitle>
                   <CardDescription className="mt-1">
-                    Broadcast or pending confirmation — mark paid when confirmed
+                    {t('dashboard.payoutsInProgressDesc')}
                     {overview ? ` · ${overview.payouts.inProgress}` : ''}
                   </CardDescription>
                 </div>
                 <Button asChild variant="outline" size="sm" className="gap-1.5">
                   <Link href="/payments/payouts">
-                    View all
+                    {t('common.viewAll')}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Button>

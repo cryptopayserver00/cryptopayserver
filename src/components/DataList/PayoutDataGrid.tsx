@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import {
   Ban,
@@ -63,6 +64,7 @@ import { OmitMiddleString } from '@/utils/strings'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { SensitiveValue } from '@/components/Common/SensitiveValue'
+import { gridPageOf, tPayoutSourceLabel } from '@/utils/payments-i18n'
 
 interface RowType {
   id: number
@@ -94,22 +96,8 @@ const ESCROW_SOURCES = new Set<string>([
   PAYOUT_SOURCE_TYPE.EscrowRefund,
 ])
 
-function sourceLabel(sourceType: string) {
-  switch (sourceType) {
-    case PAYOUT_SOURCE_TYPE.EscrowPlatform:
-      return 'Escrow · platform'
-    case PAYOUT_SOURCE_TYPE.EscrowBeneficiary:
-      return 'Escrow · beneficiary'
-    case PAYOUT_SOURCE_TYPE.EscrowRefund:
-      return 'Escrow · refund'
-    case PAYOUT_SOURCE_TYPE.PullPayment:
-      return 'Pull payment'
-    default:
-      return sourceType || '—'
-  }
-}
-
 export default function PayoutDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const { network } = useUserPresistStore(
     useShallow((state) => ({
       network: state.network,
@@ -389,7 +377,7 @@ export default function PayoutDataGrid(props: GridType) {
     props.status === PAYOUT_STATUS.InProgress
 
   const renderSource = (row: RowType) => {
-    const label = sourceLabel(row.sourceType)
+    const label = tPayoutSourceLabel(t, row.sourceType)
     const isEscrow = ESCROW_SOURCES.has(row.sourceType)
     const orderId = Number(row.externalPaymentId)
     return (
@@ -409,11 +397,11 @@ export default function PayoutDataGrid(props: GridType) {
               className="text-xs text-primary hover:underline"
               onClick={(e) => e.stopPropagation()}
             >
-              Invoice #{orderId}
+              {t('grid.payoutUi.invoiceLink', { id: orderId })}
             </Link>
           </div>
         ) : orderId > 0 ? (
-          <div className="text-xs text-muted-foreground">Ref #{orderId}</div>
+          <div className="text-xs text-muted-foreground">{t('grid.payoutUi.ref', { id: orderId })}</div>
         ) : null}
       </div>
     )
@@ -427,7 +415,7 @@ export default function PayoutDataGrid(props: GridType) {
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <Button size="sm" className="h-8 gap-1.5" disabled={busy} onClick={() => setPendingApprove(row)}>
             <Check className="h-3.5 w-3.5" />
-            Approve
+            {t('grid.payoutUi.approve')}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -441,7 +429,7 @@ export default function PayoutDataGrid(props: GridType) {
                 onClick={() => setPendingCancel(row)}
               >
                 <X className="mr-2 h-3.5 w-3.5" />
-                Cancel payout
+                {t('grid.payoutUi.cancelPayout')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -459,12 +447,12 @@ export default function PayoutDataGrid(props: GridType) {
             onClick={() => void onClickProposeMultisig(row)}
           >
             <Send className="h-3.5 w-3.5" />
-            Propose multisig
+            {t('grid.payoutUi.proposeMultisig')}
           </Button>
         ) : (
           <Button size="sm" className="h-8 gap-1.5" disabled={busy} onClick={() => onClickSend(row)}>
             <Send className="h-3.5 w-3.5" />
-            Send
+            {t('grid.payoutUi.send')}
           </Button>
         )
 
@@ -480,11 +468,11 @@ export default function PayoutDataGrid(props: GridType) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => openMarkPaid(row)}>
                 <CircleCheck className="mr-2 h-3.5 w-3.5" />
-                Mark paid with tx hash
+                {t('grid.payoutUi.markPaidWithTx')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setPendingReject(row)}>
                 <Ban className="mr-2 h-3.5 w-3.5" />
-                Return for approval
+                {t('grid.payoutUi.returnForApproval')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -492,7 +480,7 @@ export default function PayoutDataGrid(props: GridType) {
                 onClick={() => setPendingCancel(row)}
               >
                 <X className="mr-2 h-3.5 w-3.5" />
-                Cancel payout
+                {t('grid.payoutUi.cancelPayout')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -505,7 +493,7 @@ export default function PayoutDataGrid(props: GridType) {
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <Button size="sm" className="h-8 gap-1.5" disabled={busy} onClick={() => openMarkPaid(row)}>
             <CircleCheck className="h-3.5 w-3.5" />
-            Confirm paid
+            {t('grid.payoutUi.confirmPaid')}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -517,7 +505,7 @@ export default function PayoutDataGrid(props: GridType) {
               {!tronMultisigMode || row.chainId !== CHAINS.TRON ? (
                 <DropdownMenuItem onClick={() => onClickSend(row)}>
                   <Send className="mr-2 h-3.5 w-3.5" />
-                  Open send again
+                  {t('grid.payoutUi.openSendAgain')}
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuSeparator />
@@ -526,7 +514,7 @@ export default function PayoutDataGrid(props: GridType) {
                 onClick={() => setPendingCancel(row)}
               >
                 <X className="mr-2 h-3.5 w-3.5" />
-                Cancel payout
+                {t('grid.payoutUi.cancelPayout')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -538,7 +526,7 @@ export default function PayoutDataGrid(props: GridType) {
   }
 
   if (loading && rows.length === 0) {
-    return <LoadingBlock label="Loading payouts…" />
+    return <LoadingBlock label={t('grid.loading.payouts')} />
   }
 
   return (
@@ -547,13 +535,13 @@ export default function PayoutDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Amount</TableHead>
-              <TableHead>Chain</TableHead>
-              <TableHead>Destination</TableHead>
-              <TableHead>Source</TableHead>
-              <TableHead>Transaction</TableHead>
-              <TableHead>Created</TableHead>
-              {showActions ? <TableHead className="text-right">Actions</TableHead> : null}
+              <TableHead>{t('grid.amount')}</TableHead>
+              <TableHead>{t('grid.chain')}</TableHead>
+              <TableHead>{t('grid.destination')}</TableHead>
+              <TableHead>{t('grid.source')}</TableHead>
+              <TableHead>{t('grid.transactionLabel')}</TableHead>
+              <TableHead>{t('grid.created')}</TableHead>
+              {showActions ? <TableHead className="text-right">{t('grid.actions')}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -629,7 +617,7 @@ export default function PayoutDataGrid(props: GridType) {
                   colSpan={showActions ? 7 : 6}
                   className="h-24 text-center text-muted-foreground"
                 >
-                  No payouts in this status
+                  {t('grid.empty.payouts')}
                 </TableCell>
               </TableRow>
             )}
@@ -640,10 +628,10 @@ export default function PayoutDataGrid(props: GridType) {
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
+            {gridPageOf(t, page + 1, totalPages)}
           </span>
           <Button
-            aria-label="Previous page"
+            aria-label={t('grid.pagination.previousPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -653,7 +641,7 @@ export default function PayoutDataGrid(props: GridType) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Next page"
+            aria-label={t('grid.pagination.nextPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -673,13 +661,11 @@ export default function PayoutDataGrid(props: GridType) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel payout?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This marks the payout as cancelled. On-chain sends already broadcast are not reversed.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('grid.payoutUi.cancelTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('grid.payoutUi.cancelDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={loadingId !== null}>Keep payout</AlertDialogCancel>
+            <AlertDialogCancel disabled={loadingId !== null}>{t('grid.payoutUi.keepPayout')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={loadingId !== null}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -692,7 +678,7 @@ export default function PayoutDataGrid(props: GridType) {
                 }
               }}
             >
-              {loadingId !== null ? 'Cancelling...' : 'Cancel payout'}
+              {loadingId !== null ? t('grid.payoutUi.cancelling') : t('grid.payoutUi.cancelPayout')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -706,13 +692,11 @@ export default function PayoutDataGrid(props: GridType) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Approve payout?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Moves the payout to Awaiting Payment so you can send on-chain.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t('grid.payoutUi.approveTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('grid.payoutUi.approveDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={loadingId !== null}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={loadingId !== null}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={loadingId !== null}
               onClick={(e) => {
@@ -726,7 +710,7 @@ export default function PayoutDataGrid(props: GridType) {
                 }
               }}
             >
-              {loadingId !== null ? 'Approving...' : 'Approve'}
+              {loadingId !== null ? t('grid.payoutUi.approving') : t('grid.payoutUi.approve')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

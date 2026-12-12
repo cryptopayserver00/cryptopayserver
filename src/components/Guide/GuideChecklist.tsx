@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Circle, Compass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ export function GuideChecklist({
   dismissible = true,
   showRestore = true,
 }: Props) {
+  const { t } = useTranslation()
   const [dismissed, setDismissed] = useState(true)
   const [localDone, setLocalDone] = useState<Record<string, boolean>>({})
   const [ready, setReady] = useState(false)
@@ -91,7 +93,7 @@ export function GuideChecklist({
           }}
         >
           <Compass className="h-3.5 w-3.5" />
-          Show setup guide
+          {t('guide.showSetupGuide')}
         </Button>
       </div>
     )
@@ -140,7 +142,7 @@ export function GuideChecklist({
                     setLocalDone((prev) => ({ ...prev, [step.id]: next }))
                   }}
                 >
-                  {localDone[step.id] ? 'Undo' : 'Mark done'}
+                  {localDone[step.id] ? t('guide.undo') : t('guide.markDone')}
                 </Button>
               ) : null}
             </div>
@@ -198,7 +200,7 @@ export function GuideChecklist({
                 dismissGuide(guideId, storeId)
                 setDismissed(true)
               }}
-              aria-label="Dismiss guide"
+              aria-label={t('guide.dismissGuide')}
             >
               <X className="h-3.5 w-3.5" />
             </Button>
@@ -206,7 +208,7 @@ export function GuideChecklist({
         </div>
         {body}
         <p className="text-[11px] text-muted-foreground">
-          {doneCount}/{enriched.length} complete
+          {t('guide.complete', { done: doneCount, total: enriched.length })}
         </p>
       </div>
     )
@@ -236,7 +238,7 @@ export function GuideChecklist({
                 dismissGuide(guideId, storeId)
                 setDismissed(true)
               }}
-              aria-label="Dismiss guide"
+              aria-label={t('guide.dismissGuide')}
             >
               <X className="h-3.5 w-3.5" />
             </Button>

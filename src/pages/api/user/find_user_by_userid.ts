@@ -28,6 +28,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         email: true,
         profile_picture_url: true,
         authenticator: true,
+        email_verified_at: true,
+        email_verify_required: true,
       },
     })
 
@@ -44,6 +46,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         profilePictureUrl: user.profile_picture_url,
         // Never return the TOTP secret — only whether 2FA is configured
         hasAuthenticator: Boolean(user.authenticator),
+        emailVerified: Boolean(user.email_verified_at),
+        emailVerifyRequired: Number(user.email_verify_required || 0) === 1,
       },
     })
   } catch (e) {

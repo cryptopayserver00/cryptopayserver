@@ -1,0 +1,659 @@
+{
+  "pageTitle": "Store settings",
+  "pageDesc": "Configure checkout, access, and integrations for the current store.",
+  "pageDescNamed": "Configure checkout, access, and integrations for {{store}}.",
+  "chooseSection": "Choose a section",
+  "sections": "Settings sections",
+  "groups": {
+    "store": "Store",
+    "teamAccess": "Team & access",
+    "payments": "Payments",
+    "notifications": "Notifications"
+  },
+  "tabs": {
+    "general": "General",
+    "rates": "Rates",
+    "checkoutappearance": "Checkout",
+    "accesstokens": "Access tokens",
+    "users": "Users",
+    "roles": "Roles",
+    "webhooks": "Webhooks",
+    "payoutprocessors": "Payouts",
+    "emails": "Emails",
+    "forms": "Forms",
+    "escrow": "Escrow",
+    "auditlog": "Audit log"
+  },
+  "shared": {
+    "save": "Save",
+    "back": "Back",
+    "return": "Return",
+    "copy": "Copy",
+    "open": "Open",
+    "edit": "Edit",
+    "delete": "Delete",
+    "remove": "Remove",
+    "configure": "Configure",
+    "filter": "Filter",
+    "refresh": "Refresh",
+    "actions": "Actions",
+    "noRows": "No rows",
+    "working": "Working...",
+    "on": "On",
+    "off": "Off",
+    "minutes": "minutes",
+    "percent": "percent",
+    "blocks": "blocks",
+    "usd": "USD",
+    "savedSuccessfully": "Saved successfully!",
+    "updatedSuccessfully": "Updated successfully!",
+    "updateFailed": "Update failed. Please try again later.",
+    "updateFailedShort": "Update failed!",
+    "saveFailed": "Save failed!",
+    "addSuccessful": "Add successful!",
+    "addFailed": "Add failed!",
+    "changeSuccessful": "Change successful!",
+    "changeFailed": "Change failed!",
+    "removedSuccessfully": "Removed successfully!",
+    "deletedSuccessfully": "Deleted successfully!",
+    "testingSuccessful": "Testing successful!",
+    "testingFailed": "Testing failed!",
+    "validCurrency": "Please select a valid currency",
+    "validPriceSource": "Please select a valid price source",
+    "validEmail": "Please enter a valid email",
+    "uploadSuccess": "Upload success",
+    "uploadFailed": "Upload Failed",
+    "fileRequired": "At least one file is required",
+    "uploadFile": "Upload file",
+    "selectRole": "Select role",
+    "selectNewRole": "Select new role",
+    "selectEventTrigger": "Select event trigger",
+    "inUse": "In use",
+    "generate": "Generate",
+    "enabled": "Enabled",
+    "status": "Status",
+    "email": "Email",
+    "role": "Role",
+    "permissions": "Permissions",
+    "trigger": "Trigger",
+    "subject": "Subject",
+    "body": "Body",
+    "when": "When",
+    "actor": "Actor",
+    "category": "Category",
+    "outcome": "Outcome",
+    "summary": "Summary",
+    "metadata": "Metadata",
+    "resource": "Resource",
+    "actionId": "Action id",
+    "ip": "IP",
+    "loading": "Loading…",
+    "viewDetails": "View details",
+    "paymentMethod": "Payment Method",
+    "mode": "Mode",
+    "autoSend": "Auto-send"
+  },
+  "general": {
+    "title": "General",
+    "storeId": "Store ID",
+    "storeName": "Store Name",
+    "storeWebsite": "Store Website",
+    "storeWebsitePlaceholder": "https://example.com",
+    "storeWebsiteHint": "Shown on your public store page and checkout. Must be an http(s) URL.",
+    "publicStorePage": {
+      "title": "Public store page",
+      "description": "A shareable landing page for promoting this store, with SEO meta tags and sitemap listing when published.",
+      "publishLabel": "Publish store page",
+      "publishHint": "When off, your /s/… page returns unavailable and is removed from the sitemap.",
+      "customUrl": "Custom URL",
+      "slugPrefix": "/s/",
+      "slugPlaceholder": "my-store",
+      "slugHint": "3–48 characters: lowercase letters, numbers, and hyphens. Cannot be only digits.",
+      "promoIntro": "Promo intro",
+      "promoIntroPlaceholder": "Tell customers who you are and why they can pay you in crypto…",
+      "shareLink": "Share link",
+      "storePageLinkCopied": "Store page link copied"
+    },
+    "branding": {
+      "title": "Branding",
+      "brandColor": "Brand Color",
+      "logo": "Logo",
+      "customCss": "Custom CSS",
+      "customCssHint": "Use this CSS to customize the public/customer-facing pages of this store. (Invoice, Payment Request, Pull Payment, etc.) Upload a .css file, then Save.",
+      "logoMustBeImage": "Logo must be an image file",
+      "customCssMustBeCss": "Custom CSS must be a .css file"
+    },
+    "payment": {
+      "title": "Payment",
+      "defaultCurrency": "Default currency",
+      "selectCurrency": "Select currency",
+      "allowAnyoneInvoice": "Allow anyone to create invoice (not available)",
+      "additionalFeeLabel": "Add additional fee (network fee) to invoice …",
+      "additionalFeeTitle": "Controls when network fees are added on top of the invoice amount.",
+      "additionalFeeAria": "About additional network fee",
+      "selectFeePolicy": "Select fee policy",
+      "feePolicyMultiPayment": "Only if the customer makes more than one payment for the invoice",
+      "feePolicyEveryPayment": "On every payment",
+      "feePolicyNever": "Never add network fee",
+      "expireLabel": "Invoice expires if the full amount has not been paid after …",
+      "expireTitle": "Invoice is marked expired if the full amount is not paid within this many minutes.",
+      "expireAria": "About invoice expiry",
+      "underpaymentLabel": "Consider the invoice paid even if the paid amount is ... % less than expected",
+      "underpaymentTitle": "Tolerance for underpayment before the invoice is still considered paid.",
+      "underpaymentAria": "About underpayment tolerance"
+    },
+    "additionalActions": {
+      "title": "Additional Actions",
+      "archive": "Archive this store",
+      "delete": "Delete this store",
+      "archiveTitle": "Archive this store?",
+      "deleteTitle": "Delete this store?",
+      "archiveDescription": "Archiving hides the store from day-to-day use. You will be signed out of the current store context.",
+      "deleteDescription": "Deleting permanently removes this store and its settings. This action cannot be undone.",
+      "archiveStore": "Archive store",
+      "deleteStore": "Delete store",
+      "storeActionFailed": "Store action failed"
+    }
+  },
+  "rates": {
+    "title": "Rates",
+    "preferredPriceSource": "Preferred Price Source",
+    "selectPriceSource": "Select price source",
+    "sourceHint": "Current rates source is {{priceSource}}. Preferred source is tried first; if unavailable, node falls back to CoinGecko → Binance → CoinCap. Binance/CoinCap are USD-only."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "celebrateConfetti": "Celebrate payment with confetti",
+    "enableSounds": "Enable sounds on checkout page",
+    "showStoreHeader": "Show the store header",
+    "payInWalletButton": "Show \"Pay in wallet\" button",
+    "autoDetectLanguage": "Auto-detect language on checkout",
+    "autoDetectLanguageHint": "Detects the language of the customer's browser.",
+    "defaultLanguage": "Default language on checkout",
+    "selectLanguage": "Select language",
+    "customHtmlTitle": "Custom HTML title to display on Checkout page",
+    "supportUrl": "Support URL",
+    "supportUrlHint": "For support requests related to partially paid invoices. A 'Contact Us' button with this link will be shown on the invoice expired page. Can be any valid URI, such as a website, email, and Nostr.",
+    "paymentMethodExplicit": "Only enable the payment method after user explicitly chooses it",
+    "redirectAfterPaid": "Redirect invoice to redirect url automatically after paid",
+    "publicReceipt": {
+      "title": "Public receipt",
+      "enablePublicReceipt": "Enable public receipt page for settled invoices",
+      "showPaymentList": "Show the payment list in the public receipt page",
+      "showQrcode": "Show the QR code of the receipt in the public receipt page"
+    }
+  },
+  "accessToken": {
+    "greenfieldTitle": "Greenfield API Keys",
+    "greenfieldDescPrefix": "To generate Greenfield API keys, please",
+    "greenfieldLink": "click here.",
+    "accessTokensTitle": "Access Tokens",
+    "manageInAccount": "Manage in Account",
+    "storeApiKeysHint": "Store API keys (X-API-Key) are managed under Account → API Keys. BitPay-compatible access tokens are not available in this beta build yet.",
+    "noAccessTokensYet": "No access tokens yet.",
+    "legacyTitle": "Legacy API Keys",
+    "legacyDesc": "Legacy Basic-auth invoice keys are deprecated. Use hashed store API keys from Account → API Keys instead:",
+    "legacyHeaderExample": "X-API-Key: *API Key*",
+    "apiKey": "API Key",
+    "useAccountApiKeys": "Use Account → API Keys"
+  },
+  "users": {
+    "guide": {
+      "title": "Team access guide",
+      "description": "Invitees must already have a CPS account with that email.",
+      "steps": {
+        "roles": {
+          "title": "Review Roles permissions",
+          "description": "Owner / Manager / Employee / Guest or a custom role."
+        },
+        "invite": {
+          "title": "Invite by email with the least privilege needed",
+          "description": "They get a Team invite in-app notification when enabled."
+        },
+        "2fa": {
+          "title": "Ask signers to enable 2FA",
+          "description": "Anyone who can approve payouts or broadcast should harden login."
+        }
+      }
+    },
+    "title": "Store Users",
+    "descriptionPrefix": "Give other registered CryptoPay Server users access to your store. See the",
+    "rolesLink": "roles",
+    "descriptionSuffix": "for granted permissions.",
+    "emailPlaceholder": "user@example.com",
+    "addUser": "Add User",
+    "table": {
+      "changeRole": "Change Role",
+      "newRole": "New role",
+      "editTitle": "Edit {{email}}",
+      "removeTitle": "Remove store user?",
+      "removeDescription": "This user will lose access to the store until invited again.",
+      "removeUser": "Remove user"
+    }
+  },
+  "roles": {
+    "title": "Roles",
+    "addRoles": "Add Roles",
+    "createRole": "Create role",
+    "roleName": "Role",
+    "permissionsLabel": "Permissions",
+    "atLeastOnePermission": "Please turn on at least one permissions!",
+    "table": {
+      "removeTitle": "Remove role?",
+      "removeDescription": "Users assigned this role may lose access until you assign another role.",
+      "removeRole": "Remove role"
+    },
+    "permissionItems": [
+      {
+        "id": 1,
+        "title": "Modify your stores",
+        "tag": "",
+        "description": "Allows managing invoices on all your stores and modify their settings."
+      },
+      {
+        "id": 2,
+        "title": "Manage your pull payments",
+        "tag": "",
+        "description": "Allows viewing, modifying, deleting and creating pull payments on all your stores."
+      },
+      {
+        "id": 3,
+        "title": "Modify invoices",
+        "tag": "",
+        "description": "Allows viewing and modifying invoices."
+      },
+      {
+        "id": 4,
+        "title": "View your stores",
+        "tag": "",
+        "description": "Allows viewing stores settings."
+      },
+      {
+        "id": 5,
+        "title": "Modify stores webhooks",
+        "tag": "",
+        "description": "Allows modifying the webhooks of all your stores."
+      },
+      {
+        "id": 6,
+        "title": "Modify your payment requests",
+        "tag": "",
+        "description": "Allows viewing, modifying, deleting and creating new payment requests on all your stores."
+      },
+      {
+        "id": 7,
+        "title": "Manage payouts",
+        "tag": "",
+        "description": "Allows managing payouts on all your stores."
+      }
+    ]
+  },
+  "webhooks": {
+    "guide": {
+      "title": "Webhook setup guide",
+      "description": "Deliver signed invoice and escrow events to your backend.",
+      "steps": {
+        "url": {
+          "title": "Create a webhook with HTTPS payload URL",
+          "description": "Secret is derived from the URL; keep it for signature verification."
+        },
+        "events": {
+          "title": "Choose which events to receive",
+          "description": "Prefer store webhooks over per-invoice notification_url for production."
+        },
+        "verify": {
+          "title": "Verify X-CryptoPay-Signature on your server",
+          "description": "HMAC-SHA256 of timestamp.body — see docs for the exact scheme."
+        },
+        "test": {
+          "title": "Enable automatic redelivery (optional)",
+          "description": "Failed deliveries retry with backoff (1m → 5m → 15m → 1h → 6h, up to 5 attempts)."
+        },
+        "history": {
+          "title": "Review delivery history and retry failures",
+          "description": "Use the history table below to inspect errors and manually redeliver."
+        }
+      }
+    },
+    "title": "Webhooks",
+    "createWebhook": "Create Webhook",
+    "intro": "Webhooks allow CryptoPay Server to send HTTP events related to your store to another server.",
+    "settingsTitle": "Webhook Settings",
+    "payloadUrl": "Payload URL",
+    "payloadUrlPlaceholder": "https://example.com/webhook",
+    "secret": "Secret",
+    "secretHint": "The endpoint receiving the payload must validate the payload by checking that the HTTP header CryptoPay-SIG of the callback matches the HMAC256 of the secret on the payload's body bytes.",
+    "automaticRedelivery": "Automatic redelivery",
+    "automaticRedeliveryHint": "Failed deliveries retry automatically after 1 minute, then 5m, 15m, 1h, and 6h (up to 5 attempts). You can also retry manually from Delivery history.",
+    "eventsTitle": "Events",
+    "eventsQuestion": "Which events would you like to trigger this webhook?",
+    "sendEverything": "Send me everything",
+    "sendSpecificEvents": "Send specific events"
+  },
+  "payout": {
+    "guide": {
+      "title": "Payout & multisig guide",
+      "description": "EOA auto-send is simplest. Tron Multisig needs on-chain Account Permission first.",
+      "steps": {
+        "configureChain": {
+          "title": "Open Configure for Tron (or your payout chain)",
+          "description": "Set interval, fee target, and approval requirements."
+        },
+        "eoaOrMultisig": {
+          "title": "Choose EOA or Multisig mode",
+          "description": "Multisig is Tron-only here. Set permission id (often 2) and signature threshold."
+        },
+        "accountPermission": {
+          "title": "Set Account Permission on the from-wallet",
+          "description": "CPS settings are a checklist only — the chain permission must already exist."
+        },
+        "flow": {
+          "title": "Propose → Sign → Broadcast",
+          "description": "From Payouts or an invoice escrow panel after creating a multisig proposal."
+        }
+      }
+    },
+    "processorsTitle": "Payout Processors",
+    "processorsIntro": "Payout Processors allow CryptoPay Server to handle payouts in an automated way.",
+    "automatedSenderTitle": "Automated Crypto Sender",
+    "configureTitle": "{{chainName}} Payout Processors",
+    "scheduleHint": "Set a schedule for automated {{chainName}} Payouts.",
+    "processApprovedInstantly": "Process approved payouts instantly",
+    "eoaAutoSend": "Enable EOA auto-send (broadcast)",
+    "eoaAutoSendHint": "Cron sends Awaiting Payment payouts from the store payment hot wallet when mode is EOA. Requires crypto_amount on each payout. Escrow emergency pause still blocks escrow sources. Multisig stays manual.",
+    "interval": "Interval*",
+    "feeBlockTarget": "Fee block target*",
+    "threshold": "Threshold*",
+    "thresholdHint": "Auto-send only includes payouts whose fiat amount is ≥ this USD threshold (0 = all).",
+    "executionMode": "Payout execution mode",
+    "modeEoa": "EOA (single-key wallet send)",
+    "modeMultisig": "Multisig (Tron Account Permission)",
+    "executionModeHint": "EOA keeps the current Send flow. Multisig builds unsigned transfers for threshold signatures (Tron only).",
+    "multisig": {
+      "permissionId": "Permission id",
+      "permissionIdHint": "Usually Active permission id = 2.",
+      "signatureThreshold": "Signature threshold",
+      "signerAddresses": "Signer addresses (comma-separated)",
+      "signerPlaceholder": "TSigner1…, TSigner2…",
+      "signerHint": "UI checklist only — on-chain Account Permission remains authoritative."
+    }
+  },
+  "email": {
+    "guide": {
+      "title": "Email setup guide",
+      "description": "Store SMTP powers password-style buyer mail and custom rules. System SMTP in .env is only for account password reset.",
+      "steps": {
+        "smtp": {
+          "title": "Save SMTP server settings",
+          "description": "Host, port, sender, login, and password. TLS for 465/587 as required by your provider."
+        },
+        "test": {
+          "title": "Send a test email",
+          "description": "Confirm the store can reach your inbox before relying on rules."
+        },
+        "rules": {
+          "title": "Create an Invoice Settled rule",
+          "description": "Add recipients and optional \"send to buyer\". Use placeholders like {OrderId}."
+        }
+      }
+    },
+    "serverTitle": "Email Server",
+    "smtpServer": "SMTP Server",
+    "port": "Port",
+    "senderEmail": "Sender's Email Address",
+    "login": "Login",
+    "loginHint": "For many email providers (like Gmail) your login is your email address.",
+    "password": "Password",
+    "passwordKeepPlaceholder": "Leave blank to keep current password",
+    "tls": "TLS certificate security checks",
+    "testingTitle": "Testing",
+    "testEmailLabel": "To test your settings, enter an email address",
+    "sendTestEmail": "Send Test Email",
+    "testEmailRequired": "Please enter a test email address",
+    "rulesSectionTitle": "Email Rules",
+    "rulesLink": "Email rules",
+    "rulesIntro": "allow CryptoPay Server to send customized emails from your store based on events.",
+    "rulesPageTitle": "Email Rules",
+    "createEmailRule": "Create Email Rule",
+    "rulesListIntro": "Email rules allow Cryptopay Server to send customized emails from your store based on events.",
+    "smtpRequiredAlert": "You need to configure email settings before this feature works.",
+    "configureStoreEmail": "Configure store email settings.",
+    "createRuleTitle": "Create Email Rule",
+    "triggerRequired": "Trigger*",
+    "triggerHint": "Choose what event sends the email.",
+    "recipients": "Recipients",
+    "recipientsHint": "Who to send the email to. For multiple emails, separate with a comma.",
+    "sendToBuyer": "Send the email to the buyer, if email was provided to the invoice",
+    "subjectRequired": "Subject*",
+    "subjectPlaceholdersHint": "Placeholders like {OrderId}, {Amount}, {Crypto}, {Status}, {BuyerEmail}, {PayoutId}, {TxHash} are replaced when the email is sent.",
+    "bodyRequired": "Body*",
+    "completeTriggerSubjectBody": "Please complete trigger, subject, and body",
+    "recipientsOrBuyerRequired": "Provide recipients or enable send to buyer",
+    "completeSmtpUpdate": "Please complete SMTP server, port, sender, and login",
+    "completeSmtpAll": "Please complete all SMTP server fields",
+    "table": {
+      "customerEmail": "Customer Email",
+      "to": "To",
+      "deleteTitle": "Delete email rule?",
+      "deleteDescription": "This rule will stop sending automated emails for its trigger event.",
+      "deleteRule": "Delete rule"
+    },
+    "triggers": {
+      "invoiceInvalid": "Invoice - Became Invalid",
+      "invoiceCreated": "Invoice - Created",
+      "invoiceExpired": "Invoice - Expired",
+      "invoiceProcessing": "Invoice - Is Processing",
+      "invoiceSettled": "Invoice - Is Settled",
+      "invoicePaymentSettled": "Invoice - Payment Settled",
+      "invoiceReceivedPayment": "Invoice - Received Payment",
+      "paymentRequestArchived": "Payment Request - Archived",
+      "paymentRequestCreated": "Payment Request - Created",
+      "paymentRequestStatusChanged": "Payment Request - Status Changed",
+      "paymentRequestUpdated": "Payment Request - Updated",
+      "payoutApproved": "Payout - Approved",
+      "payoutCreated": "Payout - Created",
+      "payoutUpdated": "Payout - Updated",
+      "pendingTxBroadcast": "Pending Transaction - Broadcast",
+      "pendingTxCancelled": "Pending Transaction - Cancelled",
+      "pendingTxCreated": "Pending Transaction - Created",
+      "pendingTxSignature": "Pending Transaction - Signature Collected",
+      "escrowHeld": "Escrow - Held",
+      "escrowReleased": "Escrow - Released",
+      "escrowRefunded": "Escrow - Refunded"
+    }
+  },
+  "forms": {
+    "title": "Forms",
+    "createForm": "Create Form",
+    "noFormsYet": "There are no forms yet.",
+    "noSupport": "no support right now!"
+  },
+  "escrow": {
+    "loading": "Loading escrow settings…",
+    "guide": {
+      "title": "Escrow & CREATE2 guide",
+      "description": "Recommended Nile path before mainnet. Mark steps as you complete them.",
+      "steps": {
+        "enable": {
+          "title": "Enable escrow and set fee split",
+          "description": "Choose platform fee bps and platform address; optionally require beneficiary allowlist."
+        },
+        "depositMode": {
+          "title": "Pick fixed vs CREATE2 deposits",
+          "description": "CREATE2 gives per-invoice addresses; needs factory deploy on this network."
+        },
+        "create2Deploy": {
+          "title": "Preview + deploy CREATE2 contracts (testnet first)",
+          "description": "Use Preview deploy, fund deployer with TRX/energy, then confirm. Force redeploy only when upgrading bytecode."
+        },
+        "smoke": {
+          "title": "Smoke-test one invoice",
+          "description": "Create a tiny invoice → pay → release or Broadcast CREATE2 sweep."
+        },
+        "multisig": {
+          "title": "Optional: Tron multisig treasury",
+          "description": "If treasury uses Account Permission, configure Payout → Multisig and use Propose/Sign/Broadcast on the invoice."
+        }
+      }
+    },
+    "header": {
+      "title": "Escrow",
+      "description": "Hold settled funds until confirmation, then split platform and beneficiary payouts."
+    },
+    "badges": {
+      "escrowOn": "Escrow on",
+      "escrowOff": "Escrow off",
+      "create2Deposits": "CREATE2 deposits",
+      "fixedDeposits": "Fixed deposits",
+      "split": "{{platform}}% / {{beneficiary}}% split",
+      "payoutsPaused": "Payouts paused",
+      "factoryIncomplete": "Factory incomplete"
+    },
+    "cards": {
+      "holdSplit": {
+        "title": "Hold & split",
+        "description": "Core escrow behavior after an invoice settles."
+      },
+      "beneficiaries": {
+        "title": "Beneficiaries & policy",
+        "description": "Restrict school addresses and when funds may leave Held."
+      },
+      "safety": {
+        "title": "Safety",
+        "description": "Operational freeze without disabling invoice holds."
+      },
+      "create2Factory": {
+        "title": "CREATE2 factory",
+        "description": "Deploy DepositReceiver + DepositFactory on {{networkLabel}}, or paste existing addresses."
+      }
+    },
+    "switches": {
+      "enableEscrow": {
+        "label": "Enable escrow",
+        "description": "Settled invoices move to Held and wait for release or refund."
+      },
+      "requireAllowlist": {
+        "label": "Require beneficiary allowlist",
+        "description": "Invoice create and escrow release must use a listed address."
+      },
+      "allowBeforeRelease": {
+        "label": "Allow payouts before release",
+        "description": "Keep off when Held funds must stay frozen until booking confirmation."
+      },
+      "payoutsPaused": {
+        "label": "Emergency pause escrow payouts",
+        "description": "Blocks release and platform / beneficiary / refund payout sends until cleared."
+      },
+      "autoSweep": {
+        "label": "Auto-sweep CREATE2 deposits",
+        "description": "Cron broadcasts deployDeposit + sweepToken when treasury equals the store Tron payment wallet. Leave off for multisig treasury — use Propose multisig sweep on the invoice instead."
+      }
+    },
+    "depositMode": {
+      "label": "Deposit mode",
+      "fixed": "Fixed store address",
+      "create2": "CREATE2 per invoice (Tron)",
+      "factoryIncompleteWarning": "Factory addresses are incomplete — deploy below or paste them manually.",
+      "create2Hint": "Each invoice gets a deterministic deposit address from DepositFactory.",
+      "fixedHint": "Invoices reuse the store payment address."
+    },
+    "platformFee": {
+      "label": "Platform fee (basis points)",
+      "bps": "{{count}} bps",
+      "platform": "Platform",
+      "beneficiary": "Beneficiary",
+      "exampleHint": "2000 bps = 20% platform / 80% beneficiary."
+    },
+    "platformAddress": {
+      "label": "Platform payout address",
+      "placeholder": "Receives the platform share on release"
+    },
+    "allowlist": {
+      "label": "Beneficiary allowlist",
+      "count": "{{count}} address",
+      "count_plural": "{{count}} addresses",
+      "placeholder": "TSchool1…\nTSchool2…",
+      "hint": "One address per line, or comma-separated."
+    },
+    "create2": {
+      "deployIntro": "Guided deploy signs two contract creations from your store Tron payment address. Review the plan, then confirm with account and wallet passwords.",
+      "deployIntroConfiguredSuffix": " Factory is already saved — redeploy only when you need a new stack.",
+      "preparing": "Preparing…",
+      "previewDeploy": "Preview deploy on {{networkLabel}}",
+      "previewRedeploy": "Preview redeploy on {{networkLabel}}",
+      "enableAfterSuccess": "Switch to CREATE2 after success",
+      "factoryAddress": "Factory address",
+      "factoryPlaceholder": "DepositFactory",
+      "implementationAddress": "Implementation address",
+      "implementationPlaceholder": "DepositReceiver implementation",
+      "treasuryAddress": "Treasury address",
+      "treasuryPlaceholder": "Authorized to sweep deposits (defaults to deployer)"
+    },
+    "footer": {
+      "hint": "Saves hold, policy, pause, and CREATE2 addresses together.",
+      "save": "Save escrow settings",
+      "saving": "Saving…"
+    },
+    "snacks": {
+      "platformFeeInvalid": "Platform fee must be between 0 and 10000 bps",
+      "updated": "Escrow settings updated",
+      "updateFailed": "Update failed",
+      "planFailed": "Could not build deployment plan",
+      "alreadyConfigured": "CREATE2 is already configured. Redeploy only if you intentionally want new contracts.",
+      "trxTooLow": "Deployer TRX too low (have {{balance}}, recommend ≥ {{min}}).",
+      "forceRedeployRequired": "Check \"Force redeploy new contracts\" to overwrite the existing factory.",
+      "deploymentFailed": "Deployment failed",
+      "deployedSuccess": "Deployed factory {{address}} on {{network}}",
+      "accountPasswordPrompt": "Enter your account password to deploy DepositReceiver + DepositFactory"
+    },
+    "deployDialog": {
+      "title": "Confirm CREATE2 deployment",
+      "loadingPlan": "Loading plan…",
+      "network": "Network:",
+      "deployer": "Deployer:",
+      "treasury": "Treasury:",
+      "contractLine": "{{name}} — {{role}} ({{bytes}} bytes)",
+      "feeLimit": "Fee limit per deploy: {{sun}} sun",
+      "deployerBalance": "Deployer balance: {{balance}} TRX",
+      "deployerBalanceLow": "Deployer balance: {{balance}} TRX (recommend ≥ {{min}} TRX)",
+      "alreadySavedTitle": "CREATE2 addresses are already saved for this store.",
+      "alreadySavedBody": "Redeploying creates a new factory and does not migrate old invoice deposit addresses. Existing held invoices still use the previous factory.",
+      "forceRedeploy": "Force redeploy new contracts",
+      "deploying": "Deploying…",
+      "redeployFactory": "Redeploy factory",
+      "deployAnyway": "Deploy anyway",
+      "confirmDeploy": "Confirm & deploy"
+    },
+    "network": {
+      "mainnet": "Mainnet",
+      "nileTestnet": "Nile testnet"
+    }
+  },
+  "auditLog": {
+    "title": "Audit log",
+    "description": "Store-scoped history of sensitive actions: wallet keys, payouts, team and role changes.",
+    "allCategories": "All categories",
+    "actorFilterLabel": "Actor email / id",
+    "actorFilterPlaceholder": "Filter by actor",
+    "failedToLoad": "Failed to load audit log",
+    "empty": "No audit events yet.",
+    "action": "Action",
+    "eventsTotal": "{{count}} event",
+    "eventsTotal_plural": "{{count}} events",
+    "pageOf": "{{page}} / {{totalPages}}",
+    "detailTitle": "Audit event #{{id}}",
+    "outcomes": {
+      "success": "Success",
+      "failure": "Failure",
+      "denied": "Denied"
+    },
+    "categories": {
+      "wallet": "Wallet & keys",
+      "payout": "Payouts",
+      "access": "Team & access",
+      "settings": "Settings",
+      "system": "System"
+    },
+    "actorUserSuffix": " (user #{{userId}})"
+  }
+}

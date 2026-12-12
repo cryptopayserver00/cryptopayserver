@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import {
   Accordion,
@@ -27,6 +28,7 @@ interface SelectType {
 }
 
 export default function PaymentRequestSelectChainAndCryptoCard(props: SelectType) {
+  const { t } = useTranslation()
   const [blockchains, setBlockchains] = useState<BLOCKCHAIN[]>([])
   const [selectCoinItem, setSelectCoinItem] = useState<COIN>()
   const [openDialog, setOpenDialog] = useState(false)
@@ -116,7 +118,7 @@ export default function PaymentRequestSelectChainAndCryptoCard(props: SelectType
         const rate = response.data?.[ids]?.[currency.toLowerCase()]
         if (!rate || !Number.isFinite(Number(rate))) {
           setSnackSeverity('error')
-          setSnackMessage('Could not fetch exchange rate')
+          setSnackMessage(t('payments.invoices.snack.fetchRateFailed'))
           setSnackOpen(true)
           return
         }
@@ -141,7 +143,7 @@ export default function PaymentRequestSelectChainAndCryptoCard(props: SelectType
     <div className="space-y-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-center text-lg">Select Chain and Crypto</CardTitle>
+          <CardTitle className="text-center text-lg">{t('coinSelect.selectChainAndCrypto')}</CardTitle>
         </CardHeader>
       </Card>
 

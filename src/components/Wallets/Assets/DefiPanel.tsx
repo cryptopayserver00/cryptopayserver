@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ExternalLink, Landmark, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -38,22 +39,8 @@ type Props = {
   chainName: string
 }
 
-function categoryLabel(category: string) {
-  switch (category) {
-    case 'liquid_staking':
-      return 'Liquid staking'
-    case 'lending':
-      return 'Lending'
-    case 'lp':
-      return 'LP'
-    case 'yield':
-      return 'Yield'
-    default:
-      return category
-  }
-}
-
 export default function DefiPanel({ walletId, storeId, chainId, network, chainName }: Props) {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState<DefiPosition[]>([])
   const [supported, setSupported] = useState(true)
@@ -86,7 +73,7 @@ export default function DefiPanel({ walletId, storeId, chainId, network, chainNa
       } else {
         setItems([])
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Could not load DeFi positions')
+        setSnackMessage(response.message || t('wallets.assets.defi.loadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -97,7 +84,13 @@ export default function DefiPanel({ walletId, storeId, chainId, network, chainNa
     } finally {
       setLoading(false)
     }
-  }, [walletId, storeId, chainId, network, setSnackSeverity, setSnackMessage, setSnackOpen])
+  }, [walletId, storeId, chainId, network, setSnackSeverity, setSnackMessage, setSnackOpen, t])
+
+  const categoryLabel = (category: string) => {
+    const key = `wallets.assets.defi.categories.${category}`
+    const translated = t(key)
+    return translated === key ? category : translated
+  }
 
   useEffect(() => {
     void load()
@@ -107,38 +100,38 @@ export default function DefiPanel({ walletId, storeId, chainId, network, chainNa
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">DeFi</h2>
+          <h2 className="text-lg font-semibold">{t('wallets.assets.defi.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Registered receipt-token positions on {chainName} (liquid staking, lending, …).
+            {t('wallets.assets.defi.subtitle', { chainName })}
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => void load()} className="gap-1.5">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('common.refresh')}
         </Button>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Scanning DeFi positions…
+          {t('wallets.assets.defi.scanning')}
         </div>
       ) : !supported ? (
-        <EmptyState title="Not supported on this network" description={note || ''} />
+        <EmptyState title={t('wallets.assets.defi.notSupported')} description={note || ''} />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No DeFi positions found"
-          description={note || 'No registered receipt-token balances for this address.'}
+          title={t('wallets.assets.defi.emptyTitle')}
+          description={note || t('wallets.assets.defi.emptyDesc')}
         />
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Protocol</TableHead>
-                <TableHead>Position</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
+                <TableHead>{t('wallets.assets.defi.protocol')}</TableHead>
+                <TableHead>{t('wallets.assets.defi.position')}</TableHead>
+                <TableHead>{t('wallets.assets.defi.category')}</TableHead>
+                <TableHead className="text-right">{t('wallets.assets.defi.balance')}</TableHead>
                 <TableHead className="w-[80px]" />
               </TableRow>
             </TableHeader>
@@ -169,7 +162,7 @@ export default function DefiPanel({ walletId, storeId, chainId, network, chainNa
                         )}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label="Open token"
+                        aria-label={t('wallets.assets.defi.openToken')}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>

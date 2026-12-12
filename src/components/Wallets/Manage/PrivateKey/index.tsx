@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronRight, Copy, EyeOff } from 'lucide-react'
@@ -22,6 +23,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { PrivateKeyRowType } from '@/utils/types'
 
 const ManagePrivateKey = () => {
+  const { t } = useTranslation()
   const [blockchains, setBlockchains] = useState<BLOCKCHAIN[]>()
   const [currentItem, setCurrentItem] = useState<BLOCKCHAIN>()
   const [open, setOpen] = useState<boolean>(false)
@@ -58,7 +60,9 @@ const ManagePrivateKey = () => {
       const { promptAccountPassword, promptWalletPasswordIfNeeded } = await import(
         '@/utils/wallet-password'
       )
-      const accountPassword = await promptAccountPassword('Enter your account password to export keys')
+      const accountPassword = await promptAccountPassword(
+        t('wallets.manage.privateKey.promptAccountPassword')
+      )
       if (accountPassword === null) return
       const walletPassword = await promptWalletPasswordIfNeeded(walletId)
       if (walletPassword === null) return
@@ -82,14 +86,17 @@ const ManagePrivateKey = () => {
 
         setRows(rows)
       } else {
-        showSnack('error', response.message || 'Could not load data.')
+        showSnack('error', response.message || t('common.loadFailed'))
       }
 
       setCurrentItem(item)
       setOpen(true)
     } catch (e) {
       console.error(e)
-      showSnack('error', e instanceof Error ? e.message : 'Failed to export private key')
+      showSnack(
+        'error',
+        e instanceof Error ? e.message : t('wallets.manage.privateKey.exportFailed')
+      )
     }
   }
 
@@ -109,8 +116,8 @@ const ManagePrivateKey = () => {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <ManagePageHeader
-        title="Private keys"
-        description="Export chain private keys after verifying your account and wallet password."
+        title={t('wallets.manage.privateKey.title')}
+        description={t('wallets.manage.privateKey.description')}
       />
 
       <nav className="divide-y rounded-xl border bg-card">
@@ -168,10 +175,10 @@ const ManagePrivateKey = () => {
                         >
                           <EyeOff className="h-6 w-6" />
                           <span className="mt-1 text-sm font-medium">
-                            Click to view private key
+                            {t('wallets.manage.privateKey.clickToView')}
                           </span>
                           <span className="text-xs text-white/70">
-                            Please make sure no one can view your screen
+                            {t('wallets.manage.privateKey.screenWarning')}
                           </span>
                         </button>
                       )}
@@ -184,7 +191,7 @@ const ManagePrivateKey = () => {
                           size="sm"
                           onClick={() => toggleView(index, false)}
                         >
-                          Hide
+                          {t('wallets.manage.privateKey.hide')}
                         </Button>
                       ) : (
                         <Button
@@ -192,7 +199,7 @@ const ManagePrivateKey = () => {
                           className="bg-amber-500 text-white hover:bg-amber-600"
                           onClick={() => toggleView(index, true)}
                         >
-                          View
+                          {t('wallets.manage.privateKey.view')}
                         </Button>
                       )}
 
@@ -201,11 +208,11 @@ const ManagePrivateKey = () => {
                         className="bg-green-600 hover:bg-green-700"
                         onClick={async () => {
                           await navigator.clipboard.writeText(item.privateKey)
-                          showSnack('success', 'Copied successfully')
+                          showSnack('success', t('common.copySuccess'))
                         }}
                       >
                         <Copy className="mr-1.5 h-3.5 w-3.5" />
-                        Copy
+                        {t('common.copy')}
                       </Button>
                     </div>
                   </div>
@@ -215,7 +222,7 @@ const ManagePrivateKey = () => {
 
             <DialogFooter className="pr-10 pb-8 shrink-0 border-t">
               <Button variant="outline" onClick={() => setOpen(false)}>
-                Close
+                {t('common.close')}
               </Button>
             </DialogFooter>
           </DialogContent>

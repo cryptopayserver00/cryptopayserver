@@ -33,6 +33,7 @@ export const PENDING_2FA_COOKIE_NAME = PENDING_2FA_COOKIE_BASE_NAME
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7 // 7 days
 export const PENDING_2FA_MAX_AGE_SECONDS = 60 * 5 // 5 minutes
 export const PASSWORD_RESET_MAX_AGE_SECONDS = 60 * 15 // 15 minutes
+export const EMAIL_VERIFY_MAX_AGE_SECONDS = 60 * 60 * 24 // 24 hours
 export const CRON_HEADER_NAME = 'x-cron-secret'
 
 /** API paths that do not require a logged-in session cookie. */
@@ -43,6 +44,8 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/user/create_user',
   '/api/user/send_reset_email',
   '/api/user/reset_password',
+  '/api/user/send_verify_email',
+  '/api/user/verify_email',
   '/api/user/logout',
   // Public checkout / payment pages
   '/api/invoice/find_invoice_by_id',

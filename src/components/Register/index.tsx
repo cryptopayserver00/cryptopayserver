@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
@@ -19,6 +20,7 @@ const registrationDisabled =
   process.env.NEXT_PUBLIC_DISABLE_PUBLIC_REGISTRATION === 'true'
 
 const Register = () => {
+  const { t } = useTranslation()
   const router = useRouter()
 
   const [email, setEmail] = useState<string>('')
@@ -41,13 +43,13 @@ const Register = () => {
     try {
       if (registrationDisabled) {
         setSnackSeverity('error')
-        setSnackMessage('Public registration is disabled')
+        setSnackMessage(t('auth.publicRegistrationDisabled'))
         setSnackOpen(true)
         return
       }
       if (!email || email === '' || !IsValidEmail(email)) {
         setSnackSeverity('error')
-        setSnackMessage('Please enter a valid email')
+        setSnackMessage(t('auth.invalidEmail'))
         setSnackOpen(true)
         return
       }
@@ -60,7 +62,7 @@ const Register = () => {
         password !== confirmPassword
       ) {
         setSnackSeverity('error')
-        setSnackMessage('Please enter a valid password')
+        setSnackMessage(t('auth.invalidPassword'))
         setSnackOpen(true)
         return
       }
@@ -73,14 +75,16 @@ const Register = () => {
       })
       if (create_user_resp.result) {
         setSnackSeverity('success')
-        setSnackMessage('Created successfully!')
+        setSnackMessage(t('auth.accountCreated'))
         setSnackOpen(true)
+        const verifyEmail =
+          create_user_resp.data?.email || String(email).trim().toLowerCase()
         setTimeout(() => {
-          window.location.href = '/login'
-        }, 2000)
+          window.location.href = `/verify-email?email=${encodeURIComponent(verifyEmail)}`
+        }, 1200)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(create_user_resp.message || 'Unable to create account')
+        setSnackMessage(create_user_resp.message || t('auth.unableCreateAccount'))
         setSnackOpen(true)
         setIsLoading(false)
       }
@@ -107,16 +111,12 @@ const Register = () => {
   }
 
   return (
-    <AuthShell
-      title="Create account"
-      subtitle="Spin up a self-hosted payment gateway for invoices, multi-chain wallets, and payouts — your keys stay with you."
-    >
+    <AuthShell title={t('auth.createAccount')} subtitle={t('auth.createAccountSubtitle')}>
       {registrationDisabled ? (
         <div className="space-y-5">
           <Alert className="border-slate-200 bg-slate-50">
             <AlertDescription className="text-slate-600">
-              Public registration is disabled on this instance. Ask an administrator for an invite
-              or account.
+              {t('auth.registerDisabled')}
             </AlertDescription>
           </Alert>
           <Button
@@ -125,13 +125,13 @@ const Register = () => {
             className="h-11 w-full border-slate-200"
             asChild
           >
-            <Link href="/login">Back to sign in</Link>
+            <Link href="/login">{t('auth.backToSignIn')}</Link>
           </Button>
         </div>
       ) : (
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('auth.email')}</Label>
             <Input
               id="email"
               type="email"
@@ -144,7 +144,7 @@ const Register = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('auth.password')}</Label>
             <div className="relative">
               <Input
                 id="password"
@@ -160,7 +160,7 @@ const Register = () => {
                 tabIndex={-1}
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -168,7 +168,7 @@ const Register = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm password</Label>
+            <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
             <Input
               id="confirmPassword"
               type="password"
@@ -187,13 +187,13 @@ const Register = () => {
             disabled={isLoading}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isLoading ? 'Creating account...' : 'Create account'}
+            {isLoading ? t('auth.creating') : t('auth.createAccount')}
           </Button>
 
           <p className="text-center text-sm text-slate-500">
-            Already have an account?{' '}
+            {t('auth.alreadyHaveAccount')}{' '}
             <Link href="/login" className="font-medium text-teal-800 hover:text-teal-700">
-              Sign in
+              {t('auth.signIn')}
             </Link>
           </p>
         </div>

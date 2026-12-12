@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 import { CheckCircle2, ShieldAlert } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -7,8 +8,6 @@ import { Button } from '@/components/ui/button'
 import { useStorePresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletSetupLayout } from '../WalletSetupLayout'
-
-const CREATE_STEPS = ['Choose', 'Create', 'Secure', 'Backup']
 
 const tips = [
   {
@@ -26,7 +25,18 @@ const tips = [
 ]
 
 const PhraseIntro = () => {
+  const { t } = useTranslation()
   const router = useRouter()
+
+  const createSteps = useMemo(
+    () => [
+      t('wallets.setup.stepChoose'),
+      t('wallets.setup.stepCreate'),
+      t('wallets.setup.stepSecure'),
+      t('wallets.setup.stepBackup'),
+    ],
+    [t]
+  )
 
   const { isStore } = useStorePresistStore(
     useShallow((state) => ({
@@ -42,12 +52,11 @@ const PhraseIntro = () => {
 
   return (
     <WalletSetupLayout
-      title="Back up your mnemonic phrase"
-      description="Before you continue, take a minute to understand how to keep this phrase safe."
-      steps={CREATE_STEPS}
+      title={t('wallets.setup.phraseIntroTitle')}
+      description={t('wallets.setup.createNewDesc')}
+      steps={createSteps}
       currentStep={4}
       backHref="/wallet/setPassword"
-      backLabel="Back"
     >
       <div className="space-y-5">
         <Alert>

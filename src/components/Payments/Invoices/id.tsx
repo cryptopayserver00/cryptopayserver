@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -39,6 +40,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { OrderType } from '@/utils/types'
 
 const PaymentInvoiceDetails = () => {
+  const { t } = useTranslation()
   const router = useRouter()
   const { id } = router.query
   const [order, setOrder] = useState<OrderType>()
@@ -69,7 +71,7 @@ const PaymentInvoiceDetails = () => {
         setOrder(response.data)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not find the invoice.')
+        setSnackMessage(t('payments.invoices.snack.notFound'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -85,7 +87,7 @@ const PaymentInvoiceDetails = () => {
   }, [id])
 
   if (!order) {
-    return <div className="py-20 text-center">Loading invoice...</div>
+    return <div className="py-20 text-center">{t('payments.invoices.detail.loading')}</div>
   }
 
   const onClickArchive = async () => {
@@ -98,14 +100,14 @@ const PaymentInvoiceDetails = () => {
 
       if (response.result) {
         setSnackSeverity('success')
-        setSnackMessage('Updated successfully!')
+        setSnackMessage(t('common.updatedSuccessfully'))
         setSnackOpen(true)
         setConfirmArchive(false)
 
         window.location.reload()
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Something went wrong. Please try again.')
+        setSnackMessage(t('payments.invoices.snack.tryAgain'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -118,10 +120,11 @@ const PaymentInvoiceDetails = () => {
     }
   }
 
-  const copyToClipboard = async (text: string, successMessage = 'Copied successfully') => {
+  const copyToClipboard = async (text: string, successMessage?: string) => {
+    const copiedMsg = successMessage ?? t('common.copySuccess')
     if (!text) return
     await navigator.clipboard.writeText(text)
-    setSnackMessage(successMessage)
+    setSnackMessage(copiedMsg)
     setSnackSeverity('success')
     setSnackOpen(true)
   }
@@ -140,11 +143,11 @@ const PaymentInvoiceDetails = () => {
     const url = buildCheckoutShareUrl()
     if (!url || !order?.accessToken) {
       setSnackSeverity('error')
-      setSnackMessage('Payment link is unavailable. Refresh the page and try again.')
+      setSnackMessage(t('payments.invoices.snack.paymentLinkUnavailable'))
       setSnackOpen(true)
       return
     }
-    await copyToClipboard(url, 'Payment link copied — share it with your buyer.')
+    await copyToClipboard(url, t('payments.invoices.snack.paymentLinkCopied'))
   }
 
   const renderStatusBadge = (status: string) => {
@@ -152,20 +155,20 @@ const PaymentInvoiceDetails = () => {
       case ORDER_STATUS.Settled:
         return (
           <Badge className="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-200">
-            Settled
+            {t('payments.invoices.detail.settled')}
           </Badge>
         )
       case ORDER_STATUS.Processing:
         return (
           <Badge className="bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 border-blue-200">
-            Processing
+            {t('payments.invoices.detail.processing')}
           </Badge>
         )
       case ORDER_STATUS.Expired:
       case ORDER_STATUS.Invalid:
         return <Badge variant="destructive">{status}</Badge>
       default:
-        return <Badge variant="outline">{status || 'Unknown'}</Badge>
+        return <Badge variant="outline">{status || t('payments.invoices.detail.unknown')}</Badge>
     }
   }
 
@@ -174,11 +177,14 @@ const PaymentInvoiceDetails = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Invoice</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {t('payments.invoices.detail.title')}
+            </h1>
             <span className="text-2xl font-semibold text-muted-foreground">#{order.orderId}</span>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Store: <span className="font-medium text-foreground">{storeName}</span>
+            {t('payments.invoices.detail.storeLabel')}:{' '}
+            <span className="font-medium text-foreground">{storeName}</span>
           </p>
         </div>
 
@@ -188,10 +194,10 @@ const PaymentInvoiceDetails = () => {
             className="gap-1.5"
             onClick={onCopyPaymentLink}
             disabled={!order.accessToken}
-            title="Copy public checkout link with access token"
+            title={t('payments.invoices.detail.copyPaymentLinkTitle')}
           >
             <Share2 className="h-4 w-4" />
-            Copy payment link
+            {t('payments.invoices.detail.copyPaymentLink')}
           </Button>
 
           <Button
@@ -202,7 +208,7 @@ const PaymentInvoiceDetails = () => {
             }}
           >
             <CreditCard className="w-4 h-4 mr-2" />
-            Checkout
+            {t('payments.invoices.detail.checkout')}
           </Button>
 
           {order.orderStatus !== ORDER_STATUS.Invalid && (
@@ -212,7 +218,7 @@ const PaymentInvoiceDetails = () => {
               onClick={() => setConfirmArchive(true)}
             >
               <Archive className="w-4 h-4 mr-2" />
-              Archive
+              {t('payments.invoices.detail.archive')}
             </Button>
           )}
         </div>
@@ -226,14 +232,13 @@ const PaymentInvoiceDetails = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Archive invoice?</AlertDialogTitle>
+            <AlertDialogTitle>{t('payments.invoices.detail.archiveConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This marks the invoice as invalid and stops checkout. This cannot be undone from the
-              UI.
+              {t('payments.invoices.detail.archiveConfirmDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={archiving}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={archiving}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={archiving}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -242,7 +247,9 @@ const PaymentInvoiceDetails = () => {
                 onClickArchive()
               }}
             >
-              {archiving ? 'Archiving...' : 'Archive invoice'}
+              {archiving
+                ? t('payments.invoices.detail.archiving')
+                : t('payments.invoices.detail.archiveInvoice')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -252,17 +259,19 @@ const PaymentInvoiceDetails = () => {
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-semibold">General Information</CardTitle>
+              <CardTitle className="text-lg font-semibold">
+                {t('payments.invoices.detail.generalInfo')}
+              </CardTitle>
             </CardHeader>
             <CardContent className="divide-y divide-border/60 text-sm">
-              <DetailRow label="Store" value={storeName} />
+              <DetailRow label={t('payments.invoices.detail.storeLabel')} value={storeName} />
               <DetailRow
-                label="Order ID"
+                label={t('payments.invoices.detail.orderId')}
                 value={<span className="font-mono font-medium">{order.orderId}</span>}
               />
-              <DetailRow label="Source Type" value={order.sourceType} />
+              <DetailRow label={t('payments.invoices.detail.sourceType')} value={order.sourceType} />
               <DetailRow
-                label="State"
+                label={t('payments.invoices.detail.state')}
                 value={
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {renderStatusBadge(order.orderStatus)}
@@ -272,22 +281,24 @@ const PaymentInvoiceDetails = () => {
                         variant="outline"
                         className="font-normal capitalize border-amber-500/40 text-amber-700 dark:text-amber-400"
                       >
-                        Escrow {order.escrowStatus}
+                        {t('payments.invoices.detail.escrowBadge', {
+                          status: order.escrowStatus,
+                        })}
                       </Badge>
                     ) : null}
                   </div>
                 }
               />
               <DetailRow
-                label="Created Date"
+                label={t('payments.invoices.detail.createdDate')}
                 value={order.createdAt ? new Date(order.createdAt).toLocaleString() : '-'}
               />
               <DetailRow
-                label="Expiration Date"
+                label={t('payments.invoices.detail.expirationDate')}
                 value={order.expirationAt ? new Date(order.expirationAt).toLocaleString() : '-'}
               />
               <DetailRow
-                label="Total Amount Due"
+                label={t('payments.invoices.detail.totalAmountDue')}
                 value={
                   <span className="font-semibold text-base">
                     {CURRENCY_SYMBOLS[order.currency]}
@@ -295,10 +306,13 @@ const PaymentInvoiceDetails = () => {
                   </span>
                 }
               />
-              <DetailRow label="Refund Email" value={order.buyerEmail || '-'} />
+              <DetailRow
+                label={t('payments.invoices.detail.refundEmail')}
+                value={order.buyerEmail || '-'}
+              />
               {order.accessToken ? (
                 <DetailRow
-                  label="Payment Link"
+                  label={t('payments.invoices.detail.paymentLink')}
                   value={
                     <div className="flex items-center gap-1.5 max-w-full">
                       <span
@@ -312,7 +326,7 @@ const PaymentInvoiceDetails = () => {
                         size="icon"
                         className="h-6 w-6 shrink-0"
                         onClick={onCopyPaymentLink}
-                        title="Copy payment link"
+                        title={t('payments.invoices.detail.copyLinkTitle')}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
@@ -326,22 +340,26 @@ const PaymentInvoiceDetails = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base font-semibold">Product Information</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  {t('payments.invoices.detail.productInfo')}
+                </CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
                 <DetailRow
-                  label="Item Description"
-                  value={order.description || 'No description provided'}
+                  label={t('payments.invoices.form.itemDescription')}
+                  value={order.description || t('payments.invoices.detail.noDescription')}
                 />
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base font-semibold">Buyer Information</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  {t('payments.invoices.detail.buyerInfo')}
+                </CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
-                <DetailRow label="Email" value={order.buyerEmail || '-'} />
+                <DetailRow label={t('payments.invoices.detail.email')} value={order.buyerEmail || '-'} />
               </CardContent>
             </Card>
           </div>
@@ -353,7 +371,7 @@ const PaymentInvoiceDetails = () => {
           <Card className="border-primary/20 shadow-sm">
             <CardHeader className="pb-3 bg-muted/20">
               <CardTitle className="text-lg font-semibold flex items-center justify-between">
-                Invoice Summary
+                {t('payments.invoices.detail.summary')}
                 {order.chainId && (
                   <div className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground bg-background px-2 py-1 rounded-md border">
                     <Image
@@ -370,7 +388,7 @@ const PaymentInvoiceDetails = () => {
             </CardHeader>
             <CardContent className="divide-y divide-border/60 text-sm pt-2">
               <DetailRow
-                label="Destination"
+                label={t('payments.invoices.detail.destination')}
                 value={
                   order.destinationAddress ? (
                     <div className="flex items-center gap-1.5">
@@ -396,7 +414,7 @@ const PaymentInvoiceDetails = () => {
                 <>
                   {order.lightningInvoice && (
                     <DetailRow
-                      label="Lightning Invoice"
+                      label={t('payments.invoices.detail.lightningInvoice')}
                       value={
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-xs">
@@ -416,7 +434,7 @@ const PaymentInvoiceDetails = () => {
                   )}
                   {order.lightningUrl && (
                     <DetailRow
-                      label="Lightning URL"
+                      label={t('payments.invoices.detail.lightningUrl')}
                       value={
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-xs">
@@ -438,16 +456,19 @@ const PaymentInvoiceDetails = () => {
               )}
 
               {order.paymentMethod && (
-                <DetailRow label="Payment Method" value={order.paymentMethod} />
+                <DetailRow
+                  label={t('payments.invoices.detail.paymentMethod')}
+                  value={order.paymentMethod}
+                />
               )}
 
               <DetailRow
-                label="Rate"
+                label={t('payments.invoices.form.rate')}
                 value={`${CURRENCY_SYMBOLS[order.currency] || ''}${FormatCryptoAmount(order.rate, 8)}`}
               />
 
               <DetailRow
-                label="Total Due"
+                label={t('payments.invoices.detail.totalDue')}
                 value={
                   <span
                     className="font-bold text-foreground font-mono"
@@ -460,15 +481,15 @@ const PaymentInvoiceDetails = () => {
               />
 
               <DetailRow
-                label="Paid"
+                label={t('payments.invoices.detail.paid')}
                 value={
                   order.paid === 1 ? (
                     <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200">
-                      True
+                      {t('payments.invoices.detail.true')}
                     </Badge>
                   ) : (
                     <Badge variant="secondary" className="text-muted-foreground">
-                      False
+                      {t('payments.invoices.detail.false')}
                     </Badge>
                   )
                 }
@@ -478,7 +499,7 @@ const PaymentInvoiceDetails = () => {
                 <>
                   {order.hash && (
                     <DetailRow
-                      label="Hash"
+                      label={t('payments.invoices.detail.hash')}
                       value={
                         <Link
                           target="_blank"
@@ -498,7 +519,7 @@ const PaymentInvoiceDetails = () => {
                   )}
                   {order.fromAddress && (
                     <DetailRow
-                      label="From Address"
+                      label={t('payments.invoices.detail.fromAddress')}
                       value={
                         <Link
                           target="_blank"
@@ -518,7 +539,7 @@ const PaymentInvoiceDetails = () => {
                   )}
                   {order.toAddress && (
                     <DetailRow
-                      label="To Address"
+                      label={t('payments.invoices.detail.toAddress')}
                       value={
                         <Link
                           target="_blank"
@@ -538,7 +559,7 @@ const PaymentInvoiceDetails = () => {
                   )}
                   {order.blockTimestamp ? (
                     <DetailRow
-                      label="Block Timestamp"
+                      label={t('payments.invoices.detail.blockTimestamp')}
                       value={formatBlockchainTime(order.blockTimestamp)}
                     />
                   ) : null}
@@ -551,7 +572,7 @@ const PaymentInvoiceDetails = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg font-semibold">Events</CardTitle>
+          <CardTitle className="text-lg font-semibold">{t('payments.invoices.detail.events')}</CardTitle>
         </CardHeader>
         <CardContent>
           <InvoiceEventDataTab orderId={order.orderId} />

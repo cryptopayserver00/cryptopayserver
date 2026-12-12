@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import {
@@ -22,6 +23,7 @@ import { Http } from '@/utils/http/http'
 import { RowType } from '@/components/Payments/Reporting'
 import { useShallow } from 'zustand/react/shallow'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { gridPageOf, tPaymentLabel } from '@/utils/payments-i18n'
 
 interface GridType {
   startDate: number
@@ -33,29 +35,30 @@ interface GridType {
 
 const PAGE_SIZE = 10
 
-function orderStatusBadge(status: string) {
+function orderStatusBadge(status: string, label: string) {
   switch (status) {
     case ORDER_STATUS.Settled:
       return (
         <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200 hover:bg-emerald-500/20">
-          Settled
+          {label}
         </Badge>
       )
     case ORDER_STATUS.Processing:
       return (
         <Badge className="bg-blue-500/10 text-blue-600 border-blue-200 hover:bg-blue-500/20">
-          Processing
+          {label}
         </Badge>
       )
     case ORDER_STATUS.Expired:
     case ORDER_STATUS.Invalid:
-      return <Badge variant="destructive">{status}</Badge>
+      return <Badge variant="destructive">{label}</Badge>
     default:
-      return <Badge variant="outline">{status || '—'}</Badge>
+      return <Badge variant="outline">{label}</Badge>
   }
 }
 
 export default function ReportDataGrid(props: GridType) {
+  const { t } = useTranslation()
   const { startDate, endDate, status, rows, setRows } = props
   const [open, setOpen] = useState(false)
   const [selectedValue, setSelectedValue] = useState<RowType>()
@@ -137,7 +140,7 @@ export default function ReportDataGrid(props: GridType) {
         )
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Could not load data.')
+        setSnackMessage(t('grid.couldNotLoad'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -159,16 +162,14 @@ export default function ReportDataGrid(props: GridType) {
   const pagedRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   if (loading && (!rows || rows.length === 0)) {
-    return <LoadingBlock label="Loading report…" />
+    return <LoadingBlock label={t('grid.loading.report')} />
   }
 
   if (!rows || rows.length === 0) {
     return (
       <div className="rounded-md border px-4 py-12 text-center">
-        <p className="text-sm font-medium">No invoices in this range</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Adjust status or dates, then export when rows appear.
-        </p>
+        <p className="text-sm font-medium">{t('grid.empty.report')}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t('grid.empty.reportHint')}</p>
       </div>
     )
   }
@@ -179,12 +180,12 @@ export default function ReportDataGrid(props: GridType) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Order</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Chain</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Source</TableHead>
-              <TableHead>Created</TableHead>
+              <TableHead>{t('grid.order')}</TableHead>
+              <TableHead>{t('grid.amount')}</TableHead>
+              <TableHead>{t('grid.chain')}</TableHead>
+              <TableHead>{t('grid.status')}</TableHead>
+              <TableHead>{t('grid.source')}</TableHead>
+              <TableHead>{t('grid.created')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -204,8 +205,10 @@ export default function ReportDataGrid(props: GridType) {
                   </div>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{row.chain}</TableCell>
-                <TableCell>{orderStatusBadge(row.orderStatus)}</TableCell>
-                <TableCell className="text-sm">{row.sourceType || '—'}</TableCell>
+                <TableCell>
+                  {orderStatusBadge(row.orderStatus, tPaymentLabel(t, row.orderStatus) || '—')}
+                </TableCell>
+                <TableCell className="text-sm">{tPaymentLabel(t, row.sourceType) || row.sourceType || '—'}</TableCell>
                 <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                   {row.createdDate}
                 </TableCell>
@@ -218,10 +221,10 @@ export default function ReportDataGrid(props: GridType) {
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
+            {gridPageOf(t, page + 1, totalPages)}
           </span>
           <Button
-            aria-label="Previous page"
+            aria-label={t('grid.pagination.previousPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -231,7 +234,7 @@ export default function ReportDataGrid(props: GridType) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            aria-label="Next page"
+            aria-label={t('grid.pagination.nextPage')}
             variant="outline"
             size="icon"
             className="h-8 w-8"
@@ -280,40 +283,41 @@ function ReportDetailDialog({
   row: RowType
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   if (!row) return null
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Invoice #{row.orderId}</DialogTitle>
+          <DialogTitle>{t('grid.reportUi.detailTitle', { orderId: row.orderId })}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-0.5 pt-2">
-          <DetailRow label="Source" value={row.sourceType} />
-          <DetailRow label="Chain" value={row.chain} />
-          <DetailRow label="Status" value={row.orderStatus} bold />
+          <DetailRow label={t('grid.source')} value={tPaymentLabel(t, row.sourceType) || row.sourceType} />
+          <DetailRow label={t('grid.chain')} value={row.chain} />
+          <DetailRow label={t('grid.status')} value={tPaymentLabel(t, row.orderStatus) || row.orderStatus} bold />
           <Separator className="my-2" />
-          <DetailRow label="Crypto" value={row.cryptoAmount} bold />
-          <DetailRow label="Fiat" value={row.fiatAmount} bold />
-          <DetailRow label="Rate" value={row.rate} />
+          <DetailRow label={t('grid.reportUi.crypto')} value={row.cryptoAmount} bold />
+          <DetailRow label={t('grid.reportUi.fiat')} value={row.fiatAmount} bold />
+          <DetailRow label={t('grid.reportUi.rate')} value={row.rate} />
           <Separator className="my-2" />
-          <DetailRow label="Buyer email" value={row.buyerEmail} />
-          <DetailRow label="Payment method" value={row.paymentMethod} />
-          <DetailRow label="Description" value={row.description} />
-          <DetailRow label="Metadata" value={row.metadata} />
+          <DetailRow label={t('grid.reportUi.buyerEmail')} value={row.buyerEmail} />
+          <DetailRow label={t('grid.reportUi.paymentMethod')} value={row.paymentMethod} />
+          <DetailRow label={t('grid.reportUi.description')} value={row.description} />
+          <DetailRow label={t('grid.reportUi.metadata')} value={row.metadata} />
           <Separator className="my-2" />
-          <DetailRow label="Created" value={row.createdDate} />
-          <DetailRow label="Expires" value={row.expirationDate} />
+          <DetailRow label={t('grid.created')} value={row.createdDate} />
+          <DetailRow label={t('grid.expires')} value={row.expirationDate} />
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Close
+            {t('common.close')}
           </Button>
           <Button asChild>
             <Link href={`/payments/invoices/${row.orderId}`}>
-              Open invoice
+              {t('grid.reportUi.openInvoice')}
               <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
             </Link>
           </Button>

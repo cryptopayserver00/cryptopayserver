@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileKey2, HardDrive, ShieldOff } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
@@ -9,6 +10,7 @@ import { WalletOptionCard, WalletSetupLayout } from '../WalletSetupLayout'
 const IMPORT_STEPS = ['Choose', 'Import', 'Secure']
 
 const WalletImport = () => {
+  const { t } = useTranslation()
   const router = useRouter()
 
   const { isStore } = useStorePresistStore(
@@ -35,8 +37,8 @@ const WalletImport = () => {
 
   return (
     <WalletSetupLayout
-      title="Import your wallet"
-      description="Choose how you want to restore an existing wallet into this store."
+      title={t('wallets.setup.importTitle')}
+      description={t('wallets.setup.importDescription')}
       steps={IMPORT_STEPS}
       currentStep={2}
       backHref="/wallet/create"
@@ -44,7 +46,7 @@ const WalletImport = () => {
       <div className="space-y-3">
         <WalletOptionCard
           recommended
-          title="Mnemonic phrase or private key"
+          title={t('wallets.setup.importMnemonicOrKey')}
           description="Prefer a mnemonic (HD-only — private keys are derived at sign time). Single-chain private key import is also supported."
           icon={<FileKey2 className="h-5 w-5" />}
           onClick={() => router.push('/wallet/import/mnemonicphrase')}

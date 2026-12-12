@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Check, Copy, ExternalLink, Upload, AlertCircle } from 'lucide-react'
@@ -42,6 +43,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 const General = () => {
+  const { t } = useTranslation()
   const [storeName, setStoreName] = useState<string>('')
   const [storeWebsite, setStoreWebsite] = useState<string>('')
   const [brandColor, setBrandColor] = useState<any>('')
@@ -136,7 +138,7 @@ const General = () => {
     await navigator.clipboard.writeText(shareUrl)
     setCopiedShare(true)
     setSnackSeverity('success')
-    setSnackMessage('Store page link copied')
+    setSnackMessage(t('settings.general.publicStorePage.storePageLinkCopied'))
     setSnackOpen(true)
     window.setTimeout(() => setCopiedShare(false), 1800)
   }
@@ -145,7 +147,7 @@ const General = () => {
     try {
       if (!CURRENCY.includes(currency)) {
         setSnackSeverity('error')
-        setSnackMessage('Please select a valid currency')
+        setSnackMessage(t('settings.shared.validCurrency'))
         setSnackOpen(true)
         return
       }
@@ -172,13 +174,13 @@ const General = () => {
       if (response.result) {
         setStoreCurrency(currency)
         setSnackSeverity('success')
-        setSnackMessage('Saved successfully!')
+        setSnackMessage(t('settings.shared.savedSuccessfully'))
         setSnackOpen(true)
 
         await init(storeId)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Update failed. Please try again later.')
+        setSnackMessage(t('settings.shared.updateFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -211,7 +213,7 @@ const General = () => {
         }, 1000)
       } else {
         setSnackSeverity('error')
-        setSnackMessage(response.message || 'Store action failed')
+        setSnackMessage(response.message || t('settings.general.additionalActions.storeActionFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -228,7 +230,7 @@ const General = () => {
     try {
       if (!data || data.length !== 1) {
         setSnackSeverity('error')
-        setSnackMessage('At least one file is required')
+        setSnackMessage(t('settings.shared.fileRequired'))
         setSnackOpen(true)
         return
       }
@@ -236,13 +238,13 @@ const General = () => {
       const file = data[0]
       if (kind === 'css' && !file.name.toLowerCase().endsWith('.css')) {
         setSnackSeverity('error')
-        setSnackMessage('Custom CSS must be a .css file')
+        setSnackMessage(t('settings.general.branding.customCssMustBeCss'))
         setSnackOpen(true)
         return
       }
       if (kind === 'logo' && file.name.toLowerCase().endsWith('.css')) {
         setSnackSeverity('error')
-        setSnackMessage('Logo must be an image file')
+        setSnackMessage(t('settings.general.branding.logoMustBeImage'))
         setSnackOpen(true)
         return
       }
@@ -264,11 +266,11 @@ const General = () => {
         }
 
         setSnackSeverity('success')
-        setSnackMessage('Upload success')
+        setSnackMessage(t('settings.shared.uploadSuccess'))
         setSnackOpen(true)
       } else {
         setSnackSeverity('error')
-        setSnackMessage('Upload Failed')
+        setSnackMessage(t('settings.shared.uploadFailed'))
         setSnackOpen(true)
       }
     } catch (e) {
@@ -282,49 +284,47 @@ const General = () => {
   return (
     <div className="space-y-10 max-w-2xl">
       <div className="space-y-4">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">General</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">{t('settings.general.title')}</h3>
 
         <div className="space-y-2">
-          <Label htmlFor="store-id">Store ID</Label>
+          <Label htmlFor="store-id">{t('settings.general.storeId')}</Label>
           <Input id="store-id" value={storeId} disabled />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="store-name">Store Name</Label>
+          <Label htmlFor="store-name">{t('settings.general.storeName')}</Label>
           <Input id="store-name" value={storeName} disabled />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="store-website">Store Website</Label>
+          <Label htmlFor="store-website">{t('settings.general.storeWebsite')}</Label>
           <Input
             id="store-website"
             value={storeWebsite}
             onChange={(e) => setStoreWebsite(e.target.value)}
-            placeholder="https://example.com"
+            placeholder={t('settings.general.storeWebsitePlaceholder')}
           />
-          <p className="text-xs text-muted-foreground">
-            Shown on your public store page and checkout. Must be an http(s) URL.
-          </p>
+          <p className="text-xs text-muted-foreground">{t('settings.general.storeWebsiteHint')}</p>
         </div>
       </div>
 
       <div className="space-y-6 pt-6 border-t">
         <div>
-          <h3 className="text-xl font-semibold tracking-tight text-foreground">Public store page</h3>
+          <h3 className="text-xl font-semibold tracking-tight text-foreground">
+            {t('settings.general.publicStorePage.title')}
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            A shareable landing page for promoting this store, with SEO meta tags and sitemap
-            listing when published.
+            {t('settings.general.publicStorePage.description')}
           </p>
         </div>
 
         <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
           <div className="min-w-0">
             <Label htmlFor="public-page" className="text-sm font-medium">
-              Publish store page
+              {t('settings.general.publicStorePage.publishLabel')}
             </Label>
             <p className="text-xs text-muted-foreground">
-              When off, your <span className="font-mono">/s/…</span> page returns unavailable and is
-              removed from the sitemap.
+              {t('settings.general.publicStorePage.publishHint')}
             </p>
           </div>
           <Switch
@@ -335,9 +335,11 @@ const General = () => {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="store-slug">Custom URL</Label>
+          <Label htmlFor="store-slug">{t('settings.general.publicStorePage.customUrl')}</Label>
           <div className="flex items-center gap-2">
-            <span className="shrink-0 text-sm text-muted-foreground">/s/</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {t('settings.general.publicStorePage.slugPrefix')}
+            </span>
             <Input
               id="store-slug"
               value={storeSlug}
@@ -350,22 +352,20 @@ const General = () => {
                     .slice(0, 48)
                 )
               }
-              placeholder="my-store"
+              placeholder={t('settings.general.publicStorePage.slugPlaceholder')}
               className="font-mono"
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            3–48 characters: lowercase letters, numbers, and hyphens. Cannot be only digits.
-          </p>
+          <p className="text-xs text-muted-foreground">{t('settings.general.publicStorePage.slugHint')}</p>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="store-intro">Promo intro</Label>
+          <Label htmlFor="store-intro">{t('settings.general.publicStorePage.promoIntro')}</Label>
           <Textarea
             id="store-intro"
             value={intro}
             onChange={(e) => setIntro(e.target.value.slice(0, 500))}
-            placeholder="Tell customers who you are and why they can pay you in crypto…"
+            placeholder={t('settings.general.publicStorePage.promoIntroPlaceholder')}
             rows={4}
             maxLength={500}
           />
@@ -373,17 +373,17 @@ const General = () => {
         </div>
 
         <div className="space-y-2">
-          <Label>Share link</Label>
+          <Label>{t('settings.general.publicStorePage.shareLink')}</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input value={shareUrl} readOnly className="font-mono text-xs" />
             <div className="flex shrink-0 gap-2">
               <Button type="button" variant="outline" onClick={() => void onClickCopyShare()} className="gap-1.5">
                 {copiedShare ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                Copy
+                {t('settings.shared.copy')}
               </Button>
               <Button type="button" variant="secondary" asChild className="gap-1.5">
                 <a href={shareUrl || '#'} target="_blank" rel="noreferrer">
-                  Open
+                  {t('settings.shared.open')}
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </Button>
@@ -393,17 +393,19 @@ const General = () => {
       </div>
 
       <div className="space-y-6 pt-6 border-t">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Branding</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">
+          {t('settings.general.branding.title')}
+        </h3>
 
         <div className="space-y-2">
-          <Label>Brand Color</Label>
+          <Label>{t('settings.general.branding.brandColor')}</Label>
           <div className="pt-1">
             <SketchPicker color={brandColor} onChangeComplete={(e: any) => setBrandColor(e.hex)} />
           </div>
         </div>
 
         <div className="space-y-3">
-          <Label>Logo</Label>
+          <Label>{t('settings.general.branding.logo')}</Label>
           {logoUrl && (
             <div className="my-2">
               <Image
@@ -419,7 +421,7 @@ const General = () => {
             <Label htmlFor="logo-upload" className="cursor-pointer">
               <span className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 transition-colors">
                 <Upload className="h-4 w-4" />
-                Upload file
+                {t('settings.shared.uploadFile')}
               </span>
               <input
                 id="logo-upload"
@@ -436,7 +438,7 @@ const General = () => {
         </div>
 
         <div className="space-y-3">
-          <Label>Custom CSS</Label>
+          <Label>{t('settings.general.branding.customCss')}</Label>
           {customCssUrl && (
             <div className="my-2">
               <Link
@@ -453,7 +455,7 @@ const General = () => {
             <Label htmlFor="css-upload" className="cursor-pointer">
               <span className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-md hover:bg-primary/90 transition-colors">
                 <Upload className="h-4 w-4" />
-                Upload file
+                {t('settings.shared.uploadFile')}
               </span>
               <input
                 id="css-upload"
@@ -467,21 +469,20 @@ const General = () => {
               />
             </Label>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Use this CSS to customize the public/customer-facing pages of this store. (Invoice,
-            Payment Request, Pull Payment, etc.) Upload a .css file, then Save.
-          </p>
+          <p className="text-xs text-muted-foreground">{t('settings.general.branding.customCssHint')}</p>
         </div>
       </div>
 
       <div className="space-y-6 pt-6 border-t">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Payment</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">
+          {t('settings.general.payment.title')}
+        </h3>
 
         <div className="space-y-2">
-          <Label>Default currency</Label>
+          <Label>{t('settings.general.payment.defaultCurrency')}</Label>
           <Select value={currency} onValueChange={(val) => setCurrency(val)}>
             <SelectTrigger className="w-[300px]">
-              <SelectValue placeholder="Select currency" />
+              <SelectValue placeholder={t('settings.general.payment.selectCurrency')} />
             </SelectTrigger>
             <SelectContent>
               {CURRENCY &&
@@ -498,20 +499,20 @@ const General = () => {
         <div className="flex items-center space-x-3 pt-2">
           <Switch id="allow-invoice" checked={false} disabled />
           <Label htmlFor="allow-invoice" className="cursor-not-allowed text-muted-foreground">
-            Allow anyone to create invoice (not available)
+            {t('settings.general.payment.allowAnyoneInvoice')}
           </Label>
         </div>
 
         <div className="space-y-2 pt-2">
           <div className="flex items-center space-x-2">
-            <Label>Add additional fee (network fee) to invoice …</Label>
+            <Label>{t('settings.general.payment.additionalFeeLabel')}</Label>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
-              title="Controls when network fees are added on top of the invoice amount."
-              aria-label="About additional network fee"
+              title={t('settings.general.payment.additionalFeeTitle')}
+              aria-label={t('settings.general.payment.additionalFeeAria')}
             >
               <AlertCircle className="h-4 w-4" />
             </Button>
@@ -521,30 +522,26 @@ const General = () => {
             onValueChange={(val) => setAddAdditionalFeeToInvoice(Number(val))}
           >
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select fee policy" />
+              <SelectValue placeholder={t('settings.general.payment.selectFeePolicy')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="1">
-                Only if the customer makes more than one payment for the invoice
-              </SelectItem>
-              <SelectItem value="2">On every payment</SelectItem>
-              <SelectItem value="3">Never add network fee</SelectItem>
+              <SelectItem value="1">{t('settings.general.payment.feePolicyMultiPayment')}</SelectItem>
+              <SelectItem value="2">{t('settings.general.payment.feePolicyEveryPayment')}</SelectItem>
+              <SelectItem value="3">{t('settings.general.payment.feePolicyNever')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         <div className="space-y-2 pt-2">
           <div className="flex items-center space-x-2">
-            <Label htmlFor="expire-minutes">
-              Invoice expires if the full amount has not been paid after …
-            </Label>
+            <Label htmlFor="expire-minutes">{t('settings.general.payment.expireLabel')}</Label>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
-              title="Invoice is marked expired if the full amount is not paid within this many minutes."
-              aria-label="About invoice expiry"
+              title={t('settings.general.payment.expireTitle')}
+              aria-label={t('settings.general.payment.expireAria')}
             >
               <AlertCircle className="h-4 w-4" />
             </Button>
@@ -558,23 +555,21 @@ const General = () => {
               className="pr-16"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-              minutes
+              {t('settings.shared.minutes')}
             </span>
           </div>
         </div>
 
         <div className="space-y-2 pt-2">
           <div className="flex items-center space-x-2">
-            <Label htmlFor="paid-percent">
-              Consider the invoice paid even if the paid amount is ... % less than expected
-            </Label>
+            <Label htmlFor="paid-percent">{t('settings.general.payment.underpaymentLabel')}</Label>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
-              title="Tolerance for underpayment before the invoice is still considered paid."
-              aria-label="About underpayment tolerance"
+              title={t('settings.general.payment.underpaymentTitle')}
+              aria-label={t('settings.general.payment.underpaymentAria')}
             >
               <AlertCircle className="h-4 w-4" />
             </Button>
@@ -588,7 +583,7 @@ const General = () => {
               className="pr-16"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-              percent
+              {t('settings.shared.percent')}
             </span>
           </div>
         </div>
@@ -599,24 +594,26 @@ const General = () => {
             onClick={onClickSaveStore}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-8"
           >
-            Save
+            {t('common.save')}
           </Button>
         </div>
       </div>
 
       <div className="space-y-4 pt-6 border-t">
-        <h3 className="text-xl font-semibold tracking-tight text-foreground">Additional Actions</h3>
+        <h3 className="text-xl font-semibold tracking-tight text-foreground">
+          {t('settings.general.additionalActions.title')}
+        </h3>
         <div className="flex flex-wrap gap-4">
           <Button
             variant="outline"
             onClick={() => setStoreAction('archive')}
             className="border-amber-500 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50"
           >
-            Archive this store
+            {t('settings.general.additionalActions.archive')}
           </Button>
 
           <Button variant="destructive" onClick={() => setStoreAction('delete')}>
-            Delete this store
+            {t('settings.general.additionalActions.delete')}
           </Button>
         </div>
       </div>
@@ -630,16 +627,18 @@ const General = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {storeAction === 'archive' ? 'Archive this store?' : 'Delete this store?'}
+              {storeAction === 'archive'
+                ? t('settings.general.additionalActions.archiveTitle')
+                : t('settings.general.additionalActions.deleteTitle')}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {storeAction === 'archive'
-                ? 'Archiving hides the store from day-to-day use. You will be signed out of the current store context.'
-                : 'Deleting permanently removes this store and its settings. This action cannot be undone.'}
+                ? t('settings.general.additionalActions.archiveDescription')
+                : t('settings.general.additionalActions.deleteDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={storeActionBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={storeActionBusy}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={storeActionBusy}
               onClick={(e) => {
@@ -653,10 +652,10 @@ const General = () => {
               }
             >
               {storeActionBusy
-                ? 'Working...'
+                ? t('settings.shared.working')
                 : storeAction === 'archive'
-                  ? 'Archive store'
-                  : 'Delete store'}
+                  ? t('settings.general.additionalActions.archiveStore')
+                  : t('settings.general.additionalActions.deleteStore')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
