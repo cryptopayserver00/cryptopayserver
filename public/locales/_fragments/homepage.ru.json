@@ -199,7 +199,7 @@
           "Плагины (PoS, Pay Button, Crowdfund, коннектор Shopify)",
           "Публичная страница /s/{slug} и сценарии testnet-крана",
           "Вы сами ведёте MySQL, Redis, TLS, бэкапы и Blockscan",
-          "Поддержка сообщества: документация и Telegram"
+          "Поддержка сообщества: документация, Telegram и Discord"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "Язык",
-    "learnMore": "Подробнее"
+    "learnMore": "Подробнее",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "Панель",

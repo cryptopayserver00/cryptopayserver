@@ -199,7 +199,7 @@
           "प्लगइन सतह (PoS, Pay Button, Crowdfund, Shopify कनेक्टर)",
           "सार्वजनिक स्टोर पेज /s/{slug} और टेस्टनेट faucet वर्कफ़्लो",
           "आप MySQL, Redis, TLS, बैकअप और Blockscan संचालित करते हैं",
-          "दस्तावेज़ + Telegram के माध्यम से समुदाय सहायता"
+          "दस्तावेज़, Telegram और Discord के माध्यम से समुदाय सहायता"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "भाषा",
-    "learnMore": "और जानें"
+    "learnMore": "और जानें",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "डैशबोर्ड",

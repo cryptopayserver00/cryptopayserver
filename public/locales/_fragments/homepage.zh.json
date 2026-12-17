@@ -199,7 +199,7 @@
           "插件（PoS、支付按钮、众筹、Shopify）",
           "公开店铺页 /s/{slug} 与测试网水龙头流程",
           "自行运维 MySQL、Redis、TLS、备份与 Blockscan",
-          "通过文档与 Telegram 获得社区支持"
+          "通过文档、Telegram 与 Discord 获得社区支持"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "语言",
-    "learnMore": "了解更多"
+    "learnMore": "了解更多",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "控制台",

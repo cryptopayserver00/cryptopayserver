@@ -199,7 +199,7 @@
           "Plugins surface (PoS, Pay Button, Crowdfund, Shopify connector)",
           "Public store page /s/{slug} and testnet faucet workflows",
           "You operate MySQL, Redis, TLS, backups, and Blockscan",
-          "Community support via docs + Telegram"
+          "Community support via docs, Telegram, and Discord"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "Language",
-    "learnMore": "Learn more"
+    "learnMore": "Learn more",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "Dashboard",

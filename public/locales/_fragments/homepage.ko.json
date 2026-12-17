@@ -199,7 +199,7 @@
           "플러그인(PoS, Pay Button, Crowdfund, Shopify 커넥터)",
           "공개 스토어 페이지 /s/{slug} 및 테스트넷 faucet 워크플로",
           "MySQL, Redis, TLS, 백업, Blockscan 직접 운영",
-          "문서와 Telegram 커뮤니티 지원"
+          "문서, Telegram, Discord 커뮤니티 지원"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "언어",
-    "learnMore": "자세히 보기"
+    "learnMore": "자세히 보기",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "대시보드",

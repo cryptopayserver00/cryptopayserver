@@ -1,6 +1,6 @@
 services:
   app:
-    image: viper00/cryptopayserver:0.0.3
+    image: viper00/cryptopayserver:0.0.16
     # build:
     #   context: .
     #   dockerfile: Dockerfile
@@ -47,7 +47,7 @@ services:
       - shared-network
 
   worker:
-    image: viper00/cryptopayserver:0.0.3
+    image: viper00/cryptopayserver:0.0.16
     restart: always
     env_file:
       - .env.production
@@ -86,7 +86,7 @@ services:
       - shared-network
 
   migrate:
-    image: viper00/cryptopayserver:0.0.3
+    image: viper00/cryptopayserver:0.0.16
     env_file:
       - .env.production
     environment:

@@ -9,7 +9,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Separator } from '@/components/ui/separator'
-import { CPS_DOCS_URL, CPS_TELEGRAM_URL } from '@/packages/constants/pricing'
+import { CPS_DISCORD_URL, CPS_DOCS_URL, CPS_TELEGRAM_URL } from '@/packages/constants/pricing'
 
 interface DrawerType {
   openDrawer: boolean
@@ -91,6 +91,15 @@ export default function HelpDrawer(props: DrawerType) {
                 className="text-primary underline-offset-4 hover:underline"
               >
                 {t('common.telegram')}
+              </Link>
+              {' · '}
+              <Link
+                href={CPS_DISCORD_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline-offset-4 hover:underline"
+              >
+                {t('common.discord')}
               </Link>
             </p>
           </div>

@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { SiGithub } from '@icons-pack/react-simple-icons'
+import { CPS_DISCORD_URL } from '@/packages/constants/pricing'
 import { Button } from '@/components/ui/button'
 import { SiteLogo } from '@/components/Logo/SiteLogo'
 import { PricingPlans } from '@/components/Pricing/PricingPlans'
@@ -588,6 +589,14 @@ export default function Welcome() {
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
             >
               {t('common.telegram')}
+            </Link>
+            <Link
+              href={CPS_DISCORD_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
+            >
+              {t('common.discord')}
             </Link>
             <Link
               href="/login"

@@ -199,7 +199,7 @@
           "プラグイン（PoS、Pay Button、Crowdfund、Shopify コネクタ）",
           "公開ストアページ /s/{slug} とテストネット faucet ワークフロー",
           "MySQL、Redis、TLS、バックアップ、Blockscan は自社運用",
-          "ドキュメントと Telegram のコミュニティサポート"
+          "ドキュメント、Telegram、Discord のコミュニティサポート"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "言語",
-    "learnMore": "詳しく見る"
+    "learnMore": "詳しく見る",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "ダッシュボード",

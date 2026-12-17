@@ -199,7 +199,7 @@
           "Surface plugins (PoS, Pay Button, Crowdfund, connecteur Shopify)",
           "Page boutique publique /s/{slug} et workflows faucet testnet",
           "Vous opérez MySQL, Redis, TLS, sauvegardes et Blockscan",
-          "Support communautaire via docs + Telegram"
+          "Support communautaire via docs, Telegram et Discord"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "Langue",
-    "learnMore": "En savoir plus"
+    "learnMore": "En savoir plus",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "Tableau de bord",

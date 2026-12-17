@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { useTranslation } from 'react-i18next'
 import { SiGithub } from '@icons-pack/react-simple-icons'
+import { CPS_DISCORD_URL } from '@/packages/constants/pricing'
 
 const HomeFooter = () => {
   const { t } = useTranslation()
@@ -40,6 +41,14 @@ const HomeFooter = () => {
             className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
           >
             {t('public.home.telegram')}
+          </Link>
+          <Link
+            href={CPS_DISCORD_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
+          >
+            {t('public.home.discord')}
           </Link>
           <Link
             href="/"

@@ -86,7 +86,8 @@
     "resetting": "重置中…",
     "disabling": "禁用中…",
     "saving": "Saving...",
-    "total": "total"
+    "total": "total",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "控制台",
@@ -515,7 +516,7 @@
           "插件（PoS、支付按钮、众筹、Shopify）",
           "公开店铺页 /s/{slug} 与测试网水龙头流程",
           "自行运维 MySQL、Redis、TLS、备份与 Blockscan",
-          "通过文档与 Telegram 获得社区支持"
+          "通过文档、Telegram 与 Discord 获得社区支持"
         ]
       },
       "cloud": {
@@ -1257,7 +1258,7 @@
     "whatIsCpsAnswer": "CryptoPayServer 是免费、开源、可自托管的加密货币支付网关。创建店铺、开具多链发票、管理钱包并结算出款 — 密钥留在你的基础设施上，不对支付金额抽成。",
     "howToPay": "如何支付发票？",
     "moreQuestions": "还有问题？",
-    "moreQuestionsBody": "阅读文档或通过 Telegram 联系我们。",
+    "moreQuestionsBody": "阅读文档，或通过 Telegram、Discord 联系我们。",
     "howToPayIntro": "打开发票支付页，然后：",
     "howToPayQr": "二维码",
     "howToPayStep1": "打开链上钱包并点击扫一扫。",
@@ -2764,7 +2765,8 @@
       "docs": "文档",
       "telegram": "Telegram",
       "home": "首页",
-      "tagline": "MIT · 自托管 · v0.1.0"
+      "tagline": "MIT · 自托管 · v0.1.0",
+      "discord": "Discord"
     },
     "plugins": {
       "crowdfund": {

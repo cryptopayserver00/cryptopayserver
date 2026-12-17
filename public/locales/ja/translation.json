@@ -86,7 +86,8 @@
     "resetting": "Resetting...",
     "disabling": "Disabling...",
     "saving": "Saving...",
-    "total": "total"
+    "total": "total",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "ダッシュボード",
@@ -516,7 +517,7 @@
           "プラグイン（PoS、Pay Button、Crowdfund、Shopify コネクタ）",
           "公開ストアページ /s/{slug} とテストネット faucet ワークフロー",
           "MySQL、Redis、TLS、バックアップ、Blockscan は自社運用",
-          "ドキュメントと Telegram のコミュニティサポート"
+          "ドキュメント、Telegram、Discord のコミュニティサポート"
         ]
       },
       "cloud": {
@@ -762,7 +763,7 @@
     "whatIsCpsAnswer": "CryptoPayServer is a free, open-source, self-hosted cryptocurrency payment gateway. Create stores, issue multi-chain invoices, run wallets, and settle payouts — keys stay on your infrastructure with no platform cut of payment volume.",
     "howToPay": "How do I pay an invoice?",
     "moreQuestions": "さらに質問がありますか？",
-    "moreQuestionsBody": "Read the docs or message us on Telegram.",
+    "moreQuestionsBody": "Read the docs, or message us on Telegram or Discord.",
     "howToPayIntro": "Open the invoice payment page, then:",
     "howToPayQr": "QR Code",
     "howToPayStep1": "Open your on-chain wallet and tap Scan.",
@@ -2765,7 +2766,8 @@
       "docs": "Docs",
       "telegram": "Telegram",
       "home": "Home",
-      "tagline": "MIT · self-hosted · v0.1.0"
+      "tagline": "MIT · self-hosted · v0.1.0",
+      "discord": "Discord"
     },
     "plugins": {
       "crowdfund": {

@@ -199,7 +199,7 @@
           "Superficie de plugins (PoS, Pay Button, Crowdfund, conector Shopify)",
           "Página pública /s/{slug} y flujos de faucet testnet",
           "Tú operas MySQL, Redis, TLS, copias de seguridad y Blockscan",
-          "Soporte comunitario vía documentación y Telegram"
+          "Soporte comunitario vía documentación, Telegram y Discord"
         ]
       },
       "cloud": {
@@ -270,7 +270,8 @@
     "telegram": "Telegram",
     "github": "GitHub",
     "language": "Idioma",
-    "learnMore": "Más información"
+    "learnMore": "Más información",
+    "discord": "Discord"
   },
   "nav": {
     "dashboard": "Panel",
