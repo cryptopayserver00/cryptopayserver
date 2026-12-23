@@ -74,6 +74,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     // scan
     const blockscanWalletTypes: BlockScanWalletType[] = []
+    const accountRef = BLOCKSCAN.cpsWalletAccountRef(userId, walletId)
 
     for (const address of addresses) {
       if (address.chain_id === CHAINS.ETHEREUM) {
@@ -81,12 +82,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           blockscanWalletTypes.push({
             address: address.address,
             chain_id: WEB3.getChainIds(address.network === 1, chain),
+            account_ref: accountRef,
           })
         }
       } else {
         blockscanWalletTypes.push({
           address: address.address,
           chain_id: WEB3.getChainIds(address.network === 1, address.chain_id),
+          account_ref: accountRef,
         })
       }
     }

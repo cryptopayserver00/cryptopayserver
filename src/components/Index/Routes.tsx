@@ -72,6 +72,7 @@ import ManageNetwork from '@/components/Wallets/Manage/Network'
 import ManageAddressBook from '@/components/Wallets/Manage/AddressBook'
 import MyAssets from '@/components/Wallets/Assets'
 import AssetsToken from '@/components/Wallets/Assets/token'
+import NodeAddressesAdmin from '@/components/Admin/NodeAddresses'
 
 export const routes: RouteType[] = [
   {
@@ -789,6 +790,16 @@ export const routes: RouteType[] = [
     name: 'Pricing',
     title: 'Pricing',
     component: <PricingPage />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/admin/node-addresses',
+    name: 'NodeAddressesAdmin',
+    title: 'Node Addresses',
+    component: <NodeAddressesAdmin />,
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,

@@ -27,6 +27,7 @@ import {
   PanelLeftOpen,
   Network,
   Zap,
+  Shield,
   X,
 } from 'lucide-react'
 
@@ -49,6 +50,7 @@ import { useStorePresistStore, useUserPresistStore, useWalletPresistStore } from
 import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
+import axios from '@/utils/http/axios'
 
 type HomeSidebarProps = {
   collapsed: boolean
@@ -206,11 +208,35 @@ const HomeSidebar = ({
     if (router.pathname.includes('/plugins')) setPluginsOpen(true)
   }, [router.pathname])
 
-  const { network } = useUserPresistStore(
+  const { network, isLogin } = useUserPresistStore(
     useShallow((state) => ({
       network: state.network,
+      isLogin: state.isLogin,
     }))
   )
+
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
+
+  useEffect(() => {
+    if (!isLogin) {
+      setIsPlatformAdmin(false)
+      return
+    }
+    let cancelled = false
+    axios
+      .get('/api/admin/me')
+      .then((resp: any) => {
+        if (!cancelled) {
+          setIsPlatformAdmin(Boolean(resp?.result && resp?.data?.isPlatformAdmin))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIsPlatformAdmin(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isLogin])
 
   const { isWallet } = useWalletPresistStore(
     useShallow((state) => ({
@@ -528,6 +554,29 @@ const HomeSidebar = ({
                   </div>
                 )}
               </div>
+            </>
+          )}
+
+          {isPlatformAdmin && (
+            <>
+              <div className="pt-6 pb-2 px-3">
+                <p
+                  className={cn(
+                    'text-[10px] font-semibold text-muted-foreground uppercase tracking-wider',
+                    iconOnly ? 'hidden' : 'block'
+                  )}
+                >
+                  Platform Admin
+                </p>
+              </div>
+              <NavItem
+                href="/admin/node-addresses"
+                icon={<Shield size={18} />}
+                label="Node Addresses"
+                active={router.pathname === '/admin/node-addresses'}
+                collapsed={iconOnly}
+                onNavigate={closeMobile}
+              />
             </>
           )}
         </nav>

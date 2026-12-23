@@ -3,6 +3,8 @@ import axios, { type AxiosInstance } from 'axios'
 export interface BlockScanWalletType {
   address: string
   chain_id: number
+  source?: string
+  account_ref?: string
 }
 
 export type SweepChainStatus = {
@@ -19,6 +21,26 @@ export type SweepStatus = {
   chains: SweepChainStatus[]
 }
 
+export type NodeWalletAddressItem = {
+  id: number
+  address: string
+  chain_id: number
+  network_name: string
+  source: string
+  account_ref: string
+  watch_from_height: number
+  status: number // 1=watching, 2=unwatched
+  created_at?: string
+  updated_at?: string
+}
+
+export type NodeWalletAddressListResult = {
+  wallets: NodeWalletAddressItem[]
+  total: number
+  page: number
+  page_size: number
+}
+
 export class BLOCKSCAN {
   /** Empty when unset — callers treat missing config as a soft failure (no silent SaaS fallback). */
   static get baseUrl(): string {
@@ -33,6 +55,15 @@ export class BLOCKSCAN {
 
   static get isConfigured(): boolean {
     return Boolean(this.baseUrl)
+  }
+
+  /** Node stores account_ref in a varchar(64) column. */
+  static cpsWalletAccountRef(userId: number, walletId: number): string {
+    return `user_${userId}:wallet_${walletId}`.slice(0, 64)
+  }
+
+  static cpsCreate2AccountRef(storeId: number, orderId: number): string {
+    return `store_${storeId}:order_${orderId}`.slice(0, 64)
   }
 
   static authHeaders(): Record<string, string> {
@@ -68,8 +99,13 @@ export class BLOCKSCAN {
         return [false, null]
       }
 
+      const payload = bulk_storage.map((item) => ({
+        ...item,
+        source: item.source || 'cps',
+      }))
+
       const response = await this.axiosInstance.post(url, {
-        bulk_storage: bulk_storage,
+        bulk_storage: payload,
       })
 
       if (response && response.data) {
@@ -207,6 +243,120 @@ export class BLOCKSCAN {
     } catch (e) {
       console.error(e)
       return null
+    }
+  }
+
+  static async listWalletAddresses(params: {
+    chainId?: number
+    address?: string
+    source?: string
+    accountRef?: string
+    status?: number
+    page?: number
+    pageSize?: number
+  }): Promise<{ ok: boolean; data?: NodeWalletAddressListResult; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const url = this.baseUrl + '/listWalletAddresses'
+      const query: Record<string, any> = {
+        page: params.page || 1,
+        page_size: params.pageSize || 20,
+      }
+      if (params.chainId) query.chain_id = params.chainId
+      if (params.address) query.address = params.address
+      if (params.source) query.source = params.source
+      if (params.accountRef) query.account_ref = params.accountRef
+      if (params.status === 1 || params.status === 2) query.status = params.status
+
+      const response: any = await this.axiosInstance.get(url, { params: query })
+      if (response?.data?.code === 10200 && response.data.data) {
+        const d = response.data.data
+        return {
+          ok: true,
+          data: {
+            wallets: Array.isArray(d.wallets) ? d.wallets : [],
+            total: Number(d.total || 0),
+            page: Number(d.page || query.page),
+            page_size: Number(d.page_size || query.page_size),
+          },
+        }
+      }
+      return {
+        ok: false,
+        error: String(response?.data?.message || response?.data?.msg || 'Failed to list addresses'),
+      }
+    } catch (e: any) {
+      console.error(e)
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to list addresses'),
+      }
+    }
+  }
+
+  static async setWalletAddressStatus(params: {
+    id?: number
+    chainId?: number
+    address?: string
+    status: 1 | 2
+  }): Promise<{ ok: boolean; data?: NodeWalletAddressItem; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const url = this.baseUrl + '/setWalletAddressStatus'
+      const response: any = await this.axiosInstance.post(url, {
+        id: params.id || 0,
+        chain_id: params.chainId || 0,
+        address: params.address || '',
+        status: params.status,
+      })
+      if (response?.data?.code === 10200) {
+        return { ok: true, data: response.data.data }
+      }
+      return {
+        ok: false,
+        error: String(response?.data?.message || response?.data?.msg || 'Failed to update status'),
+      }
+    } catch (e: any) {
+      console.error(e)
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to update status'),
+      }
+    }
+  }
+
+  static async deleteWalletAddress(params: {
+    id?: number
+    chainId?: number
+    address?: string
+  }): Promise<{ ok: boolean; data?: NodeWalletAddressItem; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const url = this.baseUrl + '/deleteWalletAddress'
+      const response: any = await this.axiosInstance.post(url, {
+        id: params.id || 0,
+        chain_id: params.chainId || 0,
+        address: params.address || '',
+      })
+      if (response?.data?.code === 10200) {
+        return { ok: true, data: response.data.data }
+      }
+      return {
+        ok: false,
+        error: String(response?.data?.message || response?.data?.msg || 'Failed to delete address'),
+      }
+    } catch (e: any) {
+      console.error(e)
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to delete address'),
+      }
     }
   }
 }

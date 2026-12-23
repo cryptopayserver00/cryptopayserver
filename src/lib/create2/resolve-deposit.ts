@@ -94,7 +94,11 @@ export async function resolveInvoiceDepositAddress(params: {
 
     const chainIds = WEB3.getChainIds(params.network === 1, params.chainId as CHAINS)
     const [registered] = await BLOCKSCAN.bulkStoreUserWallet([
-      { address: predicted.displayAddress, chain_id: Number(chainIds) },
+      {
+        address: predicted.displayAddress,
+        chain_id: Number(chainIds),
+        account_ref: BLOCKSCAN.cpsCreate2AccountRef(params.storeId, params.orderId),
+      },
     ])
     if (!registered) {
       console.warn(
