@@ -206,6 +206,18 @@ Never commit real `.env` / `.env.production` files (they are gitignored). Keep `
 - Run `yarn secrets:audit-api-keys` before production to ensure no plaintext API keys remain
 - Run `yarn validate:env` (and again with `NODE_ENV=production`) before going live — see [SECURITY.md](./SECURITY.md)
 
+## Optional Base USDC invoice help
+
+For a self-hosted checkout, set `NEXT_PUBLIC_INVOICE_USDC_FUNDING=bitpont` before
+`yarn build` or pass it as a Docker build argument. Leave it empty to keep the
+default checkout. Changing this option requires rebuilding the app.
+
+On an unpaid Base USDC invoice, a customer can check the invoice and then choose
+to swap Base ETH or bridge Arbitrum USDC on Bitpont. The check contacts only the
+invoice server. The external links carry no invoice details or wallet address.
+Bitpont and network fees can apply. Customers should receive USDC in their own
+wallet, keep ETH for gas, then return to verify and pay the invoice separately.
+
 ## Contributing
 
 Contributions of all kinds are welcome — bug fixes, features, docs, and translations.

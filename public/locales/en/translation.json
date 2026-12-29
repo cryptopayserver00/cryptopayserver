@@ -2674,6 +2674,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "Need USDC on Base?",
+      "fundingNotice": "Bitpont opens in a new tab. Check fees and receive USDC in your own wallet. Keep ETH for gas, then return to recheck and pay this invoice separately.",
+      "fundingCheck": "Check invoice for funding options",
+      "fundingSwap": "Swap ETH on Base",
+      "fundingBridge": "Bridge USDC from Arbitrum",
+      "fundingFailed": "Could not verify an unpaid invoice. Refresh before continuing.",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },

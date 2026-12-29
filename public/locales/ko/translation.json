@@ -2674,6 +2674,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "Base 네트워크의 USDC가 필요하신가요?",
+      "fundingNotice": "새 탭에서 Bitpont가 열립니다. 수수료를 확인하고 본인 지갑으로 USDC를 받으세요. 가스비로 쓸 ETH를 남겨 둔 뒤 돌아와서 청구서를 다시 확인하고 별도로 결제하세요.",
+      "fundingCheck": "청구서 확인 후 옵션 보기",
+      "fundingSwap": "Base에서 ETH 스왑",
+      "fundingBridge": "Arbitrum에서 USDC 브리지",
+      "fundingFailed": "미결제 청구서인지 확인할 수 없습니다. 계속하기 전에 페이지를 새로고침하세요.",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },

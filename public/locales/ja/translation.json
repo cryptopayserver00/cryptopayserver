@@ -2675,6 +2675,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "Base の USDC が必要ですか？",
+      "fundingNotice": "Bitpont が新しいタブで開きます。手数料を確認し、ご自身のウォレットで USDC を受け取ってください。ガス代の ETH を残し、この画面に戻って請求内容を再確認し、別途お支払いください。",
+      "fundingCheck": "請求書を確認して選択肢を表示",
+      "fundingSwap": "Base で ETH を交換",
+      "fundingBridge": "Arbitrum から USDC をブリッジ",
+      "fundingFailed": "請求書が未払いかどうか確認できませんでした。続行する前にページを再読み込みしてください。",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },
