@@ -50,6 +50,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { OrderType } from '@/utils/types'
 import { tPaymentLabel } from '@/utils/payments-i18n'
 import { UsdcFundingHelp } from './UsdcFundingHelp'
+import { escrowReceiptPath } from '@/utils/escrow-receipt'
+import { decisionTypeLabel, formatReceiptTime } from '@/components/Receipts/shared'
 
 const DetailRow = ({
   label,
@@ -562,6 +564,36 @@ const InvoiceDetails = () => {
                   </div>
                 </>
               )}
+
+              {order.escrowSummary ? (
+                <>
+                  <Separator className="my-5" />
+                  <p className="mb-2 text-sm font-medium">{t('escrowReceipt.checkoutTitle')}</p>
+                  <div className="space-y-0.5" data-testid="checkout-escrow">
+                    <DetailRow
+                      label={t('escrowReceipt.checkoutStatus')}
+                      value={t(`escrowReceipt.status.${order.escrowSummary.status}`, {
+                        defaultValue: order.escrowSummary.status,
+                      })}
+                    />
+                    {order.escrowSummary.receipts.map((r) => (
+                      <DetailRow
+                        key={r.receiptId}
+                        label={decisionTypeLabel(t, r.type)}
+                        value={
+                          <Link
+                            href={escrowReceiptPath(r.receiptId)}
+                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                          >
+                            {t('escrowReceipt.view')} · {formatReceiptTime(r.decidedAt)}
+                            <ExternalLink className="h-3 w-3" />
+                          </Link>
+                        }
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : null}
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                 <div className="inline-flex items-center gap-1.5">

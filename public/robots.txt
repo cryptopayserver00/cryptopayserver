@@ -24,6 +24,7 @@ Disallow: /freecoin
 Disallow: /invoices/
 Disallow: /payment-requests/
 Disallow: /pull-payments/
+Disallow: /receipts/
 
 # API
 Disallow: /api/

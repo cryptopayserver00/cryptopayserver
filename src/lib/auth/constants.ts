@@ -58,6 +58,9 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/tool/checkout_chain_address',
   '/api/tool/checkout_chain_address_status',
   '/api/tool/find_crypto_price',
+  // Signed escrow receipts (unguessable id) and store receipt public keys
+  '/api/receipt/find_escrow_receipt',
+  '/api/receipt/find_escrow_receipt_keys',
   // Public merchant promotion page
   '/api/store/find_public_store_by_id',
   // Plugin public pages (access-token gated in handlers)
@@ -83,4 +86,5 @@ export const API_KEY_API_PATHS = new Set([
   '/api/invoice/refund_invoice_escrow',
   '/api/invoice/create_deposit_sweep_job',
   '/api/invoice/find_escrow_reconciliation',
+  '/api/invoice/find_escrow_decisions',
 ])

@@ -45,6 +45,7 @@ const PaymentInvoiceDetails = () => {
   const { id } = router.query
   const [order, setOrder] = useState<OrderType>()
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [eventsVersion, setEventsVersion] = useState(0)
   const [archiving, setArchiving] = useState(false)
 
   const { storeName } = useStorePresistStore(
@@ -364,7 +365,13 @@ const PaymentInvoiceDetails = () => {
             </Card>
           </div>
 
-          <InvoiceEscrowPanel order={order} onUpdated={() => init(id)} />
+          <InvoiceEscrowPanel
+            order={order}
+            onUpdated={async () => {
+              await init(id)
+              setEventsVersion((v) => v + 1)
+            }}
+          />
         </div>
 
         <div className="lg:col-span-1 space-y-6">
@@ -575,7 +582,7 @@ const PaymentInvoiceDetails = () => {
           <CardTitle className="text-lg font-semibold">{t('payments.invoices.detail.events')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <InvoiceEventDataTab orderId={order.orderId} />
+          <InvoiceEventDataTab orderId={order.orderId} refreshKey={eventsVersion} />
         </CardContent>
       </Card>
     </div>

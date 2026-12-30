@@ -18,6 +18,8 @@ import { parseBeneficiaryAllowlist } from '@/lib/escrow/allowlist'
 import { DEPOSIT_MODE } from '@/packages/constants'
 import { isCreate2Configured } from '@/lib/create2/address'
 import { parseCpsNetworkId } from '@/lib/network'
+import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { AUDIT_ACTION, AUDIT_CATEGORY } from '@/packages/constants'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -62,6 +64,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       require_beneficiary_allowlist?: number
       payouts_paused?: number
       auto_sweep?: number
+      require_api_reason?: number
+      share_receipts_on_checkout?: number
     } = {}
 
     if (req.body.enabled !== undefined && req.body.enabled !== null && req.body.enabled !== '') {
@@ -173,6 +177,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data.auto_sweep = Number(req.body.auto_sweep) === 1 ? 1 : 2
     }
 
+    for (const flag of ['require_api_reason', 'share_receipts_on_checkout'] as const) {
+      const raw = req.body[flag]
+      if (raw !== undefined && raw !== null && raw !== '') {
+        data[flag] = Number(raw) === 1 ? 1 : 2
+      }
+    }
+
     if (data.deposit_mode === DEPOSIT_MODE.Create2) {
       const merged = withCreate2ForNetwork({ ...current, ...data } as typeof current, network)
       if (!isCreate2Configured(merged)) {
@@ -190,6 +201,40 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data,
     })
     const scoped = withCreate2ForNetwork(updated as typeof current, network)
+
+    // Compare effective CREATE2 addresses for this network, ignoring storage-only rewrites.
+    const before = withCreate2ForNetwork(current, network)
+    const changes: Record<string, { from: unknown; to: unknown }> = {}
+    for (const field of Object.keys(data) as Array<keyof typeof data>) {
+      if (field === 'create2_by_network') {
+        for (const key of [
+          'create2_factory_address',
+          'create2_implementation_address',
+          'create2_treasury_address',
+        ] as const) {
+          if (before[key] !== scoped[key]) changes[key] = { from: before[key], to: scoped[key] }
+        }
+        continue
+      }
+      if (before[field] !== scoped[field]) {
+        changes[field] = { from: before[field], to: scoped[field] }
+      }
+    }
+    const changed = Object.keys(changes)
+    if (changed.length > 0) {
+      await writeOperationLog({
+        storeId: access.storeId,
+        actorUserId: access.actorUserId,
+        actorEmail: await resolveActorEmail(access.actorUserId),
+        action: AUDIT_ACTION.ESCROW_SETTINGS_UPDATE,
+        category: AUDIT_CATEGORY.ESCROW,
+        resourceType: 'escrow_settings',
+        resourceId: current.id,
+        summary: `Escrow settings updated: ${changed.join(', ')}`,
+        metadata: { network, changes },
+        req,
+      })
+    }
 
     return res.status(200).json({
       message: '',

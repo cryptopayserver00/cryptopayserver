@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { PAYOUT_SOURCE_TYPE } from '@/packages/constants'
+import { serializeEscrowDecision } from './decision'
 
 /** Build a single-order escrow reconciliation chain for ops / merchant finance. */
 export async function buildEscrowReconciliation(params: {
@@ -17,7 +18,7 @@ export async function buildEscrowReconciliation(params: {
     return { ok: false as const, message: 'Invoice not found' }
   }
 
-  const [sweepJobs, refunds, events, payouts, sweepProposals] = await Promise.all([
+  const [sweepJobs, refunds, events, payouts, sweepProposals, decisions] = await Promise.all([
     prisma.deposit_sweep_jobs.findMany({
       where: { store_id: params.storeId, order_id: invoice.order_id, status: 1 },
       orderBy: { id: 'asc' },
@@ -52,6 +53,10 @@ export async function buildEscrowReconciliation(params: {
         order_id: invoice.order_id,
         status: 1,
       },
+      orderBy: { id: 'asc' },
+    }),
+    prisma.escrow_decisions.findMany({
+      where: { store_id: params.storeId, invoice_id: invoice.id, status: 1 },
       orderBy: { id: 'asc' },
     }),
   ])
@@ -159,6 +164,7 @@ export async function buildEscrowReconciliation(params: {
         tx: row.tx,
         lastError: row.last_error,
       })),
+      decisions: decisions.map(serializeEscrowDecision),
       events: events.map((ev) => ({
         id: ev.id,
         message: ev.message,

@@ -11,6 +11,16 @@ import {
 } from '@/lib/auth'
 import { refundInvoiceEscrow } from '@/lib/escrow/refund'
 import { deliverInvoiceEventWebhooks } from '@/lib/escrow/notify'
+import {
+  decisionEmailVars,
+  decisionEventSuffix,
+  decisionResponseFields,
+  decisionWebhookFields,
+  findEscrowDecision,
+  recordEscrowDecision,
+  resolveEscrowActor,
+  validateEscrowReason,
+} from '@/lib/escrow/decision'
 import { INVOICE_WEBHOOK_EVENT } from '@/lib/invoice/webhook-payload'
 import { createStoreOwnerNotification } from '@/lib/notifications/notify'
 import {
@@ -44,11 +54,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
     }
 
+    let actorRole: string | null = null
     if (owned.via === 'session' && owned.actorUserId) {
       const access = await getStoreAccess(owned.storeId, owned.actorUserId)
       if (!access || !storeAccessHasPermission(access, STORE_PERMISSION.ModifyInvoices)) {
         return forbidden(res, 'Insufficient store permission')
       }
+      actorRole = access.role
     }
 
     if (
@@ -66,6 +78,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid order_id', result: false, data: null })
     }
 
+    const reasonCheck = await validateEscrowReason(owned, req.body.reason)
+    if (!reasonCheck.ok) {
+      return res.status(200).json({ message: reasonCheck.message, result: false, data: null })
+    }
+    const { reason } = reasonCheck
+
     const allowPostRelease =
       req.body.allow_post_release === true || req.body.allow_post_release === 1
     const createPayoutExplicit =
@@ -73,7 +91,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       req.body.create_payout === 1 ||
       req.body.create_payout === false ||
       req.body.create_payout === 2
+    const actor = await resolveEscrowActor(owned, actorRole)
+    const eventSuffix = decisionEventSuffix(actor, reason)
     const result = await refundInvoiceEscrow({
+      eventSuffix,
       storeId,
       orderId,
       refundId: String(req.body.refund_id || ''),
@@ -96,18 +117,49 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: result.message, result: false, data: null })
     }
 
+    let decision = result.idempotent
+      ? await findEscrowDecision(storeId, 'refund', result.refund?.refund_id)
+      : null
+    let extras: Record<string, unknown> = {}
+
+    if (!result.idempotent && result.invoice && result.refund) {
+      decision = await recordEscrowDecision({
+        type: 'refund',
+        invoice: result.invoice,
+        refund: result.refund,
+        full: result.full,
+        actor,
+        reason,
+        req,
+      })
+      extras = {
+        refund_id: result.refund.refund_id,
+        refund_crypto_amount: result.refund.crypto_amount,
+        refund_phase: result.phase,
+        ...decisionWebhookFields(decision, actor, reason),
+      }
+    }
+
     if (!result.idempotent && result.invoice && result.phase !== 'post_release') {
-      await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.RefundCompleted)
+      await deliverInvoiceEventWebhooks(
+        result.invoice,
+        INVOICE_WEBHOOK_EVENT.RefundCompleted,
+        extras
+      )
       if (result.full) {
-        await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.EscrowRefunded)
+        await deliverInvoiceEventWebhooks(
+          result.invoice,
+          INVOICE_WEBHOOK_EVENT.EscrowRefunded,
+          extras
+        )
       }
       await prisma.invoice_events.create({
         data: {
           invoice_id: result.invoice.id,
           order_id: result.invoice.order_id,
           message: result.full
-            ? `Escrow fully refunded (${result.refund?.refund_id})`
-            : `Escrow partial refund (${result.refund?.refund_id}: ${result.refund?.crypto_amount})`,
+            ? `Escrow fully refunded (${result.refund?.refund_id})${eventSuffix}`
+            : `Escrow partial refund (${result.refund?.refund_id}: ${result.refund?.crypto_amount})${eventSuffix}`,
           status: 1,
         },
       })
@@ -125,11 +177,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       await deliverEmailRules({
         storeId: result.invoice.store_id,
         trigger: EMAIL_RULE_TRIGGER.ESCROW_REFUNDED,
-        vars: invoiceEmailVars(result.invoice),
+        vars: { ...invoiceEmailVars(result.invoice), ...decisionEmailVars(decision, reason) },
         buyerEmail: result.invoice.buyer_email || result.invoice.notification_email,
       })
     } else if (!result.idempotent && result.invoice && result.phase === 'post_release') {
-      await deliverInvoiceEventWebhooks(result.invoice, INVOICE_WEBHOOK_EVENT.RefundCompleted)
+      await deliverInvoiceEventWebhooks(
+        result.invoice,
+        INVOICE_WEBHOOK_EVENT.RefundCompleted,
+        extras
+      )
       await createStoreOwnerNotification({
         storeId: result.invoice.store_id,
         userId: Number(result.invoice.user_id) || undefined,
@@ -142,7 +198,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       await deliverEmailRules({
         storeId: result.invoice.store_id,
         trigger: EMAIL_RULE_TRIGGER.ESCROW_REFUNDED,
-        vars: invoiceEmailVars(result.invoice),
+        vars: { ...invoiceEmailVars(result.invoice), ...decisionEmailVars(decision, reason) },
         buyerEmail: result.invoice.buyer_email || result.invoice.notification_email,
       })
     }
@@ -160,6 +216,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         full: result.full,
         idempotent: result.idempotent,
         phase: result.phase,
+        ...decisionResponseFields(decision),
       },
     })
   } catch (e) {

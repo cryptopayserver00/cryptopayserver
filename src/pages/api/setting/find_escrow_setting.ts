@@ -8,6 +8,7 @@ import {
 } from '@/lib/escrow/settings'
 import { isCreate2Configured } from '@/lib/create2/address'
 import { parseCpsNetworkId } from '@/lib/network'
+import { listReceiptPublicKeys } from '@/lib/escrow/decision'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -39,6 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const network = parseCpsNetworkId(req.query.network) ?? 1
     const settings = await getOrCreateEscrowSettings(access.storeId, access.userId)
     const scoped = withCreate2ForNetwork(settings, network)
+    const receiptKeys = await listReceiptPublicKeys(access.storeId)
 
     return res.status(200).json({
       message: '',
@@ -46,6 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data: {
         ...serializeEscrowSettings(settings, network),
         create2Configured: isCreate2Configured(scoped),
+        receiptKeyId: receiptKeys.find((key) => key.active)?.keyId ?? null,
       },
     })
   } catch (e) {

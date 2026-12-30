@@ -100,6 +100,9 @@ const Escrow = () => {
   const [beneficiaryAllowlist, setBeneficiaryAllowlist] = useState('')
   const [payoutsPaused, setPayoutsPaused] = useState(false)
   const [autoSweep, setAutoSweep] = useState(false)
+  const [requireApiReason, setRequireApiReason] = useState(false)
+  const [shareReceipts, setShareReceipts] = useState(false)
+  const [receiptKeyId, setReceiptKeyId] = useState('')
   const [factoryAddress, setFactoryAddress] = useState('')
   const [implementationAddress, setImplementationAddress] = useState('')
   const [treasuryAddress, setTreasuryAddress] = useState('')
@@ -165,6 +168,9 @@ const Escrow = () => {
       )
       setPayoutsPaused(response.data.payoutsPaused === 1)
       setAutoSweep(response.data.autoSweep === 1)
+      setRequireApiReason(response.data.requireApiReason === 1)
+      setShareReceipts(response.data.shareReceiptsOnCheckout === 1)
+      setReceiptKeyId(String(response.data.receiptKeyId || ''))
       setFactoryAddress(String(response.data.create2FactoryAddress || ''))
       setImplementationAddress(String(response.data.create2ImplementationAddress || ''))
       setTreasuryAddress(String(response.data.create2TreasuryAddress || ''))
@@ -208,6 +214,8 @@ const Escrow = () => {
         beneficiary_allowlist: parseAllowlist(),
         payouts_paused: payoutsPaused ? 1 : 2,
         auto_sweep: autoSweep ? 1 : 2,
+        require_api_reason: requireApiReason ? 1 : 2,
+        share_receipts_on_checkout: shareReceipts ? 1 : 2,
         create2_factory_address: factoryAddress,
         create2_implementation_address: implementationAddress,
         create2_treasury_address: treasuryAddress,
@@ -588,6 +596,43 @@ const Escrow = () => {
             checked={autoSweep}
             onCheckedChange={setAutoSweep}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base">{t('escrowReceipt.settings.title')}</CardTitle>
+          <CardDescription>{t('escrowReceipt.settings.description')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <SettingSwitchRow
+            id="share-receipts"
+            label={t('escrowReceipt.settings.shareLabel')}
+            description={t('escrowReceipt.settings.shareDesc')}
+            checked={shareReceipts}
+            onCheckedChange={setShareReceipts}
+          />
+          <SettingSwitchRow
+            id="require-api-reason"
+            label={t('escrowReceipt.settings.requireLabel')}
+            description={t('escrowReceipt.settings.requireDesc')}
+            checked={requireApiReason}
+            onCheckedChange={setRequireApiReason}
+          />
+          <div className="space-y-1 rounded-lg border px-4 py-3">
+            <p className="text-sm font-medium">{t('escrowReceipt.keyId')}</p>
+            {receiptKeyId ? (
+              <p className="break-all font-mono text-xs">{receiptKeyId}</p>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('escrowReceipt.settings.noKey')}</p>
+            )}
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t('escrowReceipt.settings.keyHint')}{' '}
+              <a href="/receipts" target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                {t('escrowReceipt.checkTitle')}
+              </a>
+            </p>
+          </div>
         </CardContent>
       </Card>
 

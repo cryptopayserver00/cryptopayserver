@@ -50,6 +50,7 @@ import Pullpayments from '@/components/Payments/Pullpayments'
 import Payouts from '@/components/Payments/Payouts'
 import PaymentRequestsDetails from '@/components/PaymentRequests/id'
 import PullPaymentsDetails from '@/components/PullPayments/id'
+import EscrowReceiptPage from '@/components/Receipts/EscrowReceiptPage'
 import FreeCoin from '@/components/FreeCoin'
 import PricingPage from '@/components/Pricing'
 import Welcome from '@/components/Welcome'
@@ -770,6 +771,26 @@ export const routes: RouteType[] = [
     name: 'PullPaymentsDetails',
     title: 'Pull payment',
     component: <PullPaymentsDetails />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/receipts',
+    name: 'EscrowReceiptVerify',
+    title: 'Escrow receipt',
+    component: <EscrowReceiptPage />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/receipts/[id]',
+    name: 'EscrowReceipt',
+    title: 'Escrow receipt',
+    component: <EscrowReceiptPage />,
     enableSidebar: false,
     enableHomeHeader: true,
     enableHomeFooter: true,

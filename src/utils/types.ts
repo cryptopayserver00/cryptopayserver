@@ -86,6 +86,11 @@ export interface OrderType {
   platformPayoutId?: number | null
   beneficiaryPayoutId?: number | null
   refundPayoutId?: number | null
+  /** Public checkout summary; present only when the store shares receipts on checkout. */
+  escrowSummary?: {
+    status: string
+    receipts: Array<{ receiptId: string; type: string; decidedAt: string }>
+  }
 }
 
 export interface PaymentRequestType {
