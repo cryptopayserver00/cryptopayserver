@@ -20,6 +20,8 @@ export type EscrowSettingsRow = {
   require_beneficiary_allowlist: number
   payouts_paused: number
   auto_sweep: number
+  require_api_reason?: number
+  share_receipts_on_checkout?: number
   status: number
 }
 
@@ -165,6 +167,8 @@ export async function getOrCreateEscrowSettings(
       require_beneficiary_allowlist: 2,
       payouts_paused: 2,
       auto_sweep: 2,
+      require_api_reason: 2,
+      share_receipts_on_checkout: 2,
       status: 1,
     },
   }) as Promise<EscrowSettingsRow>
@@ -215,5 +219,7 @@ export function serializeEscrowSettings(
     requireBeneficiaryAllowlist: settings.require_beneficiary_allowlist,
     payoutsPaused: settings.payouts_paused,
     autoSweep: settings.auto_sweep ?? 2,
+    requireApiReason: settings.require_api_reason ?? 2,
+    shareReceiptsOnCheckout: settings.share_receipts_on_checkout ?? 2,
   }
 }

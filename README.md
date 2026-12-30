@@ -49,6 +49,7 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 - **Payouts** — send funds from store wallets with configurable payout settings
 - **Reports** — sales and payment reporting for stores
 - **Webhooks** — signed notifications for payment events
+- **Escrow** — hold, split, and refund settled invoices, with decision records and signed receipts
 
 ### Wallets
 
@@ -63,7 +64,7 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 
 - Multi-store management tied to wallets
 - Checkout, payment, email, notification, API key, and webhook delivery-history settings
-- Roles & permissions for team access; **operation audit log** for key / payout / role changes
+- Roles & permissions for team access; **operation audit log** for key / payout / escrow / role changes
 - Account security: session cookies, optional **2FA (TOTP)**, password reset via SMTP
 - Store **API keys** (`X-API-Key`) for invoice create, lookup by `order_id`, and escrow actions
 

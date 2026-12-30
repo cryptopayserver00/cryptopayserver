@@ -172,6 +172,9 @@ export class Http {
   static release_invoice_escrow = this.baseApiPath + '/invoice/release_invoice_escrow'
   static refund_invoice_escrow = this.baseApiPath + '/invoice/refund_invoice_escrow'
   static find_escrow_reconciliation = this.baseApiPath + '/invoice/find_escrow_reconciliation'
+  static find_escrow_decisions = this.baseApiPath + '/invoice/find_escrow_decisions'
+  static find_escrow_receipt = this.baseApiPath + '/receipt/find_escrow_receipt'
+  static find_escrow_receipt_keys = this.baseApiPath + '/receipt/find_escrow_receipt_keys'
   static create_deposit_sweep_job = this.baseApiPath + '/invoice/create_deposit_sweep_job'
   static execute_deposit_sweep_job = this.baseApiPath + '/invoice/execute_deposit_sweep_job'
   static propose_multisig_deposit_sweep =

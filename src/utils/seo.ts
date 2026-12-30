@@ -62,6 +62,8 @@ export const NOINDEX_ROUTE_PATHS = new Set([
   '/invoices/[id]',
   '/payment-requests/[id]',
   '/pull-payments/[id]',
+  '/receipts',
+  '/receipts/[id]',
 ])
 
 export function shouldNoIndexRoute(route?: {

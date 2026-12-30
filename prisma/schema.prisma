@@ -240,6 +240,10 @@ model escrow_settings {
   payouts_paused                  Int    @default(2)
   /// 1 = cron may broadcast CREATE2 deployDeposit/sweepToken when treasury == store Tron hot wallet
   auto_sweep                      Int    @default(2)
+  /// 1 = API-key release/refund calls must include a reason, 2 = optional (dashboard always requires one)
+  require_api_reason              Int    @default(2)
+  /// 1 = show escrow status and signed receipts on the buyer's checkout page, 2 = off
+  share_receipts_on_checkout      Int    @default(2)
   status                       Int
   created_at                   DateTime @default(now())
   updated_at                   DateTime @updatedAt
@@ -764,6 +768,62 @@ model wallet_lightning_network_settings {
 
 /// Store-scoped operation audit trail (keys, payouts, access changes, etc.).
 /// Never store raw secrets/mnemonics/API keys in metadata.
+/// Per-store key used only to sign escrow receipts (never a wallet key).
+model escrow_receipt_keys {
+  id              Int      @id @default(autoincrement())
+  store_id        Int
+  /// Equals store_id while active, NULL once retired (one active key per store).
+  active_store_id Int?     @unique
+  /// SHA-256 hex of the compressed public key
+  key_id          String   @unique @db.VarChar(64)
+  public_key      String   @db.VarChar(130)
+  /// Encrypted with ENCRYPTION_KEY (enc:v1:...)
+  private_key     String   @db.VarChar(512)
+  /// 1 = active, 2 = retired (public key stays published for old receipts)
+  status          Int      @default(1)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([store_id, status])
+}
+
+/// Who released or refunded escrow, when, and why, plus the signed receipt.
+model escrow_decisions {
+  id                 Int      @id @default(autoincrement())
+  store_id           Int
+  invoice_id         Int
+  order_id           BigInt
+  /// release | refund
+  decision_type      String   @db.VarChar(16)
+  /// release_id or refund_id supplied by the caller
+  operation_id       String   @db.VarChar(128)
+  /// held | post_release
+  phase              String   @default("held") @db.VarChar(32)
+  /// session | api_key
+  actor_type         String   @db.VarChar(16)
+  actor_user_id      Int?
+  actor_api_key_id   Int?
+  /// User email or API key label at decision time (merchant-only)
+  actor_label        String?  @db.VarChar(255)
+  actor_role         String?  @db.VarChar(191)
+  reason             String?  @db.VarChar(500)
+  decided_at         DateTime
+  /// Unguessable public id used in /receipts/{receipt_id}
+  receipt_id         String   @unique @db.VarChar(64)
+  receipt_payload    String   @db.LongText
+  receipt_hash       String   @db.VarChar(64)
+  receipt_signature  String   @db.VarChar(128)
+  receipt_key_id     String   @db.VarChar(64)
+  receipt_public_key String   @db.VarChar(130)
+  status             Int      @default(1)
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  @@unique([store_id, decision_type, operation_id])
+  @@index([invoice_id, status])
+  @@index([store_id, order_id])
+}
+
 model operation_audit_logs {
   id             Int      @id @default(autoincrement())
   store_id       Int

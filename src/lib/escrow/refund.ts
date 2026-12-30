@@ -34,6 +34,8 @@ export type RefundEscrowInput = {
   allowPostRelease?: boolean
   /** When true on full post-release refund, cancel unpaid EscrowPlatform/EscrowBeneficiary payouts. */
   cancelUnpaidSplitPayouts?: boolean
+  /** Appended to the post-release invoice event (actor and reason). */
+  eventSuffix?: string
 }
 
 export type RefundEscrowResult =
@@ -418,8 +420,8 @@ export async function refundInvoiceEscrow(input: RefundEscrowInput): Promise<Ref
         invoice_id: invoice.id,
         order_id: invoice.order_id,
         message: full
-          ? `Post-release refund ${refundId} (full ${refundCrypto}); unpaid split payouts cancelled when pending`
-          : `Post-release refund ${refundId} (${refundCrypto})`,
+          ? `Post-release refund ${refundId} (full ${refundCrypto}); unpaid split payouts cancelled when pending${input.eventSuffix || ''}`
+          : `Post-release refund ${refundId} (${refundCrypto})${input.eventSuffix || ''}`,
         status: 1,
       },
     })

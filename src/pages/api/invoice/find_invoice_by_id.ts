@@ -26,6 +26,7 @@ import {
   formatInvoiceFiatAmount,
   normalizeTimestampMs,
 } from '@/utils/invoice-format'
+import { loadCheckoutEscrowSummary } from '@/lib/escrow/decision'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -109,6 +110,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       String(invoice.order_status).toLowerCase().includes('complete') ||
       invoice.paid === 1
 
+    // Opt-in per store: escrow status and links to signed receipts for the buyer.
+    const escrowSummary = settled ? await loadCheckoutEscrowSummary(invoice) : null
+
     return res.status(200).json({
       message: '',
       result: true,
@@ -148,6 +152,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         storeLogoUrl: sanitizeStoreLogoUrl(store.logo_url),
         storeWebsite: sanitizePublicWebsiteUrl(store.website),
         storeCustomCssUrl: sanitizeStoreCustomCssUrl(store.custom_css_url),
+        ...(escrowSummary ? { escrowSummary } : {}),
         // Fresh share token for merchants only — buyers already have ?t=.
         // Escrow fields stay merchant-only (not for public checkout).
         ...(merchantOwns

@@ -127,6 +127,8 @@ export type AuthOrApiKeyContext = {
   via: 'session' | 'api_key'
   /** Session actor (invitee or owner); undefined for API key */
   actorUserId?: number
+  /** api_key_settings.id when via === 'api_key' */
+  apiKeyId?: number
   /** Comma-separated permission ids when via === 'api_key' */
   permissions?: string
 }
@@ -209,6 +211,7 @@ export async function requireAuthOrApiKey(
     userId: ctx.userId,
     storeId: ctx.storeId,
     via: 'api_key',
+    apiKeyId: ctx.apiKeyId,
     permissions: ctx.permissions,
   }
 }

@@ -20,8 +20,8 @@ interface RowType {
   message: string
 }
 
-export function InvoiceEventDataTab(params: { orderId: number }) {
-  const { orderId } = params
+export function InvoiceEventDataTab(params: { orderId: number; refreshKey?: number }) {
+  const { orderId, refreshKey } = params
   const { t } = useTranslation()
 
   const [rows, setRows] = useState<RowType[]>([])
@@ -66,7 +66,7 @@ export function InvoiceEventDataTab(params: { orderId: number }) {
 
   useEffect(() => {
     getEvent()
-  }, [orderId])
+  }, [orderId, refreshKey])
 
   return (
     <div className="rounded-md border overflow-x-auto">
@@ -84,7 +84,7 @@ export function InvoiceEventDataTab(params: { orderId: number }) {
                 <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                   {row.date}
                 </TableCell>
-                <TableCell className="text-sm">{row.message}</TableCell>
+                <TableCell className="whitespace-pre-wrap break-words text-sm">{row.message}</TableCell>
               </TableRow>
             ))
           ) : (

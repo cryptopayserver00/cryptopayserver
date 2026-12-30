@@ -2,6 +2,7 @@
 export const AUDIT_CATEGORY = {
   WALLET: 'wallet',
   PAYOUT: 'payout',
+  ESCROW: 'escrow',
   ACCESS: 'access',
   SETTINGS: 'settings',
   SYSTEM: 'system',
@@ -44,6 +45,10 @@ export const AUDIT_ACTION = {
   PAYOUT_AUTO_SEND_RUN: 'payout.auto_send.run',
 
   TRANSACTION_SEND: 'transaction.send',
+
+  ESCROW_RELEASE: 'escrow.release',
+  ESCROW_REFUND: 'escrow.refund',
+  ESCROW_SETTINGS_UPDATE: 'escrow.settings.update',
 } as const
 
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION]
@@ -51,6 +56,7 @@ export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION]
 export const AUDIT_CATEGORY_LABELS: Record<string, string> = {
   [AUDIT_CATEGORY.WALLET]: 'Wallet & keys',
   [AUDIT_CATEGORY.PAYOUT]: 'Payouts',
+  [AUDIT_CATEGORY.ESCROW]: 'Escrow',
   [AUDIT_CATEGORY.ACCESS]: 'Team & access',
   [AUDIT_CATEGORY.SETTINGS]: 'Settings',
   [AUDIT_CATEGORY.SYSTEM]: 'System',
@@ -78,4 +84,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   [AUDIT_ACTION.PAYOUT_AUTO_SEND_TOGGLE]: 'Payout auto-send toggled',
   [AUDIT_ACTION.PAYOUT_AUTO_SEND_RUN]: 'Payout auto-send ran',
   [AUDIT_ACTION.TRANSACTION_SEND]: 'On-chain send',
+  [AUDIT_ACTION.ESCROW_RELEASE]: 'Escrow released',
+  [AUDIT_ACTION.ESCROW_REFUND]: 'Escrow refunded',
+  [AUDIT_ACTION.ESCROW_SETTINGS_UPDATE]: 'Escrow settings updated',
 }

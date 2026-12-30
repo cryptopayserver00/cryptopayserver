@@ -425,7 +425,7 @@
     "recipientsHint": "邮件发送对象。多个邮箱请用逗号分隔。",
     "sendToBuyer": "若发票提供了买家邮箱，则同时发送给买家",
     "subjectRequired": "主题*",
-    "subjectPlaceholdersHint": "发送时将替换 {OrderId}、{Amount}、{Crypto}、{Status}、{BuyerEmail}、{PayoutId}、{TxHash} 等占位符。",
+    "subjectPlaceholdersHint": "发送时将替换 {OrderId}、{Amount}、{Crypto}、{Status}、{BuyerEmail}、{PayoutId}、{TxHash}、{Reason}、{ReceiptUrl} 等占位符。",
     "bodyRequired": "正文*",
     "completeTriggerSubjectBody": "请填写触发器、主题和正文",
     "recipientsOrBuyerRequired": "请填写收件人或启用发送给买家",
@@ -631,7 +631,7 @@
   },
   "auditLog": {
     "title": "审计日志",
-    "description": "店铺范围内的敏感操作历史：钱包密钥、出款、团队与角色变更。",
+    "description": "店铺范围内的敏感操作记录：钱包密钥、出款、托管、团队与角色变更。",
     "allCategories": "全部类别",
     "actorFilterLabel": "操作者邮箱 / ID",
     "actorFilterPlaceholder": "按操作者筛选",
@@ -652,7 +652,8 @@
       "payout": "出款",
       "access": "团队与访问",
       "settings": "设置",
-      "system": "系统"
+      "system": "系统",
+      "escrow": "托管"
     },
     "actorUserSuffix": "（用户 #{{userId}}）"
   }

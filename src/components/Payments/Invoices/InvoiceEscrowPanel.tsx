@@ -19,6 +19,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NumericInput } from '@/components/ui/numeric-input'
+import { Textarea } from '@/components/ui/textarea'
+import { ESCROW_REASON_MAX_LENGTH } from '@/utils/escrow-receipt'
+import EscrowDecisionList from './EscrowDecisionList'
 import {
   DEPOSIT_MODE,
   ESCROW_STATUS,
@@ -115,6 +118,8 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
   const [releaseOpen, setReleaseOpen] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [reason, setReason] = useState('')
+  const [decisionVersion, setDecisionVersion] = useState(0)
 
   const [releaseId, setReleaseId] = useState('')
   const [beneficiaryAddress, setBeneficiaryAddress] = useState('')
@@ -169,6 +174,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
 
   const openRelease = () => {
     setReleaseId(newOpId('rel'))
+    setReason('')
     setBeneficiaryAddress(String(order.beneficiaryAddress || '').trim())
     setCreatePayouts(true)
     setQueueSweep(depositMode === DEPOSIT_MODE.Create2)
@@ -179,6 +185,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
     setPostReleaseRefund(!!opts?.postRelease)
     setRefundId(newOpId(opts?.postRelease ? 'prref' : 'ref'))
     setRefundAmount('')
+    setReason('')
     setRefundAddress(String(order.fromAddress || '').trim())
     setCreateRefundPayout(!!opts?.postRelease)
     setRefundOpen(true)
@@ -379,6 +386,12 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
       setSnackOpen(true)
       return
     }
+    if (!reason.trim()) {
+      setSnackSeverity('error')
+      setSnackMessage(t('escrowReceipt.reasonRequired'))
+      setSnackOpen(true)
+      return
+    }
 
     try {
       setSubmitting(true)
@@ -387,6 +400,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         user_id: userId,
         order_id: order.orderId,
         release_id: releaseId.trim(),
+        reason: reason.trim(),
         beneficiary_address: beneficiary,
         create_payouts: createPayouts ? 1 : 2,
         queue_sweep: queueSweep ? 1 : 2,
@@ -400,6 +414,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         )
         setSnackOpen(true)
         setReleaseOpen(false)
+        setDecisionVersion((v) => v + 1)
         await onUpdated()
       } else {
         setSnackSeverity('error')
@@ -422,6 +437,12 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
       setSnackOpen(true)
       return
     }
+    if (!reason.trim()) {
+      setSnackSeverity('error')
+      setSnackMessage(t('escrowReceipt.reasonRequired'))
+      setSnackOpen(true)
+      return
+    }
 
     try {
       setSubmitting(true)
@@ -430,6 +451,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         user_id: userId,
         order_id: order.orderId,
         refund_id: refundId.trim(),
+        reason: reason.trim(),
         create_payout: postReleaseRefund || createRefundPayout ? 1 : 2,
       }
       if (postReleaseRefund) body.allow_post_release = 1
@@ -452,6 +474,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         )
         setSnackOpen(true)
         setRefundOpen(false)
+        setDecisionVersion((v) => v + 1)
         await onUpdated()
       } else {
         setSnackSeverity('error')
@@ -679,6 +702,17 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
             </Button>
           </div>
 
+          <EscrowDecisionList
+            storeId={Number(order.storeId || storeId)}
+            orderId={order.orderId}
+            refreshKey={`${status}:${order.refundedCryptoAmount ?? ''}:${decisionVersion}`}
+            expectDecisions={
+              status === ESCROW_STATUS.Released ||
+              status === ESCROW_STATUS.Refunded ||
+              Number(order.refundedCryptoAmount) > 0
+            }
+          />
+
           {depositMode === DEPOSIT_MODE.Create2 &&
           sweepProposals.some(
             (row) =>
@@ -768,7 +802,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
           if (!submitting) setReleaseOpen(open)
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('payments.invoices.escrow.releaseDialogTitle')}</DialogTitle>
             <DialogDescription>
@@ -803,6 +837,20 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                 placeholder={t('payments.invoices.escrow.beneficiaryPlaceholder')}
                 className="font-mono text-xs"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="release-reason">
+                {t('escrowReceipt.reason')} <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                id="release-reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={ESCROW_REASON_MAX_LENGTH}
+                placeholder={t('escrowReceipt.releaseReasonPlaceholder')}
+                className="max-h-40"
+              />
+              <p className="text-xs text-muted-foreground">{t('escrowReceipt.reasonHint')}</p>
             </div>
             <div className="flex items-start gap-2">
               <Checkbox
@@ -855,7 +903,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
           if (!submitting) setRefundOpen(open)
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {postReleaseRefund
@@ -900,6 +948,20 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                 placeholder={t('payments.invoices.escrow.refundAddressPlaceholder')}
                 className="font-mono text-xs"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="refund-reason">
+                {t('escrowReceipt.reason')} <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                id="refund-reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={ESCROW_REASON_MAX_LENGTH}
+                placeholder={t('escrowReceipt.refundReasonPlaceholder')}
+                className="max-h-40"
+              />
+              <p className="text-xs text-muted-foreground">{t('escrowReceipt.reasonHint')}</p>
             </div>
             <div className="flex items-start gap-2">
               <Checkbox
