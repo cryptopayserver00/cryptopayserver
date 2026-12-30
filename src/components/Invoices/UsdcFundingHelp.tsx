@@ -1,78 +1,19 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CHAINS } from '@/packages/constants/blockchain/chain'
-import { COINS } from '@/packages/constants/blockchain/coin'
-import type { OrderType } from '@/utils/types'
+import { useAppKitAccount, useAppKitNetwork, useAppKitProvider } from '@reown/appkit/react'
+import { formatUnits } from 'ethers'
+import { fundingText } from '@/lib/invoice/funding-copy'
+import { checkFunding, fundingTarget, readFundingBalance, type FundingProps, type WalletProvider } from '@/lib/invoice/usdc-funding'
 
-const baseUsdc = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
-const markets = {
-  swap: 'https://www.bitpont.com/swap/base/eth/usdc/#swap-workspace',
-  bridge: 'https://www.bitpont.com/bridge/arbitrum/usdc/base/usdc/#bridgeTicket',
-} as const
+type Result = NonNullable<Awaited<ReturnType<typeof checkFunding>>>
+type Target = NonNullable<ReturnType<typeof fundingTarget>>
 
-type Invoice = Pick<
-  OrderType,
-  | 'orderId'
-  | 'network'
-  | 'chainId'
-  | 'crypto'
-  | 'cryptoDecimals'
-  | 'cryptoAmount'
-  | 'orderStatus'
-  | 'paid'
-  | 'hash'
-  | 'expirationAt'
-  | 'destinationAddress'
->
-
-type Props = {
-  order: Invoice
-  contract?: string
-  refresh: () => Promise<Invoice | undefined>
-}
-
-// A Processing invoice can already have a payment. Only paid=2 is unpaid.
-export function isBaseUsdcInvoice(order: Invoice, contract?: string) {
-  return (
-    order.network === 1 &&
-    order.chainId === CHAINS.BASE &&
-    order.crypto === COINS.USDC &&
-    order.cryptoDecimals === 6 &&
-    contract?.toLowerCase() === baseUsdc &&
-    order.orderStatus === 'Processing' &&
-    order.paid === 2 &&
-    !order.hash &&
-    /^0x[0-9a-fA-F]{40}$/.test(order.destinationAddress) &&
-    !/^0x0{40}$/.test(order.destinationAddress) &&
-    order.destinationAddress.toLowerCase() !== baseUsdc &&
-    typeof order.cryptoAmount === 'string' &&
-    /^(0|[1-9]\d*)(\.\d{1,6})?$/.test(order.cryptoAmount) &&
-    /[1-9]/.test(order.cryptoAmount)
-  )
-}
-
-export async function verifyFundingWindow({ order, contract, refresh }: Props) {
-  const started = Date.now()
-  const until = Math.min(Date.parse(order.expirationAt), started + 15_000)
-  if (!(until > started) || !isBaseUsdcInvoice(order, contract)) return
-  const fresh = await refresh()
-  if (
-    fresh &&
-    isBaseUsdcInvoice(fresh, contract) &&
-    fresh.orderId === order.orderId &&
-    fresh.destinationAddress === order.destinationAddress &&
-    fresh.cryptoAmount === order.cryptoAmount &&
-    fresh.expirationAt === order.expirationAt &&
-    Date.now() < until
-  )
-    return until
-}
-
-export function UsdcFundingHelp(props: Props) {
-  const { t } = useTranslation()
-  const { order, contract } = props
-  const [checked, setChecked] = useState<{ order: Invoice; until: number }>()
+function CheckedFunding(props: FundingProps & { target: Target; owner: string; provider: WalletProvider }) {
+  const { i18n } = useTranslation()
+  const { order, target, owner, provider } = props
+  const [checked, setChecked] = useState<{ order: FundingProps['order']; provider: WalletProvider; result: Result }>()
   const [lastOrder, setLastOrder] = useState(order)
+  const [lastProvider, setLastProvider] = useState(provider)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
   const generation = useRef(0)
@@ -83,32 +24,38 @@ export function UsdcFundingHelp(props: Props) {
       generation.current++
       setChecked(undefined)
       setPending(false)
+      setFailed(false)
     }
-    const timer = checked && setTimeout(clear, checked.until - Date.now())
+    const timer = checked && setTimeout(clear, Math.max(0, checked.result.until - Date.now()))
     document.addEventListener('visibilitychange', clear)
+    window.addEventListener('focus', clear)
     return () => {
+      generation.current++
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', clear)
+      window.removeEventListener('focus', clear)
     }
-  }, [checked, order])
+  }, [checked, order, provider])
 
   // A poll supersedes both the previous lookup and its result.
-  if (lastOrder !== order) {
+  if (lastOrder !== order || lastProvider !== provider) {
     setLastOrder(order)
+    setLastProvider(provider)
     setChecked(undefined)
     setPending(false)
     setFailed(false)
   }
-  if (!isBaseUsdcInvoice(order, contract)) return null
 
   async function check() {
     const attempt = ++generation.current
     setFailed(false)
     setPending(true)
-    const until = await verifyFundingWindow(props).catch(() => undefined)
+    const result = await checkFunding(props, (current) =>
+      readFundingBalance(provider, owner, current)
+    ).catch(() => undefined)
     if (attempt !== generation.current) return
     setPending(false)
-    if (until) setChecked({ order, until })
+    if (result) setChecked({ order, provider, result })
     else setFailed(true)
   }
 
@@ -116,7 +63,8 @@ export function UsdcFundingHelp(props: Props) {
     if (
       !checked ||
       checked.order !== order ||
-      Date.now() >= checked.until ||
+      checked.provider !== provider ||
+      Date.now() >= checked.result.until ||
       !event.currentTarget.isConnected
     ) {
       event.preventDefault()
@@ -124,26 +72,39 @@ export function UsdcFundingHelp(props: Props) {
     setChecked(undefined)
   }
 
+  const result = checked?.order === order && checked.provider === provider && Date.now() < checked.result.until ? checked.result : undefined
+  const labels = { network: target.network, native: target.native, source: target.source }
+  const language = i18n.resolvedLanguage ?? i18n.language
   return (
     <details className="mt-4 text-left text-sm">
-      <summary className="cursor-pointer font-medium">{t('public.invoice.fundingHelp')}</summary>
-      <p className="my-2 text-muted-foreground">{t('public.invoice.fundingNotice')}</p>
-      {checked?.order === order ? (
-        <div className="flex flex-col gap-2">
-          {(['swap', 'bridge'] as const).map((market) => (
-            <a
-              key={market}
-              href={markets[market]}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={open}
-              onAuxClick={open}
-              className="underline underline-offset-2"
-            >
-              {t(market === 'swap' ? 'public.invoice.fundingSwap' : 'public.invoice.fundingBridge')}
-            </a>
-          ))}
-        </div>
+      <summary className="cursor-pointer font-medium">{fundingText(language, 'Help', labels)}</summary>
+      <p className="my-2 text-muted-foreground">{fundingText(language, 'Notice', labels)}</p>
+      {result ? (
+        result.funded ? (
+          <p role="status">{fundingText(language, 'Sufficient', labels)}</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p role="status">{fundingText(language, 'Shortfall', {
+              ...labels, amount: formatUnits(result.shortfall, 6),
+            })}</p>
+            {([{ kind: 'swap', href: result.swap }, { kind: 'bridge', href: result.bridge }] as const)
+              .filter(({ href }) => href)
+              .map(({ kind, href }) => (
+                <a
+                  key={kind}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  referrerPolicy="no-referrer"
+                  onClick={open}
+                  onAuxClick={open}
+                  className="underline underline-offset-2"
+                >
+                  {fundingText(language, kind === 'swap' ? 'Swap' : 'Bridge', labels)}
+                </a>
+              ))}
+          </div>
+        )
       ) : (
         <button
           type="button"
@@ -151,10 +112,29 @@ export function UsdcFundingHelp(props: Props) {
           onClick={check}
           disabled={pending}
         >
-          {t('public.invoice.fundingCheck')}
+          {fundingText(language, 'Check', labels)}
         </button>
       )}
-      {failed && <p role="alert">{t('public.invoice.fundingFailed')}</p>}
+      {failed && <p role="alert">{fundingText(language, 'Failed', labels)}</p>}
     </details>
   )
+}
+
+export function UsdcFundingHelp(props: FundingProps) {
+  const { address, isConnected } = useAppKitAccount({ namespace: 'eip155' })
+  const { walletProvider } = useAppKitProvider<WalletProvider>('eip155')
+  const { chainId } = useAppKitNetwork()
+  const target = fundingTarget(props.order, props.contract)
+  if (
+    !target ||
+    !isConnected ||
+    !walletProvider ||
+    typeof walletProvider.request !== 'function' ||
+    String(chainId) !== String(target.chainId) ||
+    !address ||
+    !/^0x[0-9a-fA-F]{40}$/.test(address)
+  ) return null
+
+  // Changing wallet or network must discard the previous balance result.
+  return <CheckedFunding key={`${target.chainId}:${address.toLowerCase()}`} {...props} target={target} owner={address} provider={walletProvider} />
 }
