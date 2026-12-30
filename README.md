@@ -207,17 +207,21 @@ Never commit real `.env` / `.env.production` files (they are gitignored). Keep `
 - Run `yarn secrets:audit-api-keys` before production to ensure no plaintext API keys remain
 - Run `yarn validate:env` (and again with `NODE_ENV=production`) before going live — see [SECURITY.md](./SECURITY.md)
 
-## Optional Base USDC invoice help
+## Optional native USDC invoice help
 
 For a self-hosted checkout, set `NEXT_PUBLIC_INVOICE_USDC_FUNDING=bitpont` before
 `yarn build` or pass it as a Docker build argument. Leave it empty to keep the
 default checkout. Changing this option requires rebuilding the app.
 
-On an unpaid Base USDC invoice, a customer can check the invoice and then choose
-to swap Base ETH or bridge Arbitrum USDC on Bitpont. The check contacts only the
-invoice server. The external links carry no invoice details or wallet address.
-Bitpont and network fees can apply. Customers should receive USDC in their own
-wallet, keep ETH for gas, then return to verify and pay the invoice separately.
+On an unpaid native USDC invoice on Base or Avalanche mainnet, a customer can
+check the invoice and their connected wallet's balance. Only a verified shortfall
+exposes the optional Bitpont market previews: ETH or AVAX swaps and USDC bridges
+from Arbitrum to Base or Base to Avalanche. The swap choice also requires a
+positive native balance. Checks use the invoice server and the wallet's read-only
+RPC; external links carry no invoice details or wallet address. Bitpont and
+network fees may apply. Check fresh route availability, fund the payer's own
+wallet, reserve gas and return to recheck the balance and pay separately. See
+[USDC invoice funding](docs/usdc-invoice-funding.md) for limitations.
 
 ## Contributing
 
