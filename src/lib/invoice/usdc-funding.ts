@@ -11,6 +11,8 @@ const targets = {
     contract: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
     swap: 'https://www.bitpont.com/swap/base/eth/usdc/#swap-workspace',
     bridge: 'https://www.bitpont.com/bridge/arbitrum/usdc/base/usdc/#bridgeTicket',
+    bnbBridge: 'https://www.bitpont.com/bridge/evm-56/usdc/base/usdc/#bridgeTicket',
+    solanaBridge: 'https://www.bitpont.com/bridge/solana/usdc/base/usdc/#bridgeTicket',
   },
   [CHAINS.AVALANCHE]: {
     chainId: 43114,
@@ -20,6 +22,8 @@ const targets = {
     contract: '0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e',
     swap: 'https://www.bitpont.com/swap/avalanche/avax/usdc/',
     bridge: 'https://www.bitpont.com/bridge/base/usdc/avalanche/usdc/',
+    bnbBridge: 'https://www.bitpont.com/bridge/evm-56/usdc/avalanche/usdc/#bridgeTicket',
+    solanaBridge: 'https://www.bitpont.com/bridge/solana/usdc/avalanche/usdc/#bridgeTicket',
   },
 } as const
 
@@ -107,6 +111,8 @@ export async function checkFunding(props: FundingProps, readBalance: ReadBalance
     swap: balance.native !== null && balance.native > BigInt(0) ? target.swap : undefined,
     // Quote-only preview. Availability/execution must be checked on the hosted site.
     bridge: target.bridge,
+    bnbBridge: target.bnbBridge,
+    solanaBridge: target.solanaBridge,
   }
 }
 

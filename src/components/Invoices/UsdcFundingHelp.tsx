@@ -87,9 +87,14 @@ function CheckedFunding(props: FundingProps & { target: Target; owner: string; p
             <p role="status">{fundingText(language, 'Shortfall', {
               ...labels, amount: formatUnits(result.shortfall, 6),
             })}</p>
-            {([{ kind: 'swap', href: result.swap }, { kind: 'bridge', href: result.bridge }] as const)
+            {([
+              { kind: 'swap', href: result.swap, source: labels.source },
+              { kind: 'bridge', href: result.bridge, source: labels.source },
+              { kind: 'bnb', href: result.bnbBridge, source: 'BNB Smart Chain (Binance-Peg USDC)' },
+              { kind: 'solana', href: result.solanaBridge, source: 'Solana' },
+            ] as const)
               .filter(({ href }) => href)
-              .map(({ kind, href }) => (
+              .map(({ kind, href, source }) => (
                 <a
                   key={kind}
                   href={href}
@@ -100,7 +105,7 @@ function CheckedFunding(props: FundingProps & { target: Target; owner: string; p
                   onAuxClick={open}
                   className="underline underline-offset-2"
                 >
-                  {fundingText(language, kind === 'swap' ? 'Swap' : 'Bridge', labels)}
+                  {fundingText(language, kind === 'swap' ? 'Swap' : 'Bridge', { ...labels, source })}
                 </a>
               ))}
           </div>

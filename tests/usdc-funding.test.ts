@@ -109,6 +109,8 @@ describe('Native USDC invoice funding', () => {
       funded: false, shortfall: BigInt(1),
       swap: 'https://www.bitpont.com/swap/base/eth/usdc/#swap-workspace',
       bridge: 'https://www.bitpont.com/bridge/arbitrum/usdc/base/usdc/#bridgeTicket',
+      bnbBridge: 'https://www.bitpont.com/bridge/evm-56/usdc/base/usdc/#bridgeTicket',
+      solanaBridge: 'https://www.bitpont.com/bridge/solana/usdc/base/usdc/#bridgeTicket',
     })
     expect(readBalance).toHaveBeenCalledWith(expect.objectContaining({ chainId: 8453, contract: contract.toLowerCase() }))
     expect(await checkFunding(props, async () => ({ usdc: BigInt(1), native: BigInt(1) }))).toEqual({
@@ -145,9 +147,11 @@ describe('Native USDC invoice funding', () => {
       funded: false, shortfall: BigInt(50000001),
       swap: 'https://www.bitpont.com/swap/avalanche/avax/usdc/',
       bridge: 'https://www.bitpont.com/bridge/base/usdc/avalanche/usdc/',
+      bnbBridge: 'https://www.bitpont.com/bridge/evm-56/usdc/avalanche/usdc/#bridgeTicket',
+      solanaBridge: 'https://www.bitpont.com/bridge/solana/usdc/avalanche/usdc/#bridgeTicket',
     })
     if (!result || result.funded) throw new Error('Expected shortfall')
-    for (const href of [result.swap, result.bridge]) {
+    for (const href of [result.swap, result.bridge, result.bnbBridge, result.solanaBridge]) {
       expect(new URL(href!).origin).toBe('https://www.bitpont.com')
       expect(new URL(href!).search).toBe('')
       expect(href).not.toContain(avalanche.destinationAddress)
