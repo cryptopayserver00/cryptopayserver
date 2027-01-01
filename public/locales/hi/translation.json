@@ -2675,6 +2675,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "Base पर USDC चाहिए?",
+      "fundingNotice": "Bitpont एक नए टैब में खुलेगा। शुल्क जाँचें और अपने वॉलेट में USDC प्राप्त करें। गैस के लिए ETH बचाकर रखें, फिर वापस आकर इस चालान की दोबारा जाँच करें और इसका अलग से भुगतान करें।",
+      "fundingCheck": "विकल्प देखने के लिए चालान जाँचें",
+      "fundingSwap": "Base पर ETH स्वैप करें",
+      "fundingBridge": "Arbitrum से USDC ब्रिज करें",
+      "fundingFailed": "चालान का भुगतान बाकी है या नहीं, इसकी पुष्टि नहीं हो सकी। आगे बढ़ने से पहले पेज रीफ़्रेश करें।",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },

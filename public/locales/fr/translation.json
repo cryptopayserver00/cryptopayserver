@@ -2675,6 +2675,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "Besoin d’USDC sur Base ?",
+      "fundingNotice": "Bitpont s’ouvre dans un nouvel onglet. Vérifiez les frais et recevez les USDC dans votre propre portefeuille. Gardez des ETH pour les frais de réseau, puis revenez vérifier et régler cette facture séparément.",
+      "fundingCheck": "Vérifier la facture pour afficher les options",
+      "fundingSwap": "Échanger des ETH sur Base",
+      "fundingBridge": "Transférer des USDC depuis Arbitrum via un pont",
+      "fundingFailed": "Impossible de confirmer que la facture reste à payer. Actualisez la page avant de continuer.",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },

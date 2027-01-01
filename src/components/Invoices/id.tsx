@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { OrderType } from '@/utils/types'
 import { tPaymentLabel } from '@/utils/payments-i18n'
+import { UsdcFundingHelp } from './UsdcFundingHelp'
 import { escrowReceiptPath } from '@/utils/escrow-receipt'
 import { decisionTypeLabel, formatReceiptTime } from '@/components/Receipts/shared'
 
@@ -781,6 +782,34 @@ const InvoiceDetails = () => {
                     </Button>
                   )}
                 </div>
+
+                {process.env.NEXT_PUBLIC_INVOICE_USDC_FUNDING === 'bitpont' &&
+                  canPay &&
+                  !loading &&
+                  !error &&
+                  typeof id === 'string' &&
+                  id === String(order.orderId) &&
+                  crypto === order.crypto &&
+                  destinationAddress === order.destinationAddress &&
+                  countdownVal &&
+                  countdownVal !== '00:00' && (
+                    <UsdcFundingHelp
+                      key={id}
+                      order={order}
+                      contract={tokenMeta?.contractAddress}
+                      refresh={async () => {
+                        const response = await axios.get<
+                          unknown,
+                          { result: boolean; data: OrderType }
+                        >(Http.find_invoice_by_id, {
+                          params: { id, t: accessToken },
+                          headers: { 'Cache-Control': 'no-cache' },
+                          timeout: 10_000,
+                        })
+                        return response.result ? response.data : undefined
+                      }}
+                    />
+                  )}
 
                 {!canPay && (
                   <p className="mt-4 text-xs text-muted-foreground">

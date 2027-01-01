@@ -2675,6 +2675,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "Нужны USDC в сети Base?",
+      "fundingNotice": "Bitpont откроется в новой вкладке. Проверьте комиссии и получите USDC на свой кошелёк. Оставьте ETH для оплаты газа, затем вернитесь, ещё раз проверьте счёт и оплатите его отдельно.",
+      "fundingCheck": "Проверить счёт и посмотреть варианты",
+      "fundingSwap": "Обменять ETH в сети Base",
+      "fundingBridge": "Перевести USDC из Arbitrum через мост",
+      "fundingFailed": "Не удалось подтвердить, что счёт ещё не оплачен. Обновите страницу, прежде чем продолжить.",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },

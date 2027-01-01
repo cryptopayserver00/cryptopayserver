@@ -42,6 +42,7 @@ export interface OrderType {
   notificationUrl: string
   orderStatus: string
   paid: number
+  fundingEligible?: boolean
   paymentMethod: string
   createdAt: string
   updatedAt: string

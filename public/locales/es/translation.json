@@ -2675,6 +2675,12 @@
       "sendExactly": "Send exactly",
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
+      "fundingHelp": "¿Necesitas USDC en Base?",
+      "fundingNotice": "Bitpont se abre en otra pestaña. Revisa las comisiones y recibe los USDC en tu propia billetera. Reserva ETH para el gas y vuelve para verificar y pagar esta factura por separado.",
+      "fundingCheck": "Verificar la factura para ver las opciones",
+      "fundingSwap": "Cambiar ETH en Base",
+      "fundingBridge": "Transferir USDC desde Arbitrum mediante un puente",
+      "fundingFailed": "No se pudo verificar que la factura siga pendiente. Actualiza la página antes de continuar.",
       "paymentsClosed": "Payments are closed for this invoice status.",
       "copied": "Copied"
     },

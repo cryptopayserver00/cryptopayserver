@@ -2676,6 +2676,12 @@
       "sendExactly": "请准确发送",
       "noDestination": "无收款地址",
       "copyPaymentUri": "复制付款 URI",
+      "fundingHelp": "需要 Base 链上的 USDC？",
+      "fundingNotice": "Bitpont 将在新标签页中打开。请核对费用，将 USDC 收至您自己的钱包，并预留 ETH 支付网络费。随后返回此处，再次核对账单并单独付款。",
+      "fundingCheck": "核对账单并查看选项",
+      "fundingSwap": "在 Base 上兑换 ETH",
+      "fundingBridge": "从 Arbitrum 跨链转入 USDC",
+      "fundingFailed": "无法确认账单是否仍未支付。请刷新页面后再继续。",
       "paymentsClosed": "当前发票状态下无法付款。",
       "copied": "已复制"
     },

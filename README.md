@@ -222,6 +222,23 @@ Never commit real `.env` / `.env.production` files (they are gitignored). Keep `
 - Run `yarn secrets:audit-api-keys` before production to ensure no plaintext API keys remain
 - Run `yarn validate:env` (and again with `NODE_ENV=production`) before going live — see [SECURITY.md](./SECURITY.md)
 
+## Optional native USDC invoice help
+
+For a self-hosted checkout, set `NEXT_PUBLIC_INVOICE_USDC_FUNDING=bitpont` before
+`yarn build` or pass it as a Docker build argument. Leave it empty to keep the
+default checkout. Changing this option requires rebuilding the app.
+
+On an unpaid native USDC invoice on Base or Avalanche mainnet, a customer can
+check the invoice and their connected wallet's balance. Only a verified shortfall
+exposes the optional Bitpont market previews: ETH or AVAX swaps and USDC bridges
+from Solana or BNB Smart Chain (Binance-Peg USDC) to either network, plus
+Arbitrum to Base or Base to Avalanche. The swap choice also requires a
+positive native balance. Checks use the invoice server and the wallet's read-only
+RPC; external links carry no invoice details or wallet address. Bitpont and
+network fees may apply. Check fresh route availability, fund the payer's own
+wallet, reserve gas and return to recheck the balance and pay separately. See
+[USDC invoice funding](docs/usdc-invoice-funding.md) for limitations.
+
 ## Contributing
 
 Contributions of all kinds are welcome — bug fixes, features, docs, and translations.

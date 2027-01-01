@@ -1,0 +1,92 @@
+{
+  "en": {
+    "Help": "Need USDC on {{network}}?",
+    "Notice": "Bitpont is an optional external service; you may use any provider. Check a fresh quote, minimum received, fees and gas. Fund your own wallet, never the invoice address directly. Keep {{native}} for gas. Wait for arrival, check pending payments, then return to recheck your balance and invoice before paying separately.",
+    "Check": "Check invoice and wallet balance",
+    "Swap": "If you hold {{native}}: review a swap on {{network}}",
+    "Bridge": "If you hold USDC on {{source}}: preview a bridge (verify availability before proceeding)",
+    "Failed": "Could not verify the unpaid invoice and wallet balance. Refresh before continuing.",
+    "Sufficient": "Your wallet holds enough USDC on {{network}}. Check gas and pending payments before paying.",
+    "Shortfall": "Your wallet is short {{amount}} USDC on {{network}}."
+  },
+  "es": {
+    "Help": "¿Necesitas USDC en {{network}}?",
+    "Notice": "Bitpont es un servicio externo opcional; puedes usar cualquier proveedor. Revisa una cotización nueva, el mínimo recibido, las comisiones y el gas. Fondea tu propia billetera, nunca directamente la dirección de la factura. Reserva {{native}} para el gas. Espera la llegada de los fondos, comprueba los pagos pendientes y vuelve a verificar tu saldo y la factura antes de pagar por separado.",
+    "Check": "Verificar la factura y el saldo de la billetera",
+    "Swap": "Si tienes {{native}}: revisar un intercambio en {{network}}",
+    "Bridge": "Si tienes USDC en {{source}}: previsualizar un puente (comprueba la disponibilidad antes de continuar)",
+    "Failed": "No se pudo verificar la factura impagada y el saldo de la billetera. Actualiza antes de continuar.",
+    "Sufficient": "Tu billetera tiene suficientes USDC en {{network}}. Comprueba el gas y los pagos pendientes antes de pagar.",
+    "Shortfall": "Faltan {{amount}} USDC en tu billetera en {{network}}."
+  },
+  "fr": {
+    "Help": "Besoin d’USDC sur {{network}} ?",
+    "Notice": "Bitpont est un service externe facultatif ; vous pouvez utiliser tout autre fournisseur. Vérifiez un nouveau devis, le montant minimum reçu, les frais et le gaz. Alimentez votre propre portefeuille, jamais directement l’adresse de la facture. Gardez des {{native}} pour le gaz. Attendez la réception, vérifiez les paiements en attente, puis revenez vérifier votre solde et la facture avant de payer séparément.",
+    "Check": "Vérifier la facture et le solde du portefeuille",
+    "Swap": "Si vous détenez des {{native}} : examiner un échange sur {{network}}",
+    "Bridge": "Si vous détenez des USDC sur {{source}} : aperçu d’un pont (vérifiez la disponibilité avant de continuer)",
+    "Failed": "Impossible de vérifier la facture impayée et le solde du portefeuille. Actualisez avant de continuer.",
+    "Sufficient": "Votre portefeuille dispose de suffisamment d’USDC sur {{network}}. Vérifiez le gaz et les paiements en attente avant de payer.",
+    "Shortfall": "Il manque {{amount}} USDC dans votre portefeuille sur {{network}}."
+  },
+  "hi": {
+    "Help": "{{network}} पर USDC चाहिए?",
+    "Notice": "Bitpont एक वैकल्पिक बाहरी सेवा है; आप किसी भी प्रदाता का उपयोग कर सकते हैं। नया कोट, न्यूनतम प्राप्त राशि, शुल्क और गैस जाँचें। अपने वॉलेट में फंड डालें, सीधे चालान के पते पर नहीं। गैस के लिए {{native}} बचाएँ। फंड आने की प्रतीक्षा करें, लंबित भुगतान जाँचें और अलग से भुगतान करने से पहले वापस आकर बैलेंस और चालान दोबारा जाँचें।",
+    "Check": "चालान और वॉलेट का बैलेंस जाँचें",
+    "Swap": "यदि आपके पास {{native}} है: {{network}} पर स्वैप की समीक्षा करें",
+    "Bridge": "यदि आपके पास {{source}} पर USDC है: ब्रिज का पूर्वावलोकन करें (आगे बढ़ने से पहले उपलब्धता जाँचें)",
+    "Failed": "अवैतनिक चालान और वॉलेट का बैलेंस सत्यापित नहीं हो सका। आगे बढ़ने से पहले रीफ़्रेश करें।",
+    "Sufficient": "आपके वॉलेट में {{network}} पर पर्याप्त USDC है। भुगतान से पहले गैस और लंबित भुगतान जाँचें।",
+    "Shortfall": "आपके वॉलेट में {{network}} पर {{amount}} USDC कम है।"
+  },
+  "ja": {
+    "Help": "{{network}} の USDC が必要ですか？",
+    "Notice": "Bitpont は任意の外部サービスです。他のサービスも利用できます。新しい見積もり、最低受取額、手数料、ガス代を確認してください。請求先アドレスに直接ではなく、ご自身のウォレットに入金してください。ガス代の {{native}} を残し、着金と保留中の支払いを確認してから戻り、残高と請求書を再確認して別途お支払いください。",
+    "Check": "請求書とウォレット残高を確認",
+    "Swap": "{{native}} をお持ちの場合：{{network}} での交換を確認",
+    "Bridge": "{{source}} に USDC をお持ちの場合：ブリッジのプレビュー（続行前に利用可否を確認）",
+    "Failed": "未払いの請求書とウォレット残高を確認できませんでした。続行前に更新してください。",
+    "Sufficient": "ウォレットには {{network}} 上で十分な USDC があります。支払い前にガス代と保留中の支払いを確認してください。",
+    "Shortfall": "ウォレットの {{network}} 上の USDC が {{amount}} 不足しています。"
+  },
+  "ko": {
+    "Help": "{{network}}의 USDC가 필요하신가요?",
+    "Notice": "Bitpont는 선택적 외부 서비스이며 다른 제공업체도 이용할 수 있습니다. 새 견적, 최소 수령액, 수수료 및 가스비를 확인하세요. 청구서 주소가 아닌 본인 지갑에 입금하세요. 가스비로 {{native}}를 남겨 두고 입금과 보류 중인 결제를 확인한 뒤 돌아와 잔액과 청구서를 다시 확인하고 별도로 결제하세요.",
+    "Check": "청구서와 지갑 잔액 확인",
+    "Swap": "{{native}}를 보유한 경우: {{network}} 스왑 검토",
+    "Bridge": "{{source}}에 USDC를 보유한 경우: 브리지 미리보기(진행 전 이용 가능 여부 확인)",
+    "Failed": "미결제 청구서와 지갑 잔액을 확인할 수 없습니다. 진행 전에 새로고침하세요.",
+    "Sufficient": "지갑에 {{network}}의 USDC가 충분합니다. 결제 전에 가스비와 보류 중인 결제를 확인하세요.",
+    "Shortfall": "지갑의 {{network}} USDC가 {{amount}} 부족합니다."
+  },
+  "pt": {
+    "Help": "Precisa de USDC na rede {{network}}?",
+    "Notice": "A Bitpont é um serviço externo opcional; você pode usar qualquer provedor. Confira uma nova cotação, o mínimo a receber, as taxas e o gás. Abasteça sua própria carteira, nunca diretamente o endereço da fatura. Reserve {{native}} para o gás. Aguarde o recebimento, verifique pagamentos pendentes e volte para reconferir o saldo e a fatura antes de pagar separadamente.",
+    "Check": "Verificar a fatura e o saldo da carteira",
+    "Swap": "Se você tem {{native}}: revisar uma troca na rede {{network}}",
+    "Bridge": "Se você tem USDC na rede {{source}}: prévia de ponte (verifique a disponibilidade antes de continuar)",
+    "Failed": "Não foi possível verificar a fatura em aberto e o saldo da carteira. Atualize antes de continuar.",
+    "Sufficient": "Sua carteira tem USDC suficiente na rede {{network}}. Confira o gás e os pagamentos pendentes antes de pagar.",
+    "Shortfall": "Faltam {{amount}} USDC na sua carteira na rede {{network}}."
+  },
+  "ru": {
+    "Help": "Нужны USDC в сети {{network}}?",
+    "Notice": "Bitpont — необязательный внешний сервис; можно использовать любого провайдера. Проверьте свежую котировку, минимальную сумму получения, комиссии и газ. Пополняйте собственный кошелёк, а не адрес счёта напрямую. Оставьте {{native}} на газ. Дождитесь поступления, проверьте ожидающие платежи, затем вернитесь, перепроверьте баланс и счёт и оплатите отдельно.",
+    "Check": "Проверить счёт и баланс кошелька",
+    "Swap": "Если у вас есть {{native}}: посмотреть обмен в сети {{network}}",
+    "Bridge": "Если у вас есть USDC в сети {{source}}: предварительный просмотр моста (проверьте доступность перед продолжением)",
+    "Failed": "Не удалось проверить неоплаченный счёт и баланс кошелька. Обновите страницу перед продолжением.",
+    "Sufficient": "На кошельке достаточно USDC в сети {{network}}. Проверьте газ и ожидающие платежи перед оплатой.",
+    "Shortfall": "На кошельке не хватает {{amount}} USDC в сети {{network}}."
+  },
+  "zh": {
+    "Help": "需要 {{network}} 链上的 USDC？",
+    "Notice": "Bitpont 是可选的外部服务；也可使用其他服务商。请核对最新报价、最低到账金额、手续费和网络费。请向自己的钱包充值，不要直接向账单地址充值。预留 {{native}} 支付网络费。等待到账，检查待处理付款，然后返回重新核对余额和账单，再单独付款。",
+    "Check": "核对账单和钱包余额",
+    "Swap": "如果持有 {{native}}：查看 {{network}} 链上兑换",
+    "Bridge": "如果在 {{source}} 链上持有 USDC：预览跨链桥（继续前请确认可用性）",
+    "Failed": "无法核实未付款账单和钱包余额。继续前请刷新页面。",
+    "Sufficient": "您的钱包在 {{network}} 链上持有足够的 USDC。付款前请检查网络费和待处理付款。",
+    "Shortfall": "您的钱包在 {{network}} 链上还缺少 {{amount}} USDC。"
+  }
+}
