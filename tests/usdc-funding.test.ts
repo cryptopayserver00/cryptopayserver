@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { checkFunding, fundingTarget, readFundingBalance, verifyFundingWindow } from '@/lib/invoice/usdc-funding'
+import { canOfferFunding, checkFunding, fundingTarget, readFundingBalance, verifyFundingWindow } from '@/lib/invoice/usdc-funding'
 import { fundingText } from '@/lib/invoice/funding-copy'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
 
@@ -10,6 +10,7 @@ const order = {
   chainId: CHAINS.BASE,
   orderId: 123456789012345,
   paid: 2,
+  fundingEligible: true,
   hash: '',
   crypto: 'USDC',
   cryptoDecimals: 6,
@@ -45,6 +46,26 @@ describe('Native USDC invoice funding', () => {
       { destinationAddress: contract },
     ])
       expect(fundingTarget({ ...order, ...patch }, contract)).toBeUndefined()
+  })
+
+  it('suppresses funding when a payment is recorded but the checkout hides its hash', async () => {
+    vi.useFakeTimers().setSystemTime(now)
+    for (const [chainId, token] of [
+      [CHAINS.BASE, contract],
+      [CHAINS.AVALANCHE, '0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e'],
+    ] as const) {
+      const invoice = { network: 1, chain_id: chainId, crypto: 'USDC', order_status: 'Processing', paid: 2, hash: null }
+      expect(canOfferFunding(invoice)).toBe(true)
+      expect(canOfferFunding({ ...invoice, hash: 'recorded' })).toBe(false)
+      const current = { ...order, chainId }
+      for (const fundingEligible of [false, undefined]) {
+        const fresh = { ...current, fundingEligible }
+        expect(fundingTarget(fresh, token)).toBeUndefined()
+        const read = vi.fn(async () => ({ usdc: BigInt(0), native: BigInt(1) }))
+        expect(await checkFunding({ order: current, contract: token, refresh: async () => fresh }, read)).toBeUndefined()
+        expect(read).not.toHaveBeenCalled()
+      }
+    }
   })
 
   it('requires a new read of the same unpaid invoice', async () => {

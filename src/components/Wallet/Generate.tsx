@@ -150,7 +150,7 @@ const GenerateWallet = () => {
         <p className="text-center text-xs text-muted-foreground">
           Continuing implies agreeing to CryptoPayServer{' '}
           <Link
-            href="https://docs.cryptopayserver.online"
+            href="https://docs.cryptopayserver.space"
             target="_blank"
             rel="noreferrer"
             className="underline underline-offset-2 hover:text-foreground"

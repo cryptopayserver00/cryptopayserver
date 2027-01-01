@@ -171,7 +171,7 @@ const ApiKey = () => {
                 id: 'use',
                 title: t('account.apiKeys.guideUse'),
                 description: t('account.apiKeys.guideUseDesc'),
-                href: 'https://docs.cryptopayserver.online/integrations/custom-integration',
+                href: 'https://docs.cryptopayserver.space/integrations/custom-integration',
                 markable: true,
               },
               {
@@ -226,7 +226,7 @@ const ApiKey = () => {
                   components={{
                     greenfield: (
                       <Link
-                        href="https://docs.cryptopayserver.online"
+                        href="https://docs.cryptopayserver.space"
                         target="_blank"
                         rel="noreferrer"
                         className="font-medium text-primary underline-offset-4 hover:underline"
@@ -234,7 +234,7 @@ const ApiKey = () => {
                     ),
                     examples: (
                       <Link
-                        href="https://docs.cryptopayserver.online"
+                        href="https://docs.cryptopayserver.space"
                         target="_blank"
                         rel="noreferrer"
                         className="font-medium text-primary underline-offset-4 hover:underline"
@@ -242,7 +242,7 @@ const ApiKey = () => {
                     ),
                     authDocs: (
                       <Link
-                        href="https://docs.cryptopayserver.online"
+                        href="https://docs.cryptopayserver.space"
                         target="_blank"
                         rel="noreferrer"
                         className="font-medium text-primary underline-offset-4 hover:underline"

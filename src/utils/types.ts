@@ -42,6 +42,7 @@ export interface OrderType {
   notificationUrl: string
   orderStatus: string
   paid: number
+  fundingEligible?: boolean
   paymentMethod: string
   createdAt: string
   updatedAt: string
@@ -54,6 +55,8 @@ export interface OrderType {
   fromAddress: string
   toAddress: string
   hash: string
+  amlStatus?: string
+  amlReason?: string | null
   blockTimestamp: number
   network: number
   chainId: number

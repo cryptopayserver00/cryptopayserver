@@ -29,7 +29,7 @@ COPY . .
 ARG NEXT_PUBLIC_ENVIRONMENT=production
 ARG NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
 ARG NEXT_PUBLIC_INVOICE_USDC_FUNDING=""
-ARG NEXT_PUBLIC_SITE_URL=https://cryptopayserver.online
+ARG NEXT_PUBLIC_SITE_URL=https://cryptopayserver.space
 
 ENV NEXT_PUBLIC_ENVIRONMENT=$NEXT_PUBLIC_ENVIRONMENT \
     NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=$NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID \
@@ -69,6 +69,7 @@ COPY --from=builder /app/scripts/docker-prune-runtime.mjs ./scripts/docker-prune
 # Drop unused native binaries / icon sets / docs (no business-logic change)
 RUN node ./scripts/docker-prune-runtime.mjs \
   && rm -f ./scripts/docker-prune-runtime.mjs \
+  && mkdir -p /app/storage/support \
   && chown -R nextjs:nodejs /app
 
 USER nextjs

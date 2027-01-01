@@ -58,6 +58,12 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/tool/checkout_chain_address',
   '/api/tool/checkout_chain_address_status',
   '/api/tool/find_crypto_price',
+  // Support chat for visitors, including guests (images are access-checked in the handler)
+  '/api/support/conversation',
+  '/api/support/send',
+  '/api/support/read',
+  '/api/support/upload',
+  '/api/support/image',
   // Signed escrow receipts (unguessable id) and store receipt public keys
   '/api/receipt/find_escrow_receipt',
   '/api/receipt/find_escrow_receipt_keys',

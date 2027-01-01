@@ -27,7 +27,7 @@ const HomeFooter = () => {
             <SiGithub className="h-3.5 w-3.5" /> {t('public.home.github')}
           </Link>
           <Link
-            href="https://docs.cryptopayserver.online"
+            href="https://docs.cryptopayserver.space"
             target="_blank"
             rel="noreferrer"
             className="transition-colors hover:text-slate-900 dark:hover:text-foreground"

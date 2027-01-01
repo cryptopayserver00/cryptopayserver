@@ -38,6 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           order_status: ORDER_STATUS.Processing,
           status: 1,
           expiration_at: { lte: now },
+          aml_status: { in: ['none', 'clear'] },
         },
       })
 

@@ -1,18 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
-import {
-  BigCmp,
-  BigIsPositive,
-  BigSub,
-  GenerateOrderIDByTime,
-} from '@/utils/number'
+import { BigIsPositive } from '@/utils/number'
 import {
   EMAIL_RULE_TRIGGER,
   NOTIFICATION_SETTING_ID,
   NOTIFICATION_TYPE,
   PAYOUT_SOURCE_TYPE,
   PAYOUT_STATUS,
-  PULL_PAYMENT_STATUS,
 } from '@/packages/constants'
 import { createStoreNotification } from '@/lib/notifications/notify'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
@@ -23,6 +17,8 @@ import { WEB3 } from '@/packages/web3'
 import { CHAINS } from '@/packages/constants/blockchain'
 import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
+import { createPullPaymentClaim } from '@/lib/payout/claim-pull-payment'
+import { payoutScreeningGate, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -91,6 +87,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid chain address', result: false, data: null })
     }
 
+    const screening = payoutScreeningGate(
+      await screenStoreAddress({ network, chainId, address })
+    )
+    if (screening.reject) {
+      return res.status(200).json({ message: screening.reject, result: false, data: null })
+    }
+
     const pullPreview = await prisma.pull_payments.findFirst({
       where: { pull_payment_id: externalPaymentId, status: 1 },
       select: { store_id: true },
@@ -119,112 +122,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid crypto amount', result: false, data: null })
     }
 
-    const payoutId = GenerateOrderIDByTime()
-
-    // Serialize claim checks + insert so concurrent requests cannot over-claim.
-    const result = await prisma.$transaction(async (tx) => {
-      const pull_payment = await tx.pull_payments.findFirst({
-        where: {
-          pull_payment_id: externalPaymentId,
-          status: 1,
-        },
-        select: {
-          user_id: true,
-          store_id: true,
-          network: true,
-          currency: true,
-          amount: true,
-          show_auto_approve_claim: true,
-          expiration_at: true,
-          pull_payment_status: true,
-        },
-      })
-
-      if (!pull_payment) {
-        return { error: 'Invalid find' as const }
-      }
-
-      const store = await tx.stores.findFirst({
-        where: { id: pull_payment.store_id, status: 1 },
-        select: { id: true },
-      })
-      if (!store) {
-        return { error: 'Store unavailable' as const }
-      }
-
-      if (pull_payment.pull_payment_status !== PULL_PAYMENT_STATUS.Active) {
-        return { error: 'Pull payment not active' as const }
-      }
-
-      if (
-        pull_payment.expiration_at &&
-        new Date(pull_payment.expiration_at).getTime() < Date.now()
-      ) {
-        return { error: 'Pull payment expired' as const }
-      }
-
-      if (network !== pull_payment.network) {
-        return { error: 'Invalid network' as const }
-      }
-
-      if (currency && currency !== pull_payment.currency) {
-        return { error: 'Invalid currency' as const }
-      }
-
-      const claimed = await tx.payouts.aggregate({
-        where: {
-          external_payment_id: externalPaymentId,
-          source_type: PAYOUT_SOURCE_TYPE.PullPayment,
-          status: 1,
-          NOT: { payout_status: PAYOUT_STATUS.Cancelled },
-        },
-        _sum: { amount: true },
-      })
-      const poolAmount = String(pull_payment.amount ?? 0)
-      if (!BigIsPositive(poolAmount)) {
-        return { error: 'Invalid pull payment amount' as const }
-      }
-      const claimedTotal = String(claimed._sum.amount || 0)
-      if (BigCmp(claimedTotal, '0') < 0) {
-        return { error: 'Invalid claimed total' as const }
-      }
-      const remaining = BigSub(poolAmount, claimedTotal)
-      if (BigCmp(amountStr, remaining) > 0) {
-        return { error: 'Amount exceeds remaining pull payment balance' as const }
-      }
-
-      const payoutStatus =
-        pull_payment.show_auto_approve_claim === 1
-          ? PAYOUT_STATUS.AwaitingPayment
-          : PAYOUT_STATUS.AwaitingApproval
-
-      const payout = await tx.payouts.create({
-        data: {
-          user_id: pull_payment.user_id,
-          store_id: pull_payment.store_id,
-          network: network,
-          chain_id: chainId,
-          payout_id: payoutId,
-          address: address,
-          source_type: sourceType,
-          currency: currency,
-          amount: amount,
-          crypto: crypto,
-          crypto_amount: cryptoAmount,
-          external_payment_id: externalPaymentId,
-          payout_status: payoutStatus,
-          status: 1,
-        },
-      })
-
-      return { payout }
+    const claimed = await createPullPaymentClaim({
+      externalPaymentId,
+      network,
+      chainId,
+      address,
+      currency,
+      crypto,
+      amount,
+      amountStr,
+      cryptoAmount,
     })
-
-    if ('error' in result) {
-      return res.status(200).json({ message: result.error, result: false, data: null })
+    if (!claimed.ok) {
+      return res.status(200).json({ message: claimed.error, result: false, data: null })
     }
 
-    const payout = result.payout
+    const payout = claimed.payout
     const ownerId = Number(payout.user_id)
     if (ownerId) {
       if (payout.payout_status === PAYOUT_STATUS.AwaitingApproval) {

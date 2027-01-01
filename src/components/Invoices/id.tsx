@@ -603,7 +603,7 @@ const InvoiceDetails = () => {
                 </div>
                 <div className="inline-flex items-center gap-2">
                   <Link
-                    href="https://docs.cryptopayserver.online"
+                    href="https://docs.cryptopayserver.space"
                     target="_blank"
                     rel="noreferrer"
                     className="hover:underline"
@@ -612,7 +612,7 @@ const InvoiceDetails = () => {
                   </Link>
                   <span>·</span>
                   <Link
-                    href="https://docs.cryptopayserver.online"
+                    href="https://docs.cryptopayserver.space"
                     target="_blank"
                     rel="noreferrer"
                     className="hover:underline"

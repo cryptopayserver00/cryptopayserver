@@ -28,6 +28,7 @@ import {
   Network,
   Zap,
   Shield,
+  Headset,
   X,
 } from 'lucide-react'
 
@@ -51,6 +52,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import axios from '@/utils/http/axios'
+import { useSupportChat } from '@/components/SupportChat/SupportChat'
 
 type HomeSidebarProps = {
   collapsed: boolean
@@ -216,6 +218,7 @@ const HomeSidebar = ({
   )
 
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
+  const supportChat = useSupportChat()
 
   useEffect(() => {
     if (!isLogin) {
@@ -557,6 +560,33 @@ const HomeSidebar = ({
             </>
           )}
 
+          {isLogin ? (
+            <button
+              type="button"
+              onClick={() => {
+                supportChat.openChat()
+                closeMobile()
+              }}
+              className={cn(
+                'relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                iconOnly && 'justify-center'
+              )}
+            >
+              <Headset size={18} />
+              {!iconOnly && <span>{t('nav.help')}</span>}
+              {supportChat.unread > 0 ? (
+                <span
+                  className={cn(
+                    'flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white',
+                    iconOnly ? 'absolute right-1 top-1' : 'ml-auto'
+                  )}
+                >
+                  {supportChat.unread > 9 ? '9+' : supportChat.unread}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
+
           {isPlatformAdmin && (
             <>
               <div className="pt-6 pb-2 px-3">
@@ -570,10 +600,26 @@ const HomeSidebar = ({
                 </p>
               </div>
               <NavItem
+                href="/admin/risk"
+                icon={<Shield size={18} />}
+                label="Address risk"
+                active={router.pathname === '/admin/risk'}
+                collapsed={iconOnly}
+                onNavigate={closeMobile}
+              />
+              <NavItem
                 href="/admin/node-addresses"
                 icon={<Shield size={18} />}
                 label="Node Addresses"
                 active={router.pathname === '/admin/node-addresses'}
+                collapsed={iconOnly}
+                onNavigate={closeMobile}
+              />
+              <NavItem
+                href="/admin/support"
+                icon={<Headset size={18} />}
+                label="Support desk"
+                active={router.pathname === '/admin/support'}
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
               />

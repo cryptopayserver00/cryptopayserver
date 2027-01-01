@@ -37,6 +37,7 @@ export type Invoice = Pick<
   | 'cryptoAmount'
   | 'orderStatus'
   | 'paid'
+  | 'fundingEligible'
   | 'hash'
   | 'expirationAt'
   | 'destinationAddress'
@@ -48,7 +49,23 @@ export type FundingProps = {
   refresh: () => Promise<Invoice | undefined>
 }
 
-// A Processing invoice can already have a payment. Only paid=2 is unpaid.
+// Check the stored invoice before the public response redacts pending payments.
+export function canOfferFunding(invoice: {
+  network: number
+  chain_id: number
+  crypto: string
+  order_status: string
+  paid: number
+  hash: string | null
+}) {
+  return invoice.network === 1 &&
+    (invoice.chain_id === CHAINS.BASE || invoice.chain_id === CHAINS.AVALANCHE) &&
+    invoice.crypto === COINS.USDC &&
+    invoice.order_status === 'Processing' &&
+    invoice.paid === 2 &&
+    (invoice.hash === null || invoice.hash === '')
+}
+
 export function fundingTarget(order: Invoice, contract?: string) {
   const target = order.chainId === CHAINS.BASE || order.chainId === CHAINS.AVALANCHE
     ? targets[order.chainId]
@@ -61,6 +78,7 @@ export function fundingTarget(order: Invoice, contract?: string) {
     contract?.toLowerCase() !== target.contract ||
     order.orderStatus !== 'Processing' ||
     order.paid !== 2 ||
+    order.fundingEligible !== true ||
     order.hash ||
     !/^0x[0-9a-fA-F]{40}$/.test(order.destinationAddress) ||
     /^0x0{40}$/.test(order.destinationAddress) ||

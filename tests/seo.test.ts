@@ -25,14 +25,14 @@ describe('stripUndefined', () => {
 
 describe('toAbsoluteUrl', () => {
   it('keeps absolute urls', () => {
-    expect(toAbsoluteUrl('https://cdn.example/a.png', 'https://cryptopayserver.online')).toBe(
+    expect(toAbsoluteUrl('https://cdn.example/a.png', 'https://cryptopayserver.space')).toBe(
       'https://cdn.example/a.png'
     )
   })
 
   it('joins relative paths', () => {
-    expect(toAbsoluteUrl('/invoices/1', 'https://cryptopayserver.online')).toBe(
-      'https://cryptopayserver.online/invoices/1'
+    expect(toAbsoluteUrl('/invoices/1', 'https://cryptopayserver.space')).toBe(
+      'https://cryptopayserver.space/invoices/1'
     )
   })
 })

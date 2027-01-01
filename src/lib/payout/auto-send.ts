@@ -23,6 +23,7 @@ import { createStoreNotification } from '@/lib/notifications/notify'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { BigIsPositive } from '@/utils/number'
 import { writeOperationLog } from '@/lib/audit/write-operation-log'
+import { outboundBlockMessage, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export type AutoSendResultItem = {
   payoutId: string
@@ -70,6 +71,21 @@ export async function executeEoaPayoutAutoSend(params: {
       storeId: payout.store_id,
       ok: false,
       message: 'Payout already has a tx',
+    }
+  }
+
+  const autoSendScreen = await screenStoreAddress({
+    network: payout.network,
+    chainId: payout.chain_id,
+    address: payout.address,
+  })
+  const autoSendBlock = outboundBlockMessage(autoSendScreen)
+  if (autoSendBlock) {
+    return {
+      payoutId: payoutIdStr,
+      storeId: payout.store_id,
+      ok: false,
+      message: autoSendBlock,
     }
   }
 
@@ -146,6 +162,19 @@ export async function executeEoaPayoutAutoSend(params: {
     }
   }
 
+  const claimedPayout = await prisma.payouts.findFirst({
+    where: { id: payout.id, status: 1 },
+    select: { payout_status: true },
+  })
+  if (claimedPayout?.payout_status !== PAYOUT_STATUS.InProgress) {
+    return {
+      payoutId: payoutIdStr,
+      storeId: payout.store_id,
+      ok: false,
+      message: `Skip status=${claimedPayout?.payout_status || 'missing'}`,
+    }
+  }
+
   let txHash = ''
   try {
     txHash = await WEB3.sendTransaction(payout.network === 1, {
@@ -158,8 +187,12 @@ export async function executeEoaPayoutAutoSend(params: {
     })
   } catch (e) {
     const message = e instanceof Error ? e.message : 'sendTransaction failed'
-    await prisma.payouts.update({
-      where: { id: payout.id },
+    await prisma.payouts.updateMany({
+      where: {
+        id: payout.id,
+        status: 1,
+        payout_status: PAYOUT_STATUS.InProgress,
+      },
       data: { payout_status: PAYOUT_STATUS.AwaitingPayment },
     })
     return {
@@ -171,8 +204,12 @@ export async function executeEoaPayoutAutoSend(params: {
   }
 
   if (!txHash) {
-    await prisma.payouts.update({
-      where: { id: payout.id },
+    await prisma.payouts.updateMany({
+      where: {
+        id: payout.id,
+        status: 1,
+        payout_status: PAYOUT_STATUS.InProgress,
+      },
       data: { payout_status: PAYOUT_STATUS.AwaitingPayment },
     })
     return {
@@ -184,8 +221,12 @@ export async function executeEoaPayoutAutoSend(params: {
   }
 
   // Attach tx while In Progress; attempt Completed if on-chain verify succeeds.
-  await prisma.payouts.update({
-    where: { id: payout.id },
+  await prisma.payouts.updateMany({
+    where: {
+      id: payout.id,
+      status: 1,
+      payout_status: PAYOUT_STATUS.InProgress,
+    },
     data: {
       tx: txHash,
       payout_status: PAYOUT_STATUS.InProgress,
@@ -203,13 +244,19 @@ export async function executeEoaPayoutAutoSend(params: {
 
   let finalStatus = PAYOUT_STATUS.InProgress
   if (verified.ok) {
-    await prisma.payouts.update({
-      where: { id: payout.id },
+    const completed = await prisma.payouts.updateMany({
+      where: {
+        id: payout.id,
+        status: 1,
+        payout_status: PAYOUT_STATUS.InProgress,
+      },
       data: { payout_status: PAYOUT_STATUS.Completed },
     })
-    finalStatus = PAYOUT_STATUS.Completed
+    if (completed.count > 0) {
+      finalStatus = PAYOUT_STATUS.Completed
+    }
 
-    if (isEscrowSource(payout.source_type)) {
+    if (completed.count > 0 && isEscrowSource(payout.source_type)) {
       const invoice = await prisma.invoices.findFirst({
         where: {
           store_id: payout.store_id,

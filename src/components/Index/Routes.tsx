@@ -74,6 +74,8 @@ import ManageAddressBook from '@/components/Wallets/Manage/AddressBook'
 import MyAssets from '@/components/Wallets/Assets'
 import AssetsToken from '@/components/Wallets/Assets/token'
 import NodeAddressesAdmin from '@/components/Admin/NodeAddresses'
+import SupportDesk from '@/components/Admin/SupportDesk'
+import RiskAdmin from '@/components/Admin/RiskAdmin'
 
 export const routes: RouteType[] = [
   {
@@ -817,6 +819,16 @@ export const routes: RouteType[] = [
     needLogin: true,
   },
   {
+    path: '/admin/risk',
+    name: 'RiskAdmin',
+    title: 'Address risk',
+    component: <RiskAdmin />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
     path: '/admin/node-addresses',
     name: 'NodeAddressesAdmin',
     title: 'Node Addresses',
@@ -824,6 +836,16 @@ export const routes: RouteType[] = [
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/admin/support',
+    name: 'SupportDesk',
+    title: 'Support desk',
+    component: <SupportDesk />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: false,
     needLogin: true,
   },
 ]

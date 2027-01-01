@@ -32,6 +32,8 @@ import { LNDHUB } from '@/packages/lightning/core/lndhub'
 import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
+import { settleOrHoldInvoicePayment, isAmlHoldStatus } from '@/lib/invoice/aml-hold'
+import { finalizeSettledInvoice } from '@/lib/invoice/finalize-settlement'
 import {
   encryptLightningCredentials,
   unwrapLightningCredentials,
@@ -125,6 +127,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     for (const item of invoices) {
+      if (isAmlHoldStatus(item.aml_status)) {
+        continue
+      }
       if (!activeStoreIds.has(item.store_id)) {
         continue
       }
@@ -331,18 +336,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               claimHashRaw.startsWith('0x') || claimHashRaw.startsWith('0X')
                 ? claimHashRaw.toLowerCase()
                 : claimHashRaw
-            // Does db have this hash of invoice
-            const same_invoice = await prisma.invoices.findFirst({
+            const sameInvoice = await prisma.invoices.findFirst({
               where: {
                 hash: claimHash,
                 status: 1,
               },
+              select: { id: true },
             })
-
-            if (same_invoice) {
+            if (sameInvoice) {
               continue
             }
-
             hash = claimHash
             fromAddress = txItem.from_address
             toAddress = txItem.to_address
@@ -357,7 +360,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
       if (lightningInvoiceStatus || generalInvoiceStatus) {
         let invoice = undefined
-        let invoice_event_datas = []
 
         if (lightningInvoiceStatus) {
           const settled = await prisma.invoices.updateMany({
@@ -377,44 +379,67 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           }
           invoice = await prisma.invoices.findFirst({ where: { id: item.id, status: 1 } })
           if (!invoice) continue
-
-          invoice_event_datas.push({
-            invoice_id: item.id,
-            order_id: item.order_id,
-            message: `Monitor the lightning invoice: ${invoice.lightning_invoice}`,
-            status: 1,
+          await prisma.invoice_events.createMany({
+            data: [
+              {
+                invoice_id: item.id,
+                order_id: item.order_id,
+                message: `Monitor the lightning invoice: ${invoice.lightning_invoice}`,
+                status: 1,
+              },
+            ],
           })
         }
 
         if (generalInvoiceStatus) {
-          // Atomic claim: only one Processing invoice may take this hash.
-          const settled = await prisma.invoices.updateMany({
-            data: {
-              hash: hash,
-              from_address: fromAddress,
-              to_address: toAddress,
-              order_status: ORDER_STATUS.Settled,
-              block_timestamp: blockTimestamp,
-              paid: 1,
-            },
-            where: {
-              id: item.id,
-              order_status: ORDER_STATUS.Processing,
-              status: 1,
-              OR: [{ hash: null }, { hash: '' }],
-            },
+          const outcome = await settleOrHoldInvoicePayment({
+            invoiceId: item.id,
+            storeNetwork: item.network,
+            storeChainId: item.chain_id,
+            hash: String(hash || ''),
+            fromAddress,
+            toAddress,
+            blockTimestamp,
           })
-          if (settled.count === 0) {
+          if (outcome.held) {
+            const ownerId = Number(item.user_id)
+            await prisma.invoice_events.createMany({
+              data: [
+                {
+                  invoice_id: item.id,
+                  order_id: item.order_id,
+                  message: `Payment held for AML review (${outcome.amlStatus}): ${outcome.reason || hash}`,
+                  status: 1,
+                },
+              ],
+            })
+            if (ownerId) {
+              await createStoreNotification({
+                userId: ownerId,
+                storeId: item.store_id,
+                network: item.network,
+                settingId: NOTIFICATION_SETTING_ID.INVOICE_SETTLED,
+                label: NOTIFICATION_TYPE.Invoice,
+                message: `Invoice #${item.order_id} payment is waiting for AML review.`,
+                url: `/payments/invoices/${item.order_id}`,
+              })
+            }
+            continue
+          }
+          if (!outcome.settled) {
             continue
           }
           invoice = await prisma.invoices.findFirst({ where: { id: item.id, status: 1 } })
           if (!invoice) continue
-
-          invoice_event_datas.push({
-            invoice_id: item.id,
-            order_id: item.order_id,
-            message: `Monitor the transaction hash: ${hash}`,
-            status: 1,
+          await prisma.invoice_events.createMany({
+            data: [
+              {
+                invoice_id: item.id,
+                order_id: item.order_id,
+                message: `Monitor the transaction hash: ${hash}`,
+                status: 1,
+              },
+            ],
           })
         }
 
@@ -422,203 +447,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           continue
         }
 
-        switch (invoice.source_type) {
-          case INVOICE_SOURCE_TYPE.Invoice:
-            const notifyBody = buildInvoiceWebhookData(invoice)
-            await deliverInvoiceEventWebhooks(invoice, INVOICE_WEBHOOK_EVENT.Settled)
-            await settleShopifyOrderForInvoice(invoice)
-            await settleCrowdfundForInvoice(invoice)
-
-            const heldInvoice = await applyEscrowHoldAfterSettlement(invoice.id)
-            if (heldInvoice?.escrow_status === ESCROW_STATUS.Held) {
-              await deliverInvoiceEventWebhooks(heldInvoice, INVOICE_WEBHOOK_EVENT.EscrowHeld)
-              invoice_event_datas.push({
-                invoice_id: item.id,
-                order_id: item.order_id,
-                message: `Escrow held (${heldInvoice.deposit_mode || 'fixed'}; fee ${heldInvoice.platform_fee_bps ?? 0} bps)`,
-                status: 1,
-              })
-              const holdOwnerId = Number(item.user_id)
-              if (holdOwnerId) {
-                await createStoreNotification({
-                  userId: holdOwnerId,
-                  storeId: item.store_id,
-                  network: item.network,
-                  settingId: NOTIFICATION_SETTING_ID.ESCROW_UPDATES,
-                  label: NOTIFICATION_TYPE.Escrow,
-                  message: `Escrow held on invoice #${item.order_id}.`,
-                  url: `/payments/invoices/${item.order_id}`,
-                })
-              }
-              await deliverEmailRules({
-                storeId: item.store_id,
-                trigger: EMAIL_RULE_TRIGGER.ESCROW_HELD,
-                vars: invoiceEmailVars(heldInvoice),
-                buyerEmail: heldInvoice.buyer_email || heldInvoice.notification_email,
-              })
-            }
-
-            const settledVars = invoiceEmailVars(invoice)
-            const settledBuyer = invoice.buyer_email || invoice.notification_email
-            await deliverEmailRules({
-              storeId: item.store_id,
-              trigger: EMAIL_RULE_TRIGGER.INVOICE_SETTLED,
-              vars: settledVars,
-              buyerEmail: settledBuyer,
-            })
-            await deliverEmailRules({
-              storeId: item.store_id,
-              trigger: EMAIL_RULE_TRIGGER.INVOICE_PAYMENT_SETTLED,
-              vars: settledVars,
-              buyerEmail: settledBuyer,
-            })
-            await deliverEmailRules({
-              storeId: item.store_id,
-              trigger: EMAIL_RULE_TRIGGER.INVOICE_RECEIVED_PAYMENT,
-              vars: settledVars,
-              buyerEmail: settledBuyer,
-            })
-
-            if (invoice.notification_email && invoice.notification_email !== '') {
-              await EMAIL.sendInvoiceEmail(invoice.notification_email, notifyBody, {
-                storeId: item.store_id,
-                subject: `Invoice #${item.order_id} settled`,
-              })
-            }
-            break
-          case INVOICE_SOURCE_TYPE.PaymentRequest:
-            const find_payment_request = await prisma.payment_requests.findFirst({
-              where: {
-                payment_request_id: invoice.external_payment_id,
-                payment_request_status: PAYMENT_REQUEST_STATUS.Pending,
-                status: 1,
-              },
-              select: {
-                amount: true,
-              },
-            })
-            if (!find_payment_request) {
-              continue
-            }
-
-            const find_payment_request_invoice = await prisma.invoices.findMany({
-              where: {
-                source_type: INVOICE_SOURCE_TYPE.PaymentRequest,
-                external_payment_id: invoice.external_payment_id,
-                order_status: ORDER_STATUS.Settled,
-                status: 1,
-              },
-              select: {
-                amount: true,
-              },
-            })
-
-            const settledAmount = find_payment_request_invoice.reduce(
-              (sum, invoice) => sum + invoice.amount,
-              0
-            )
-
-            if (settledAmount >= find_payment_request.amount) {
-              const update_payment_request = await prisma.payment_requests.update({
-                data: {
-                  payment_request_status: PAYMENT_REQUEST_STATUS.Settled,
-                },
-                where: {
-                  payment_request_id: invoice.external_payment_id,
-                  payment_request_status: PAYMENT_REQUEST_STATUS.Pending,
-                  status: 1,
-                },
-              })
-              if (!update_payment_request) {
-                continue
-              }
-            }
-
-            break
-          case INVOICE_SOURCE_TYPE.Payout: {
-            const payoutRow = await prisma.payouts.findFirst({
-              where: {
-                payout_id: invoice.external_payment_id,
-                payout_status: PAYOUT_STATUS.InProgress,
-                status: 1,
-              },
-            })
-            if (!payoutRow?.tx) {
-              break
-            }
-            const { verifyPayoutOnChain } = await import('@/lib/payout/verify-on-chain')
-            const verified = await verifyPayoutOnChain({
-              chainId: payoutRow.chain_id,
-              network: payoutRow.network,
-              txHash: String(payoutRow.tx),
-              destination: payoutRow.address,
-              crypto: payoutRow.crypto,
-              expectedAmount: payoutRow.crypto_amount != null ? payoutRow.crypto_amount : null,
-            })
-            if (!verified.ok) {
-              // Stay InProgress until explorer confirms SUCCESS.
-              break
-            }
-            await prisma.payouts.updateMany({
-              data: {
-                payout_status: PAYOUT_STATUS.Completed,
-              },
-              where: {
-                payout_id: invoice.external_payment_id,
-                payout_status: PAYOUT_STATUS.InProgress,
-                status: 1,
-              },
-            })
-            break
-          }
-          case INVOICE_SOURCE_TYPE.PullPayment:
-            break
-          case INVOICE_SOURCE_TYPE.Sales:
-            break
-          case INVOICE_SOURCE_TYPE.Wallets:
-            break
-        }
-
-        invoice_event_datas.push({
-          invoice_id: item.id,
-          order_id: item.order_id,
-          message: `Invoice status is Settled`,
-          status: 1,
-        })
-
-        const result = await prisma.invoice_events.createMany({
-          data: invoice_event_datas,
-        })
-
-        if (result.count === 0) {
-          continue
-        }
-
-        const ownerId = Number(item.user_id)
-        if (ownerId) {
-          const paidLate =
-            item.expiration_at instanceof Date && item.expiration_at.getTime() < Date.now()
-          if (paidLate) {
-            await createStoreNotification({
-              userId: ownerId,
-              storeId: item.store_id,
-              network: item.network,
-              settingId: NOTIFICATION_SETTING_ID.INVOICE_LATE_PAYMENT,
-              label: NOTIFICATION_TYPE.Invoice,
-              message: `Invoice #${item.order_id} was paid after expiration and is now settled.`,
-              url: `/payments/invoices/${item.order_id}`,
-            })
-          }
-          await createStoreNotification({
-            userId: ownerId,
-            storeId: item.store_id,
-            network: item.network,
-            settingId: NOTIFICATION_SETTING_ID.INVOICE_SETTLED,
-            label: NOTIFICATION_TYPE.Invoice,
-            message: `Invoice #${item.order_id} is settled.`,
-            url: `/payments/invoices/${item.order_id}`,
-          })
-        }
+        await finalizeSettledInvoice(invoice)
       } else {
         continue
       }

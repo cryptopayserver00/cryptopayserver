@@ -248,7 +248,7 @@ export default function Welcome() {
               {t('welcome.faq')}
             </a>
             <Link
-              href="https://docs.cryptopayserver.online"
+              href="https://docs.cryptopayserver.space"
               target="_blank"
               rel="noreferrer"
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
@@ -553,7 +553,7 @@ export default function Welcome() {
             variant="ghost"
             className="text-slate-700 hover:bg-slate-900/5 dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground"
           >
-            <Link href="https://docs.cryptopayserver.online" target="_blank" rel="noreferrer">
+            <Link href="https://docs.cryptopayserver.space" target="_blank" rel="noreferrer">
               {t('welcome.readDocs')} <ArrowUpRight className="ml-1.5 h-4 w-4" />
             </Link>
           </Button>
@@ -575,7 +575,7 @@ export default function Welcome() {
               <SiGithub className="h-3.5 w-3.5" /> {t('common.github')}
             </Link>
             <Link
-              href="https://docs.cryptopayserver.online"
+              href="https://docs.cryptopayserver.space"
               target="_blank"
               rel="noreferrer"
               className="transition-colors hover:text-slate-900 dark:hover:text-foreground"

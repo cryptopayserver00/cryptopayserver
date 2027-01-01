@@ -113,7 +113,8 @@
     "account": "Account",
     "notifications": "Notifications",
     "capabilities": "Capabilities",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "help": "Help"
   },
   "sidebar": {
     "manageAccount": "Manage Account",
@@ -2913,5 +2914,23 @@
       "noKey": "Created with the first release or refund.",
       "keyHint": "Publish this ID so others can confirm receipts came from your store. It is separate from your wallet keys."
     }
+  },
+  "supportChat": {
+    "title": "Support",
+    "subtitle": "Ask a question. We usually reply here.",
+    "open": "Open support chat",
+    "close": "Close support chat",
+    "help": "Help",
+    "empty": "Send a message and our team will reply in this window.",
+    "placeholder": "Write a message, or paste an image",
+    "name": "Name (optional)",
+    "email": "Email (optional)",
+    "attach": "Image",
+    "send": "Send",
+    "closed": "This conversation was closed. Send a message to reopen it.",
+    "loadFailed": "Could not load the conversation.",
+    "sendFailed": "Could not send the message.",
+    "uploadFailed": "Could not upload the image.",
+    "imageTooLarge": "Each image must be 5 MB or smaller."
   }
 }

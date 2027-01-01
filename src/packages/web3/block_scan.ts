@@ -41,6 +41,49 @@ export type NodeWalletAddressListResult = {
   page_size: number
 }
 
+export type RiskScreenResult = {
+  available: boolean
+  action: 'allow' | 'review' | 'block' | 'unavailable'
+  score: number
+  labels: string[]
+  reason: string
+  source: string
+  address: string
+  normalized: string
+  chain_id: number
+  expires_at: number
+}
+
+export type RiskTxScreenResult = {
+  available: boolean
+  action: 'allow' | 'review' | 'block' | 'unavailable'
+  from?: RiskScreenResult
+  to?: RiskScreenResult
+  hash?: string
+}
+
+export type RiskEntryItem = {
+  id: number
+  address: string
+  normalized: string
+  chain_id: number
+  list_type: string
+  source: string
+  reason: string
+  asset_hint: string
+  status: number
+}
+
+export type RiskStatus = {
+  enabled: boolean
+  ofac_enabled: boolean
+  ofac_ready: boolean
+  ofac_count: number
+  manual_count: number
+  last_ofac_sync: string
+  last_ofac_error: string
+}
+
 export class BLOCKSCAN {
   /** Empty when unset — callers treat missing config as a soft failure (no silent SaaS fallback). */
   static get baseUrl(): string {
@@ -356,6 +399,187 @@ export class BLOCKSCAN {
       return {
         ok: false,
         error: String(e?.response?.data?.message || e?.message || 'Failed to delete address'),
+      }
+    }
+  }
+
+  static async screenAddress(params: {
+    chainId: number
+    address: string
+  }): Promise<{ ok: boolean; data?: RiskScreenResult; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const response: any = await this.axiosInstance.post(this.baseUrl + '/risk/screenAddress', {
+        chain_id: params.chainId,
+        address: params.address,
+      })
+      if (response?.data?.code === 10200 && response.data.data) {
+        return { ok: true, data: response.data.data as RiskScreenResult }
+      }
+      return {
+        ok: false,
+        error: String(response?.data?.message || 'Failed to screen address'),
+      }
+    } catch (e: any) {
+      console.error(e)
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to screen address'),
+      }
+    }
+  }
+
+  static async screenTx(params: {
+    chainId: number
+    fromAddress?: string
+    toAddress?: string
+    hash?: string
+  }): Promise<{ ok: boolean; data?: RiskTxScreenResult; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const response: any = await this.axiosInstance.post(this.baseUrl + '/risk/screenTx', {
+        chain_id: params.chainId,
+        from_address: params.fromAddress || '',
+        to_address: params.toAddress || '',
+        hash: params.hash || '',
+      })
+      if (response?.data?.code === 10200 && response.data.data) {
+        return { ok: true, data: response.data.data as RiskTxScreenResult }
+      }
+      return {
+        ok: false,
+        error: String(response?.data?.message || 'Failed to screen transaction'),
+      }
+    } catch (e: any) {
+      console.error(e)
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to screen transaction'),
+      }
+    }
+  }
+
+  static async getRiskStatus(): Promise<{ ok: boolean; data?: RiskStatus; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const response: any = await this.axiosInstance.get(this.baseUrl + '/risk/status')
+      if (response?.data?.code === 10200 && response.data.data) {
+        return { ok: true, data: response.data.data as RiskStatus }
+      }
+      return { ok: false, error: String(response?.data?.message || 'Failed to load risk status') }
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to load risk status'),
+      }
+    }
+  }
+
+  static async listRiskEntries(params: {
+    chainId?: number
+    address?: string
+    listType?: string
+    source?: string
+    page?: number
+    pageSize?: number
+  }): Promise<{ ok: boolean; data?: { entries: RiskEntryItem[]; total: number; page: number; page_size: number }; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const query: Record<string, any> = {
+        page: params.page || 1,
+        page_size: params.pageSize || 20,
+      }
+      if (params.chainId) query.chain_id = params.chainId
+      if (params.address) query.address = params.address
+      if (params.listType) query.list_type = params.listType
+      if (params.source) query.source = params.source
+      const response: any = await this.axiosInstance.get(this.baseUrl + '/risk/entries', { params: query })
+      if (response?.data?.code === 10200 && response.data.data) {
+        return { ok: true, data: response.data.data }
+      }
+      return { ok: false, error: String(response?.data?.message || 'Failed to list risk entries') }
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to list risk entries'),
+      }
+    }
+  }
+
+  static async upsertRiskEntry(params: {
+    chainId?: number
+    address: string
+    listType: string
+    reason?: string
+  }): Promise<{ ok: boolean; data?: RiskEntryItem; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const response: any = await this.axiosInstance.post(this.baseUrl + '/risk/entries', {
+        chain_id: params.chainId || 0,
+        address: params.address,
+        list_type: params.listType,
+        reason: params.reason || '',
+      })
+      if (response?.data?.code === 10200 && response.data.data) {
+        return { ok: true, data: response.data.data as RiskEntryItem }
+      }
+      return { ok: false, error: String(response?.data?.message || 'Failed to save risk entry') }
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to save risk entry'),
+      }
+    }
+  }
+
+  static async deleteRiskEntry(params: {
+    id?: number
+    chainId?: number
+    address?: string
+  }): Promise<{ ok: boolean; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const response: any = await this.axiosInstance.post(this.baseUrl + '/risk/entries/delete', {
+        id: params.id || 0,
+        chain_id: params.chainId || 0,
+        address: params.address || '',
+      })
+      if (response?.data?.code === 10200) return { ok: true }
+      return { ok: false, error: String(response?.data?.message || 'Failed to delete risk entry') }
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to delete risk entry'),
+      }
+    }
+  }
+
+  static async syncRiskOfac(): Promise<{ ok: boolean; data?: RiskStatus; error?: string }> {
+    try {
+      if (!this.isConfigured) {
+        return { ok: false, error: 'BLOCKSCAN_BASE_URL is not configured' }
+      }
+      const response: any = await this.axiosInstance.post(this.baseUrl + '/risk/ofac/sync', {})
+      if (response?.data?.code === 10200 && response.data.data) {
+        return { ok: true, data: response.data.data as RiskStatus }
+      }
+      return { ok: false, error: String(response?.data?.message || 'Failed to sync OFAC list') }
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: String(e?.response?.data?.message || e?.message || 'Failed to sync OFAC list'),
       }
     }
   }

@@ -21,6 +21,7 @@ import {
 import HomeHeader from '../Home/HomeHeader'
 import HomeFooter from '../Home/HomeFooter'
 import { ThemeToggle } from '@/components/Common/ThemeToggle'
+import { SupportChatProvider } from '@/components/SupportChat/SupportChat'
 import { RouteType } from '@/utils/types'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
@@ -138,6 +139,7 @@ const Index = () => {
   )
 
   return (
+    <SupportChatProvider enableSidebar={Boolean(currentRoute?.enableSidebar)}>
     <div className="min-h-screen bg-background">
       {!skipShellMeta && (
         <MetaTags title={currentRoute?.title} noIndex={shouldNoIndexRoute(currentRoute)} />
@@ -258,6 +260,7 @@ const Index = () => {
         </button>
       </div>
     </div>
+    </SupportChatProvider>
   )
 }
 

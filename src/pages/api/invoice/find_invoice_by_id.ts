@@ -27,6 +27,7 @@ import {
   normalizeTimestampMs,
 } from '@/utils/invoice-format'
 import { loadCheckoutEscrowSummary } from '@/lib/escrow/decision'
+import { canOfferFunding } from '@/lib/invoice/usdc-funding'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -134,6 +135,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         paymentMethod: invoice.payment_method,
         destinationAddress: invoice.destination_address,
         paid: invoice.paid,
+        ...(process.env.NEXT_PUBLIC_INVOICE_USDC_FUNDING === 'bitpont' && canOfferFunding(invoice)
+          ? { fundingEligible: true }
+          : {}),
         sourceType: invoice.source_type,
         status: invoice.status,
         createdAt: invoice.created_at,
@@ -175,6 +179,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               platformPayoutId: invoice.platform_payout_id,
               beneficiaryPayoutId: invoice.beneficiary_payout_id,
               refundPayoutId: invoice.refund_payout_id,
+              amlStatus: invoice.aml_status,
+              amlReason: invoice.aml_reason,
             }
           : {}),
       },
