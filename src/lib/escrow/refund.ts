@@ -13,6 +13,7 @@ import { isFullEscrowRefund, remainingEscrowCryptoAmount } from './remaining'
 import { getOrCreateEscrowSettings, isEscrowPayoutsPaused } from './settings'
 import { LOCKED_TX_OPTIONS, lockInvoiceRow, type TxClient } from '@/lib/db/row-lock'
 import { closeOpenPayoutProposals } from '@/lib/payout/cancel-proposals'
+import { payoutScreeningGate, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export const REFUND_PHASE = {
   Held: 'held',
@@ -84,6 +85,7 @@ async function sumPhaseRefunds(
 
 /** Refund from Held (pre-release) or optionally post-release (treasury → buyer payout). */
 export async function refundInvoiceEscrow(input: RefundEscrowInput): Promise<RefundEscrowResult> {
+  let refundForceApproval = false
   const refundId = String(input.refundId || '').trim()
   if (!refundId || refundId.length > 128) {
     return { ok: false, message: 'Invalid refund_id' }
@@ -194,6 +196,17 @@ export async function refundInvoiceEscrow(input: RefundEscrowInput): Promise<Ref
     if (!ok) {
       return { ok: false, message: 'Invalid refund_address' }
     }
+    const refundScreen = payoutScreeningGate(
+      await screenStoreAddress({
+        network: preview.network,
+        chainId: preview.chain_id,
+        address: refundAddress,
+      })
+    )
+    if (refundScreen.reject) {
+      return { ok: false, message: refundScreen.reject }
+    }
+    refundForceApproval = refundScreen.forceApproval
   } else if (previewPhase === REFUND_PHASE.PostRelease) {
     return {
       ok: false,
@@ -364,7 +377,9 @@ export async function refundInvoiceEscrow(input: RefundEscrowInput): Promise<Ref
             amount: fiatAmount,
             crypto: invoice.crypto,
             crypto_amount: Number(refundCrypto),
-            payout_status: PAYOUT_STATUS.AwaitingPayment,
+            payout_status: refundForceApproval
+              ? PAYOUT_STATUS.AwaitingApproval
+              : PAYOUT_STATUS.AwaitingPayment,
             status: 1,
           },
         })

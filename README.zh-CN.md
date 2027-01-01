@@ -1,24 +1,29 @@
 <div align="center">
 
-[<img src="./docs/images/cryptopayserver.png" width="400" alt="Cryptopayserver logo">](https://cryptopayserver.online/)
+[<img src="./docs/images/cryptopayserver.png" width="96" alt="CryptoPayServer logo">](https://cryptopayserver.space/)
 
 # CryptoPayServer
 
 **面向商户的自托管多链支付网关**
 
-[官网](https://cryptopayserver.online) · [在线演示](https://cryptopayserver.online/login) · [常见问题](https://cryptopayserver.online/#faq) · [文档](https://docs.cryptopayserver.online) · [Telegram](https://t.me/cryptopayserver) · [Discord](https://discord.gg/JCMwAkaAdy) · [English](./README.md)
+[官网](https://cryptopayserver.space) · [登录](https://cryptopayserver.space/login) · [常见问题](https://cryptopayserver.space/#faq) · [文档](https://docs.cryptopayserver.space) · [GitHub](https://github.com/cryptopayserver00/cryptopayserver) · [Telegram](https://t.me/cryptopayserver) · [Discord](https://discord.gg/JCMwAkaAdy) · [English](./README.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Contributions Welcome](https://img.shields.io/badge/Contributions-Welcome-brightgreen.svg)](#贡献指南)
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](./.github/workflows/ci.yml)
 
 </div>
 
 **CryptoPayServer** 是一款免费、开源、可自托管的加密货币支付网关。
 在你自己的基础设施上运行发票、付款请求、Pull Payments、出款、报表与多链钱包——密钥归你，数据归你，没有托管抽成。
 
+托管站点是 [cryptopayserver.space](https://cryptopayserver.space)，文档在 [docs.cryptopayserver.space](https://docs.cryptopayserver.space)。`cryptopayserver.online` 会跳转到 `.space` 站点。
+
 <div align="center">
-  <img src="./docs/images/default.jpg" width="600" alt="CryptoPayServer dashboard preview">
+  <img src="./docs/images/home.png" width="720" alt="CryptoPayServer 首页">
+</div>
+
+<div align="center">
+  <img src="./docs/images/login.png" width="720" alt="CryptoPayServer 登录页">
 </div>
 
 ## 为什么选择 CryptoPayServer？
@@ -50,6 +55,7 @@
 - **报表（Reports）** — 店铺销售与支付报表
 - **Webhook** — 支付事件的签名回调通知
 - **托管** — 对已结算账单进行暂存、分账和退款，并提供操作记录与签名收据
+- **CREATE2 收款地址** — 在支持的 EVM / Tron 流程中为每张发票生成独立充值地址
 
 ### 钱包
 
@@ -67,6 +73,7 @@
 - 角色与权限，便于团队协作；**操作审计日志**（密钥 / 出款 / 托管 / 角色变更）
 - 账户安全：会话 Cookie、可选 **2FA（TOTP）**、SMTP 密码重置
 - 店铺 **API Key**（请求头 `X-API-Key`）用于建票、按 `order_id` 查询与 escrow 操作
+- 配置节点服务后，平台管理员可处理 **地址风控** 审核，并查看节点监听地址
 
 ### 插件
 
@@ -77,18 +84,19 @@
 
 ### 运维
 
-- 后台 **定时 Worker**：区块扫描，以及发票 / 付款请求 / 拉取付款过期处理
-- 健康检查：`GET /api/health`
-- 可选配置 CoinGecko、Tron、TON API Key，用于行情与链上数据
+- 后台 **定时 Worker**：扫链，以及发票 / 付款请求 / 拉取付款过期处理
+- 健康检查：`GET /api/health` 与 `HEAD /api/health`
+- 法币报价来自已配置的节点 API（`/api/cryptoPrice`）
+- 可选配置 Tron、TON API Key，用于链上数据
 - 多语言：`public/locales`（en、zh、ja、ko、es、fr、pt、ru、hi 等）
 
 ## 架构概览
 
 ```
-┌─────────────────┐     ┌──────────────────┐     ┌────────────┐
-│  Next.js 应用   │────▶│  MySQL (Prisma)  │     │  Blockscan │
-│  （API + 界面） │     └──────────────────┘     │  / RPC     │
-└────────▲────────┘                               └────────────┘
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────────┐
+│  Next.js 应用   │────▶│  MySQL (Prisma)  │     │  Node API           │
+│  （API + 界面） │────▶│                  │     │  BLOCKSCAN_BASE_URL │
+└────────▲────────┘     └──────────────────┘     └─────────────────────┘
          │ cron + x-cron-secret
 ┌────────┴────────┐
 │ schedule-worker │
@@ -97,20 +105,22 @@
 
 - **应用**：Next.js（React + API Routes）、Prisma、MySQL 8
 - **Worker**：`scripts/schedule-worker.mjs` 调用受保护的 `/api/schedule/*` 任务
+- **Node API**：通过 `BLOCKSCAN_BASE_URL` + `BLOCKSCAN_API_TOKEN` 做扫链、余额、报价、水龙头与地址筛查
 - **鉴权**：HTTP-only 会话 Cookie；部分发票接口支持 API Key；敏感路由带有 CSRF 与限流
 
 ## 环境要求
 
-- **Node.js** 20+（18+ 可能可用；CI 使用 20）
+- **Node.js** 24（推荐；Docker 镜像为 `node:24-bookworm-slim`。`package.json` 的 engines 仍允许更旧的 Node）
 - **Yarn** 1.x
 - **MySQL** 8.0+
+- **Node 服务**：链上结算、报价与水龙头依赖 `BLOCKSCAN_BASE_URL`
 - **Docker** + Docker Compose（生产环境推荐）
 
 ## 快速开始
 
-### 在线演示
+### 托管站点
 
-无需安装，先体验：**[在线演示](https://cryptopayserver.online/login)**
+打开 **[cryptopayserver.space](https://cryptopayserver.space)** 或 **[登录页](https://cryptopayserver.space/login)**。
 
 ### 本地开发
 
@@ -119,7 +129,8 @@ git clone https://github.com/cryptopayserver00/cryptopayserver.git
 cd cryptopayserver
 
 cp .env.example .env
-# 填写 SESSION_SECRET、ENCRYPTION_KEY、CRON_SECRET、DATABASE_URL、APP_BASE_URL 等
+# 填写 SESSION_SECRET、ENCRYPTION_KEY、CRON_SECRET、DATABASE_URL、APP_BASE_URL、
+# BLOCKSCAN_BASE_URL、BLOCKSCAN_API_TOKEN 等
 # 生成密钥：openssl rand -base64 48
 
 yarn install
@@ -133,7 +144,7 @@ yarn dev
 yarn dev:all
 ```
 
-浏览器打开 [http://127.0.0.1:8888](http://127.0.0.1:8888)。
+浏览器打开 [http://127.0.0.1:8888](http://127.0.0.1:8888)。把 `BLOCKSCAN_BASE_URL` 指向正在运行的节点 API（本地示例：`http://127.0.0.1:7777/api`）。
 
 常用命令：
 
@@ -149,14 +160,15 @@ yarn dev:all
 
 ### Docker（推荐）
 
-`docker-compose.yml` 会启动 **app**、**worker** 与 **MySQL**。Compose 使用名为 `shared-network` 的外部 Docker 网络。
+`docker-compose.yml` 会用 `viper00/cryptopayserver` 启动 **app**、**worker** 与 **MySQL**（具体 tag 以该文件当前固定值为准）。Compose 使用名为 `shared-network` 的外部 Docker 网络。
 
 ```bash
 git clone https://github.com/cryptopayserver00/cryptopayserver.git
 cd cryptopayserver
 
 cp .env.example .env.production
-# 配置 MYSQL_ROOT_PASSWORD、DB_*、SESSION_SECRET、ENCRYPTION_KEY、CRON_SECRET、APP_BASE_URL 等
+# 配置 MYSQL_ROOT_PASSWORD、DB_*、SESSION_SECRET、ENCRYPTION_KEY、CRON_SECRET、
+# APP_BASE_URL、BLOCKSCAN_BASE_URL、BLOCKSCAN_API_TOKEN 等
 
 docker network create shared-network   # 只需执行一次
 
@@ -179,19 +191,23 @@ docker compose --profile migrate run --rm migrate
 | `CRON_SECRET` | 校验定时 Worker（≥ 16 字符） |
 | `DATABASE_URL` | Prisma MySQL 连接串 |
 | `APP_BASE_URL` | 对外访问根地址（密码重置邮件等；不从 `Host` 推断） |
+| `NEXT_PUBLIC_SITE_URL` | 可选，canonical / Open Graph 根地址（默认跟随 `APP_BASE_URL`） |
 | `DISABLE_PUBLIC_REGISTRATION` | 设为 `true` 关闭公开注册 |
 | `NEXT_PUBLIC_DISABLE_PUBLIC_REGISTRATION` | 可选 UI 镜像：关闭注册入口链接 |
 | `CORS_ORIGIN` | 可选，逗号分隔的跨域白名单 |
 | `TRUST_PROXY` | 仅在可信反向代理后设为 `true` |
-| `REDIS_URL` | 可选 Redis，用于多实例限流（空则用内存）。若已设置但不可达，`/api/health` 仍为 200（`status: degraded`）。Compose：`docker compose --profile redis up` |
+| `REDIS_URL` | 可选 Redis，用于多实例限流与定时锁（空则用内存）。若已设置但不可达，`/api/health` 仍为 200（`status: degraded`）。Compose：`docker compose --profile redis up` |
+| `REQUIRE_REDIS` | 多实例生产环境设为 `true`，缺少 `REDIS_URL` 时启动 / `yarn validate:env` 失败 |
 | `FORCE_SECURE_COOKIES` | 非 production 也强制 Secure Cookie（`APP_BASE_URL` 为 https 时也会自动开启） |
 | `USE_HOST_PREFIX_COOKIES` | 可选 `__Host-` 会话 Cookie 名（仅 HTTPS apex；开启后需重新登录） |
 | `ALLOW_LEGACY_PLAINTEXT_API_KEYS` | 仅非生产迁移：临时接受明文 API Key 并自动改哈希（production 下忽略） |
 | `ENABLE_SCHEDULE_WORKER` / `SCHEDULE_BASE_URL` | Worker 开关与任务基址 |
 | `SMTP_*` | 可选系统 SMTP（密码重置） |
-| `BLOCKSCAN_BASE_URL` | 区块链扫描 / 水龙头 API |
+| `BLOCKSCAN_BASE_URL` | 节点 / 扫链 API 根地址，需包含 `/api` |
+| `BLOCKSCAN_API_TOKEN` | 节点 API Token（`X-API-Token`），需与节点 `security.api-token` 一致 |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect（Reown）项目 ID |
-| `COINGECKO_AUTH` / `TRON_API_KEY_*` / `TON_API_KEY` | 可选第三方 API |
+| `TRON_API_KEY_*` / `TON_API_KEY` | 可选第三方链上 API |
+| `ALCHEMY_API_KEY` | 可选，用于 My Assets 的 NFT 索引 |
 
 切勿提交真实的 `.env` / `.env.production`（已在 `.gitignore` 中忽略），以 `.env.example` 作为模板即可。
 
@@ -210,23 +226,18 @@ docker compose --profile migrate run --rm migrate
 
 欢迎各种形式的贡献：修 bug、加功能、写文档、做翻译。
 
-- [报告问题](https://github.com/cryptopayserver00/cryptopayserver/issues/new?template=bug_report.md)
-- [功能建议](https://github.com/cryptopayserver00/cryptopayserver/issues/new?template=feature_request.md)
+- [报告问题](https://github.com/cryptopayserver00/cryptopayserver/issues/new)
 - [提交 PR](https://github.com/cryptopayserver00/cryptopayserver/pulls)
 - [协助翻译](./public/locales)
 
-CI 会在 `main` / `master` 与 PR 上执行：安装依赖 → Prisma generate → typecheck → lint → 测试 → build。
+提交 PR 前请先在本地跑 `yarn test`、`yarn lint` 与 `yarn typecheck`。
 
-## 赞助
+## 隐私
 
-喜欢 CryptoPayServer？欢迎 [在 GitHub 上赞助](https://github.com/sponsors/cryptopayserver00)，帮助项目持续成长。
-
-## 隐私政策
-
-CryptoPayServer 是自托管软件，数据保存在你自己的基础设施上，无遥测、无内置追踪。详情见 [隐私政策](https://cryptopayserver.online/privacy)。
+CryptoPayServer 是自托管软件，商户数据保存在你自己运行的基础设施上。应用本身不含遥测或内置第三方统计。托管站点的运营者仍需自行负责所配置的服务器、日志与邮件。
 
 ## 许可证
 
-© 2025–2026 [CryptoPayServer](https://cryptopayserver.online)
+© 2025–2027 [CryptoPayServer](https://cryptopayserver.space)
 
 基于 [MIT 许可证](./LICENSE) 开源。

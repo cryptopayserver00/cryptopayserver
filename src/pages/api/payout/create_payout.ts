@@ -18,6 +18,7 @@ import { CHAINS } from '@/packages/constants/blockchain'
 import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import { createPullPaymentClaim } from '@/lib/payout/claim-pull-payment'
+import { payoutScreeningGate, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -84,6 +85,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const addressOk = await WEB3.checkAddress(network === 1, chainId as CHAINS, address)
     if (!addressOk) {
       return res.status(200).json({ message: 'Invalid chain address', result: false, data: null })
+    }
+
+    const screening = payoutScreeningGate(
+      await screenStoreAddress({ network, chainId, address })
+    )
+    if (screening.reject) {
+      return res.status(200).json({ message: screening.reject, result: false, data: null })
     }
 
     const pullPreview = await prisma.pull_payments.findFirst({

@@ -7,6 +7,8 @@ import { prisma } from '@/lib/prisma'
 import { LOCKED_TX_OPTIONS, lockPullPaymentRow } from '@/lib/db/row-lock'
 import { BigCmp, BigIsPositive, BigSub, GenerateOrderIDByTime } from '@/utils/number'
 
+import { payoutScreeningGate, screenStoreAddress } from '@/lib/risk/address-screen'
+
 export type ClaimPullPaymentInput = {
   externalPaymentId: number
   network: number
@@ -108,10 +110,21 @@ export async function createPullPaymentClaim(
       return { error: 'Amount exceeds remaining pull payment balance' as const }
     }
 
+    const screening = payoutScreeningGate(
+      await screenStoreAddress({
+        network: input.network,
+        chainId: input.chainId,
+        address: input.address,
+      })
+    )
+    if (screening.reject) {
+      return { error: screening.reject }
+    }
+
     const payoutStatus =
-      pull_payment.show_auto_approve_claim === 1
-        ? PAYOUT_STATUS.AwaitingPayment
-        : PAYOUT_STATUS.AwaitingApproval
+      screening.forceApproval || pull_payment.show_auto_approve_claim !== 1
+        ? PAYOUT_STATUS.AwaitingApproval
+        : PAYOUT_STATUS.AwaitingPayment
 
     const payout = await tx.payouts.create({
       data: {

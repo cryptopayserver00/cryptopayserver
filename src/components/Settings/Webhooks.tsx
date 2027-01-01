@@ -152,7 +152,7 @@ export const Webhooks = () => {
               id: 'verify',
               title: t('settings.webhooks.guide.steps.verify.title'),
               description: t('settings.webhooks.guide.steps.verify.description'),
-              href: 'https://docs.cryptopayserver.online/features/webhooks',
+              href: 'https://docs.cryptopayserver.space/features/webhooks',
               markable: true,
             },
             {

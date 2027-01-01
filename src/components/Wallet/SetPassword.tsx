@@ -137,7 +137,7 @@ const SetPassword = () => {
           <AlertDescription>
             Use a strong unique password. You’ll need your account password to confirm this change.{' '}
             <Link
-              href="https://docs.cryptopayserver.online"
+              href="https://docs.cryptopayserver.space"
               target="_blank"
               rel="noreferrer"
               className="font-medium underline underline-offset-2"

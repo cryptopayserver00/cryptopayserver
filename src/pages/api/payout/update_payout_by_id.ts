@@ -31,6 +31,7 @@ import { BigAdd, BigGte, BigIsPositive, RoundToTokenDecimals } from '@/utils/num
 import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
 import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
 import { closeOpenPayoutProposals } from '@/lib/payout/cancel-proposals'
+import { outboundBlockMessage, screenStoreAddress } from '@/lib/risk/address-screen'
 
 const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
   [PAYOUT_STATUS.AwaitingApproval]: new Set([
@@ -109,6 +110,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     let statusAfter = updateData.payout_status || owned.payout_status
+
+    if (
+      statusAfter === PAYOUT_STATUS.AwaitingPayment ||
+      statusAfter === PAYOUT_STATUS.InProgress ||
+      statusAfter === PAYOUT_STATUS.Completed
+    ) {
+      const payoutScreen = await screenStoreAddress({
+        network: owned.network,
+        chainId: owned.chain_id,
+        address: owned.address,
+      })
+      const payoutBlock = outboundBlockMessage(payoutScreen)
+      if (payoutBlock) {
+        return res.status(200).json({ message: payoutBlock, result: false, data: null })
+      }
+    }
 
     const tokenDecimals = resolveInvoiceCryptoDecimals({
       crypto: owned.crypto,

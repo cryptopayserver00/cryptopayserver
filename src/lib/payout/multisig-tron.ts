@@ -16,6 +16,7 @@ import {
   isExecutablePayoutStatus,
 } from '@/lib/payout/cancel-proposals'
 import type { Types } from 'tronweb'
+import { outboundBlockMessage, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export type ProposalSignature = {
   address: string
@@ -120,6 +121,16 @@ export async function proposeTronMultisigPayout(params: {
   )
   if (!fromOk || !toOk) {
     return { ok: false as const, message: 'Invalid from/to address' }
+  }
+
+  const destScreen = await screenStoreAddress({
+    network: payout.network,
+    chainId: payout.chain_id,
+    address: payout.address,
+  })
+  const destBlock = outboundBlockMessage(destScreen)
+  if (destBlock) {
+    return { ok: false as const, message: destBlock }
   }
 
   const permissionId = Number(setting.multisig_permission_id || 2)
@@ -334,6 +345,16 @@ export async function broadcastTronMultisigProposal(params: {
 
   if (proposal.proposal_status === PAYOUT_PROPOSAL_STATUS.Broadcast && proposal.tx) {
     return { ok: true as const, idempotent: true, txHash: proposal.tx, proposal }
+  }
+
+  const broadcastScreen = await screenStoreAddress({
+    network: proposal.network,
+    chainId: proposal.chain_id,
+    address: proposal.to_address,
+  })
+  const broadcastBlock = outboundBlockMessage(broadcastScreen)
+  if (broadcastBlock) {
+    return { ok: false as const, message: broadcastBlock }
   }
 
   const executable = await prisma.$transaction(async (tx) => {

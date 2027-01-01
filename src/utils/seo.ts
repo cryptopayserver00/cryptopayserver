@@ -45,7 +45,7 @@ export function getSiteOrigin(req?: {
     return window.location.origin
   }
 
-  return 'https://cryptopayserver.online'
+  return 'https://cryptopayserver.space'
 }
 
 export function toAbsoluteUrl(pathOrUrl: string, origin = getSiteOrigin()): string {

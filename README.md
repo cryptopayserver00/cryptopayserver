@@ -1,24 +1,29 @@
 <div align="center">
 
-[<img src="./docs/images/cryptopayserver.png" width="400" alt="Cryptopayserver logo">](https://cryptopayserver.online/)
+[<img src="./docs/images/cryptopayserver.png" width="96" alt="CryptoPayServer logo">](https://cryptopayserver.space/)
 
 # CryptoPayServer
 
 **Self-hosted multi-chain payment rails for merchants**
 
-[Website](https://cryptopayserver.online) · [Live Demo](https://cryptopayserver.online/login) · [FAQ](https://cryptopayserver.online/#faq) · [Docs](https://docs.cryptopayserver.online) · [Telegram](https://t.me/cryptopayserver) · [Discord](https://discord.gg/JCMwAkaAdy) · [中文](./README.zh-CN.md)
+[Website](https://cryptopayserver.space) · [Sign in](https://cryptopayserver.space/login) · [FAQ](https://cryptopayserver.space/#faq) · [Docs](https://docs.cryptopayserver.space) · [GitHub](https://github.com/cryptopayserver00/cryptopayserver) · [Telegram](https://t.me/cryptopayserver) · [Discord](https://discord.gg/JCMwAkaAdy) · [中文](./README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Contributions Welcome](https://img.shields.io/badge/Contributions-Welcome-brightgreen.svg)](#contributing)
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](./.github/workflows/ci.yml)
 
 </div>
 
 **CryptoPayServer** is a free, open-source, self-hosted cryptocurrency payment gateway.  
 Run invoices, payment requests, pull payments, payouts, reporting, and multi-chain wallets on infrastructure you control — your keys, your data, no custodian fees.
 
+The hosted instance is [cryptopayserver.space](https://cryptopayserver.space). Documentation lives at [docs.cryptopayserver.space](https://docs.cryptopayserver.space). `cryptopayserver.online` redirects to the `.space` site.
+
 <div align="center">
-  <img src="./docs/images/default.jpg" width="600" alt="CryptoPayServer dashboard preview">
+  <img src="./docs/images/home.png" width="720" alt="CryptoPayServer homepage">
+</div>
+
+<div align="center">
+  <img src="./docs/images/login.png" width="720" alt="CryptoPayServer sign-in page">
 </div>
 
 ## Why CryptoPayServer?
@@ -50,6 +55,7 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 - **Reports** — sales and payment reporting for stores
 - **Webhooks** — signed notifications for payment events
 - **Escrow** — hold, split, and refund settled invoices, with decision records and signed receipts
+- **CREATE2 deposits** — per-invoice deposit addresses on supported EVM / Tron flows
 
 ### Wallets
 
@@ -67,6 +73,7 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 - Roles & permissions for team access; **operation audit log** for key / payout / escrow / role changes
 - Account security: session cookies, optional **2FA (TOTP)**, password reset via SMTP
 - Store **API keys** (`X-API-Key`) for invoice create, lookup by `order_id`, and escrow actions
+- Platform admins can review **address risk** holds and node watch addresses when a node service is configured
 
 ### Plugins
 
@@ -77,18 +84,19 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 
 ### Operations
 
-- Background **schedule worker** for block scanning and invoice / request / pull-payment expiration
-- Health endpoint: `GET /api/health`
-- Optional CoinGecko, Tron, and TON API keys for rates and chain data
+- Background **schedule worker** for chain scanning and invoice / request / pull-payment expiration
+- Health endpoint: `GET /api/health` and `HEAD /api/health`
+- Fiat quotes come from the configured node API (`/api/cryptoPrice`)
+- Optional Tron and TON API keys for chain data
 - i18n locales under `public/locales` (en, zh, ja, ko, es, fr, pt, ru, hi, …)
 
 ## Architecture
 
 ```
-┌─────────────────┐     ┌──────────────────┐     ┌────────────┐
-│  Next.js app    │────▶│  MySQL (Prisma)  │     │  Blockscan │
-│  (API + UI)     │     └──────────────────┘     │  / RPCs    │
-└────────▲────────┘                               └────────────┘
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────────┐
+│  Next.js app    │────▶│  MySQL (Prisma)  │     │  Node API           │
+│  (API + UI)     │────▶│                  │     │  BLOCKSCAN_BASE_URL │
+└────────▲────────┘     └──────────────────┘     └─────────────────────┘
          │ cron + x-cron-secret
 ┌────────┴────────┐
 │ schedule-worker │
@@ -97,20 +105,22 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 
 - **App**: Next.js (React + API routes), Prisma ORM, MySQL 8
 - **Worker**: `scripts/schedule-worker.mjs` calls secured `/api/schedule/*` jobs
+- **Node API**: chain scan, balances, quotes, faucet, and address screening via `BLOCKSCAN_BASE_URL` + `BLOCKSCAN_API_TOKEN`
 - **Auth**: HTTP-only session cookies; API key auth for selected invoice endpoints; CSRF and rate limiting on sensitive routes
 
 ## Requirements
 
-- **Node.js** 20+ (18+ may work; CI uses 20)
+- **Node.js** 24 recommended (Docker image is `node:24-bookworm-slim`; `package.json` engines still allow older Node)
 - **Yarn** 1.x
 - **MySQL** 8.0+
+- **Node service** for on-chain settlement, quotes, and faucet (`BLOCKSCAN_BASE_URL`)
 - **Docker** + Docker Compose (recommended for production)
 
 ## Quick start
 
-### Live demo
+### Hosted instance
 
-Try without installing: **[Live Demo](https://cryptopayserver.online/login)**
+Open the public site: **[cryptopayserver.space](https://cryptopayserver.space)** or **[Sign in](https://cryptopayserver.space/login)**.
 
 ### Local development
 
@@ -119,7 +129,8 @@ git clone https://github.com/cryptopayserver00/cryptopayserver.git
 cd cryptopayserver
 
 cp .env.example .env
-# Fill SESSION_SECRET, ENCRYPTION_KEY, CRON_SECRET, DATABASE_URL, APP_BASE_URL, etc.
+# Fill SESSION_SECRET, ENCRYPTION_KEY, CRON_SECRET, DATABASE_URL, APP_BASE_URL,
+# BLOCKSCAN_BASE_URL, BLOCKSCAN_API_TOKEN, etc.
 # Generate secrets: openssl rand -base64 48
 
 yarn install
@@ -133,7 +144,7 @@ yarn dev
 yarn dev:all
 ```
 
-Open [http://127.0.0.1:8888](http://127.0.0.1:8888).
+Open [http://127.0.0.1:8888](http://127.0.0.1:8888). Point `BLOCKSCAN_BASE_URL` at a running node API (local example: `http://127.0.0.1:7777/api`).
 
 Useful scripts:
 
@@ -149,14 +160,15 @@ Useful scripts:
 
 ### Docker (recommended)
 
-`docker-compose.yml` runs **app**, **worker**, and **MySQL**. The compose file expects an external Docker network named `shared-network`.
+`docker-compose.yml` runs **app**, **worker**, and **MySQL** from `viper00/cryptopayserver` (tag currently pinned in that file). The compose file expects an external Docker network named `shared-network`.
 
 ```bash
 git clone https://github.com/cryptopayserver00/cryptopayserver.git
 cd cryptopayserver
 
 cp .env.example .env.production
-# Set MYSQL_ROOT_PASSWORD, DB_*, SESSION_SECRET, ENCRYPTION_KEY, CRON_SECRET, APP_BASE_URL, …
+# Set MYSQL_ROOT_PASSWORD, DB_*, SESSION_SECRET, ENCRYPTION_KEY, CRON_SECRET,
+# APP_BASE_URL, BLOCKSCAN_BASE_URL, BLOCKSCAN_API_TOKEN, …
 
 docker network create shared-network   # once
 
@@ -179,6 +191,7 @@ Copy [`.env.example`](./.env.example) to `.env` (local) or `.env.production` (Do
 | `CRON_SECRET` | Authenticates schedule worker (≥ 16 chars) |
 | `DATABASE_URL` | Prisma MySQL URL |
 | `APP_BASE_URL` | Public base URL (password-reset links; never derived from `Host`) |
+| `NEXT_PUBLIC_SITE_URL` | Optional canonical / Open Graph origin (defaults to `APP_BASE_URL`) |
 | `DISABLE_PUBLIC_REGISTRATION` | Set `true` to close public signup |
 | `NEXT_PUBLIC_DISABLE_PUBLIC_REGISTRATION` | Optional UI mirror to hide Register links when signup is closed |
 | `CORS_ORIGIN` | Optional comma-separated allowed origins |
@@ -190,9 +203,11 @@ Copy [`.env.example`](./.env.example) to `.env` (local) or `.env.production` (Do
 | `ALLOW_LEGACY_PLAINTEXT_API_KEYS` | Non-prod migration only: accept plaintext API keys and re-hash on use (ignored in production) |
 | `ENABLE_SCHEDULE_WORKER` / `SCHEDULE_BASE_URL` | Worker on/off and job base URL |
 | `SMTP_*` | Optional system SMTP for password reset |
-| `BLOCKSCAN_BASE_URL` | Blockchain scan / faucet API |
+| `BLOCKSCAN_BASE_URL` | Node / chain-scan API base, including `/api` |
+| `BLOCKSCAN_API_TOKEN` | Node API token (`X-API-Token`); must match the node `security.api-token` |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect (Reown) project id |
-| `COINGECKO_AUTH` / `TRON_API_KEY_*` / `TON_API_KEY` | Optional third-party APIs |
+| `TRON_API_KEY_*` / `TON_API_KEY` | Optional third-party chain APIs |
+| `ALCHEMY_API_KEY` | Optional NFT indexing on My Assets |
 
 Never commit real `.env` / `.env.production` files (they are gitignored). Keep `.env.example` as the template.
 
@@ -211,23 +226,18 @@ Never commit real `.env` / `.env.production` files (they are gitignored). Keep `
 
 Contributions of all kinds are welcome — bug fixes, features, docs, and translations.
 
-- [Report bugs](https://github.com/cryptopayserver00/cryptopayserver/issues/new?template=bug_report.md)
-- [Suggest features](https://github.com/cryptopayserver00/cryptopayserver/issues/new?template=feature_request.md)
+- [Report bugs](https://github.com/cryptopayserver00/cryptopayserver/issues/new)
 - [Pull requests](https://github.com/cryptopayserver00/cryptopayserver/pulls)
 - [Translations](./public/locales)
 
-CI runs install → Prisma generate → typecheck → lint → tests → build on `main` / `master` and pull requests.
-
-## Sponsors
-
-Love CryptoPayServer? [Sponsor us on GitHub](https://github.com/sponsors/cryptopayserver00) to help the project grow.
+Run `yarn test`, `yarn lint`, and `yarn typecheck` locally before opening a pull request.
 
 ## Privacy
 
-CryptoPayServer is self-hosted: your data stays on your infrastructure. There is no telemetry or built-in tracking. See the [Privacy Policy](https://cryptopayserver.online/privacy).
+CryptoPayServer is self-hosted: merchant data stays on the infrastructure you run. The app ships without telemetry or built-in third-party analytics. Hosted-instance operators remain responsible for the servers, logs, and mail they configure.
 
 ## License
 
-© 2025–2026 [CryptoPayServer](https://cryptopayserver.online)
+© 2025–2027 [CryptoPayServer](https://cryptopayserver.space)
 
 Open-source software under the [MIT License](./LICENSE).

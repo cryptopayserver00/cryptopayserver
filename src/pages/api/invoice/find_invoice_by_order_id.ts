@@ -117,6 +117,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         hash: invoice.hash,
         fromAddress: invoice.from_address,
         toAddress: invoice.to_address,
+        amlStatus: invoice.aml_status,
+        amlReason: invoice.aml_reason,
         blockTimestamp: normalizeTimestampMs(invoice.block_timestamp),
         lightningInvoice: invoice.lightning_invoice,
         lightningUrl: invoice.lightning_url,

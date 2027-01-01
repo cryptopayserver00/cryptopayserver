@@ -54,6 +54,8 @@ export interface OrderType {
   fromAddress: string
   toAddress: string
   hash: string
+  amlStatus?: string
+  amlReason?: string | null
   blockTimestamp: number
   network: number
   chainId: number

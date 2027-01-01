@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth'
 import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
 import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { outboundBlockMessage, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -142,6 +143,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const token = FindTokenByChainIdsAndSymbol(WEB3.getChainIds(address.network === 1, chainId), coin)
     if (!token) {
       return res.status(200).json({ message: 'Invalid coin', result: false, data: null })
+    }
+
+    const sendScreen = await screenStoreAddress({
+      network,
+      chainId,
+      address: String(toAddress || ''),
+    })
+    const sendBlock = outboundBlockMessage(sendScreen)
+    if (sendBlock) {
+      return res.status(200).json({ message: sendBlock, result: false, data: null })
     }
 
     const parsedGasLimit = Number(gasLimit)

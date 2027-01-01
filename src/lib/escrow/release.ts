@@ -16,6 +16,7 @@ import { assertBeneficiaryAllowed } from './allowlist'
 import { isEscrowPayoutsPaused } from './settings'
 import { WEB3 } from '@/packages/web3'
 import { CHAINS } from '@/packages/constants/blockchain'
+import { payoutScreeningGate, screenStoreAddress } from '@/lib/risk/address-screen'
 import { LOCKED_TX_OPTIONS, lockInvoiceRow, type TxClient } from '@/lib/db/row-lock'
 
 export type ReleaseEscrowInput = {
@@ -49,6 +50,7 @@ async function createEscrowPayout(
     amount: number
     crypto: string
     cryptoAmount: number
+    payoutStatus?: string
   }
 ) {
   const payoutId = GenerateOrderIDByTime()
@@ -66,7 +68,7 @@ async function createEscrowPayout(
       amount: params.amount,
       crypto: params.crypto,
       crypto_amount: params.cryptoAmount,
-      payout_status: PAYOUT_STATUS.AwaitingPayment,
+      payout_status: params.payoutStatus || PAYOUT_STATUS.AwaitingPayment,
       status: 1,
     },
   })
@@ -149,6 +151,7 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
     return { ok: false, message: 'platform_fee_bps must be 0–10000' }
   }
   const createPayouts = input.createPayouts !== false
+  const previewForceApproval = { platform: false, beneficiary: false }
 
   if (createPayouts) {
     if (!platformAddress) {
@@ -169,6 +172,25 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
     )
     if (!platformOk) return { ok: false, message: 'Invalid platform_address' }
     if (!beneficiaryOk) return { ok: false, message: 'Invalid beneficiary_address' }
+
+    const platformScreen = payoutScreeningGate(
+      await screenStoreAddress({
+        network: preview.network,
+        chainId: preview.chain_id,
+        address: platformAddress,
+      })
+    )
+    if (platformScreen.reject) return { ok: false, message: platformScreen.reject }
+    const beneficiaryScreen = payoutScreeningGate(
+      await screenStoreAddress({
+        network: preview.network,
+        chainId: preview.chain_id,
+        address: beneficiaryAddress,
+      })
+    )
+    if (beneficiaryScreen.reject) return { ok: false, message: beneficiaryScreen.reject }
+    previewForceApproval.platform = platformScreen.forceApproval
+    previewForceApproval.beneficiary = beneficiaryScreen.forceApproval
   }
 
   try {
@@ -253,6 +275,9 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
           amount: fiatPlatform,
           crypto: invoice.crypto,
           cryptoAmount: Number(split.platformCryptoAmount),
+          payoutStatus: previewForceApproval.platform
+            ? PAYOUT_STATUS.AwaitingApproval
+            : PAYOUT_STATUS.AwaitingPayment,
         })
         const beneficiaryPayout = await createEscrowPayout(tx, {
           userId: ownerId,
@@ -266,6 +291,9 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
           amount: fiatBeneficiary,
           crypto: invoice.crypto,
           cryptoAmount: Number(split.beneficiaryCryptoAmount),
+          payoutStatus: previewForceApproval.beneficiary
+            ? PAYOUT_STATUS.AwaitingApproval
+            : PAYOUT_STATUS.AwaitingPayment,
         })
         platformPayoutId = platformPayout.payout_id
         beneficiaryPayoutId = beneficiaryPayout.payout_id

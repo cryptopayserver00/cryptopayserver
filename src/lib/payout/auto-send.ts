@@ -23,6 +23,7 @@ import { createStoreNotification } from '@/lib/notifications/notify'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { BigIsPositive } from '@/utils/number'
 import { writeOperationLog } from '@/lib/audit/write-operation-log'
+import { outboundBlockMessage, screenStoreAddress } from '@/lib/risk/address-screen'
 
 export type AutoSendResultItem = {
   payoutId: string
@@ -70,6 +71,21 @@ export async function executeEoaPayoutAutoSend(params: {
       storeId: payout.store_id,
       ok: false,
       message: 'Payout already has a tx',
+    }
+  }
+
+  const autoSendScreen = await screenStoreAddress({
+    network: payout.network,
+    chainId: payout.chain_id,
+    address: payout.address,
+  })
+  const autoSendBlock = outboundBlockMessage(autoSendScreen)
+  if (autoSendBlock) {
+    return {
+      payoutId: payoutIdStr,
+      storeId: payout.store_id,
+      ok: false,
+      message: autoSendBlock,
     }
   }
 

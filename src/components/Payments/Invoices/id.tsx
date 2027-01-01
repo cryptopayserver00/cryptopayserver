@@ -276,6 +276,15 @@ const PaymentInvoiceDetails = () => {
                 value={
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {renderStatusBadge(order.orderStatus)}
+                    {order.amlStatus &&
+                    !['none', 'clear'].includes(String(order.amlStatus)) ? (
+                      <Badge
+                        variant="outline"
+                        className="font-normal border-red-500/40 text-red-700 dark:text-red-400"
+                      >
+                        AML {order.amlStatus}
+                      </Badge>
+                    ) : null}
                     {order.escrowStatus &&
                     String(order.escrowStatus).toLowerCase() !== 'none' ? (
                       <Badge

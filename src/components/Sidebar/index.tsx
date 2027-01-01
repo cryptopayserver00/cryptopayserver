@@ -600,6 +600,14 @@ const HomeSidebar = ({
                 </p>
               </div>
               <NavItem
+                href="/admin/risk"
+                icon={<Shield size={18} />}
+                label="Address risk"
+                active={router.pathname === '/admin/risk'}
+                collapsed={iconOnly}
+                onNavigate={closeMobile}
+              />
+              <NavItem
                 href="/admin/node-addresses"
                 icon={<Shield size={18} />}
                 label="Node Addresses"

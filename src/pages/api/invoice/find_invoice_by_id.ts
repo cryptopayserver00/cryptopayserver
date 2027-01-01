@@ -175,6 +175,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               platformPayoutId: invoice.platform_payout_id,
               beneficiaryPayoutId: invoice.beneficiary_payout_id,
               refundPayoutId: invoice.refund_payout_id,
+              amlStatus: invoice.aml_status,
+              amlReason: invoice.aml_reason,
             }
           : {}),
       },

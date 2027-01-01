@@ -199,6 +199,10 @@ model invoices {
   from_address        String?
   to_address          String?
   block_timestamp     BigInt?
+  /// none | clear | review | blocked | unavailable
+  aml_status          String   @default("none") @db.VarChar(32)
+  aml_reason          String?  @db.VarChar(512)
+  aml_screened_at     DateTime?
 
   @@index([order_status, status])
   @@index([store_id, status])
