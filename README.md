@@ -216,7 +216,8 @@ default checkout. Changing this option requires rebuilding the app.
 On an unpaid native USDC invoice on Base or Avalanche mainnet, a customer can
 check the invoice and their connected wallet's balance. Only a verified shortfall
 exposes the optional Bitpont market previews: ETH or AVAX swaps and USDC bridges
-from Arbitrum to Base or Base to Avalanche. The swap choice also requires a
+from Solana or BNB Smart Chain (Binance-Peg USDC) to either network, plus
+Arbitrum to Base or Base to Avalanche. The swap choice also requires a
 positive native balance. Checks use the invoice server and the wallet's read-only
 RPC; external links carry no invoice details or wallet address. Bitpont and
 network fees may apply. Check fresh route availability, fund the payer's own

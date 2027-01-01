@@ -15,6 +15,9 @@ required for the native-to-USDC swap choice. The short check expires within
 - Avalanche: review an AVAX-to-USDC swap or a Base-to-Avalanche USDC bridge
   preview.
 
+Both networks also offer bridge previews from Solana (USDC) and BNB Smart
+Chain (Binance-Peg USDC).
+
 The bridge links are indicative previews, not guarantees of executable
 routes. Check fresh availability, the minimum received, gas and fees. Users
 can choose any funding provider. The balance check uses the wallet network's
