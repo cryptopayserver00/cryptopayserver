@@ -150,28 +150,36 @@ export async function getOrCreateEscrowSettings(
   })
   if (existing) return existing as EscrowSettingsRow
 
-  return prisma.escrow_settings.create({
-    data: {
-      user_id: ownerUserId,
-      store_id: storeId,
-      enabled: 2,
-      deposit_mode: DEPOSIT_MODE.Fixed,
-      platform_fee_bps: 2000,
-      platform_address: '',
-      allow_payout_before_release: 2,
-      create2_factory_address: '',
-      create2_implementation_address: '',
-      create2_treasury_address: '',
-      create2_by_network: '{}',
-      beneficiary_allowlist: '[]',
-      require_beneficiary_allowlist: 2,
-      payouts_paused: 2,
-      auto_sweep: 2,
-      require_api_reason: 2,
-      share_receipts_on_checkout: 2,
-      status: 1,
-    },
-  }) as Promise<EscrowSettingsRow>
+  try {
+    return (await prisma.escrow_settings.create({
+      data: {
+        user_id: ownerUserId,
+        store_id: storeId,
+        enabled: 2,
+        deposit_mode: DEPOSIT_MODE.Fixed,
+        platform_fee_bps: 2000,
+        platform_address: '',
+        allow_payout_before_release: 2,
+        create2_factory_address: '',
+        create2_implementation_address: '',
+        create2_treasury_address: '',
+        create2_by_network: '{}',
+        beneficiary_allowlist: '[]',
+        require_beneficiary_allowlist: 2,
+        payouts_paused: 2,
+        auto_sweep: 2,
+        require_api_reason: 2,
+        share_receipts_on_checkout: 2,
+        status: 1,
+      },
+    })) as EscrowSettingsRow
+  } catch (e) {
+    const raced = await prisma.escrow_settings.findFirst({
+      where: { store_id: storeId, status: 1 },
+    })
+    if (raced) return raced as EscrowSettingsRow
+    throw e
+  }
 }
 
 export function isEscrowEnabled(settings: Pick<EscrowSettingsRow, 'enabled'> | null | undefined) {

@@ -16,6 +16,7 @@ import { assertBeneficiaryAllowed } from './allowlist'
 import { isEscrowPayoutsPaused } from './settings'
 import { WEB3 } from '@/packages/web3'
 import { CHAINS } from '@/packages/constants/blockchain'
+import { LOCKED_TX_OPTIONS, lockInvoiceRow, type TxClient } from '@/lib/db/row-lock'
 
 export type ReleaseEscrowInput = {
   storeId: number
@@ -34,21 +35,24 @@ export type ReleaseEscrowResult =
   | { ok: true; invoice: Awaited<ReturnType<typeof prisma.invoices.findFirst>>; idempotent: boolean }
   | { ok: false; message: string }
 
-async function createEscrowPayout(params: {
-  userId: number
-  storeId: number
-  chainId: number
-  network: number
-  externalPaymentId: number
-  address: string
-  sourceType: string
-  currency: string
-  amount: number
-  crypto: string
-  cryptoAmount: number
-}) {
+async function createEscrowPayout(
+  tx: TxClient,
+  params: {
+    userId: number
+    storeId: number
+    chainId: number
+    network: number
+    externalPaymentId: number
+    address: string
+    sourceType: string
+    currency: string
+    amount: number
+    crypto: string
+    cryptoAmount: number
+  }
+) {
   const payoutId = GenerateOrderIDByTime()
-  const row = await prisma.payouts.create({
+  const row = await tx.payouts.create({
     data: {
       user_id: params.userId,
       store_id: params.storeId,
@@ -89,35 +93,35 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
     return { ok: true, invoice: existingByRelease, idempotent: true }
   }
 
-  const invoice = await prisma.invoices.findFirst({
+  const preview = await prisma.invoices.findFirst({
     where: {
       store_id: input.storeId,
       order_id: input.orderId,
       status: 1,
     },
   })
-  if (!invoice) {
+  if (!preview) {
     return { ok: false, message: 'Invoice not found' }
   }
-  if (invoice.order_status !== 'Settled' && Number(invoice.paid) !== 1) {
+  if (preview.order_status !== 'Settled' && Number(preview.paid) !== 1) {
     return { ok: false, message: 'Invoice is not settled' }
   }
-  if (invoice.escrow_status === ESCROW_STATUS.Released) {
-    return { ok: true, invoice, idempotent: true }
+  if (preview.escrow_status === ESCROW_STATUS.Released) {
+    return { ok: true, invoice: preview, idempotent: true }
   }
-  if (invoice.escrow_status === ESCROW_STATUS.Refunded) {
+  if (preview.escrow_status === ESCROW_STATUS.Refunded) {
     return { ok: false, message: 'Invoice escrow already refunded' }
   }
-  if (invoice.escrow_status !== ESCROW_STATUS.Held) {
+  if (preview.escrow_status !== ESCROW_STATUS.Held) {
     return { ok: false, message: 'Invoice escrow is not held' }
   }
 
-  const ownerId = Number(invoice.user_id)
+  const ownerId = Number(preview.user_id)
   if (!ownerId) {
     return { ok: false, message: 'Invoice has no owner' }
   }
 
-  const settings = await getOrCreateEscrowSettings(invoice.store_id, ownerId)
+  const settings = await getOrCreateEscrowSettings(preview.store_id, ownerId)
   if (isEscrowPayoutsPaused(settings)) {
     return { ok: false, message: 'Escrow payouts are paused for this store (emergency pause)' }
   }
@@ -125,7 +129,7 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
     input.platformAddress || settings.platform_address || ''
   ).trim()
   const beneficiaryAddress = String(
-    input.beneficiaryAddress || invoice.beneficiary_address || ''
+    input.beneficiaryAddress || preview.beneficiary_address || ''
   ).trim()
 
   const allowCheck = assertBeneficiaryAllowed({
@@ -137,28 +141,13 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
     return { ok: false, message: allowCheck.message }
   }
 
-  const decimals = resolveInvoiceTokenDecimals(
-    invoice.crypto,
-    invoice.chain_id,
-    invoice.network
-  )
-  const remainingCrypto = remainingEscrowCryptoAmount(
-    invoice.crypto_amount,
-    invoice.refunded_crypto_amount,
-    decimals
-  )
-  if (new Big(remainingCrypto).lte(0)) {
-    return { ok: false, message: 'No remaining escrow amount to release (fully refunded)' }
-  }
-
   const feeBpsRaw =
     input.platformFeeBps != null && String(input.platformFeeBps).trim() !== ''
       ? Number(input.platformFeeBps)
-      : Number(invoice.platform_fee_bps ?? settings.platform_fee_bps ?? 2000)
+      : Number(preview.platform_fee_bps ?? settings.platform_fee_bps ?? 2000)
   if (!Number.isFinite(feeBpsRaw) || feeBpsRaw < 0 || feeBpsRaw > 10000) {
     return { ok: false, message: 'platform_fee_bps must be 0–10000' }
   }
-  const split = computeEscrowSplit(remainingCrypto, feeBpsRaw, decimals)
   const createPayouts = input.createPayouts !== false
 
   if (createPayouts) {
@@ -169,93 +158,164 @@ export async function releaseInvoiceEscrow(input: ReleaseEscrowInput): Promise<R
       return { ok: false, message: 'beneficiary_address required to create payouts' }
     }
     const platformOk = await WEB3.checkAddress(
-      invoice.network === 1,
-      invoice.chain_id as CHAINS,
+      preview.network === 1,
+      preview.chain_id as CHAINS,
       platformAddress
     )
     const beneficiaryOk = await WEB3.checkAddress(
-      invoice.network === 1,
-      invoice.chain_id as CHAINS,
+      preview.network === 1,
+      preview.chain_id as CHAINS,
       beneficiaryAddress
     )
     if (!platformOk) return { ok: false, message: 'Invalid platform_address' }
     if (!beneficiaryOk) return { ok: false, message: 'Invalid beneficiary_address' }
   }
 
-  // Fiat share proportional to remaining crypto vs original invoice amount.
-  const totalCrypto = new Big(String(invoice.crypto_amount ?? 0))
-  const remainingFiat = totalCrypto.gt(0)
-    ? Number(
-        new Big(remainingCrypto).div(totalCrypto).times(invoice.amount).toFixed(2)
-      )
-    : Number(invoice.amount)
-  const fiatPlatform = Number(
-    ((remainingFiat * split.platformFeeBps) / 10000).toFixed(2)
-  )
-  const fiatBeneficiary = Number((remainingFiat - fiatPlatform).toFixed(2))
-
-  let platformPayoutId: bigint | number | null = invoice.platform_payout_id
-  let beneficiaryPayoutId: bigint | number | null = invoice.beneficiary_payout_id
-
-  if (createPayouts) {
-    const platformPayout = await createEscrowPayout({
-      userId: ownerId,
-      storeId: invoice.store_id,
-      chainId: invoice.chain_id,
-      network: invoice.network,
-      externalPaymentId: Number(invoice.order_id),
-      address: platformAddress,
-      sourceType: PAYOUT_SOURCE_TYPE.EscrowPlatform,
-      currency: invoice.currency,
-      amount: fiatPlatform,
-      crypto: invoice.crypto,
-      cryptoAmount: Number(split.platformCryptoAmount),
-    })
-    const beneficiaryPayout = await createEscrowPayout({
-      userId: ownerId,
-      storeId: invoice.store_id,
-      chainId: invoice.chain_id,
-      network: invoice.network,
-      externalPaymentId: Number(invoice.order_id),
-      address: beneficiaryAddress,
-      sourceType: PAYOUT_SOURCE_TYPE.EscrowBeneficiary,
-      currency: invoice.currency,
-      amount: fiatBeneficiary,
-      crypto: invoice.crypto,
-      cryptoAmount: Number(split.beneficiaryCryptoAmount),
-    })
-    platformPayoutId = platformPayout.payout_id
-    beneficiaryPayoutId = beneficiaryPayout.payout_id
-  }
-
   try {
-    const updated = await prisma.invoices.update({
-      where: { id: invoice.id },
-      data: {
-        escrow_status: ESCROW_STATUS.Released,
-        release_id: releaseId,
-        beneficiary_address: beneficiaryAddress || invoice.beneficiary_address,
-        platform_fee_bps: split.platformFeeBps,
-        platform_crypto_amount: Number(split.platformCryptoAmount),
-        beneficiary_crypto_amount: Number(split.beneficiaryCryptoAmount),
-        released_at: new Date(),
-        platform_payout_id: platformPayoutId != null ? BigInt(platformPayoutId) : null,
-        beneficiary_payout_id: beneficiaryPayoutId != null ? BigInt(beneficiaryPayoutId) : null,
-        deposit_mode: invoice.deposit_mode || DEPOSIT_MODE.Fixed,
-      },
-    })
+    const result = await prisma.$transaction(async (tx) => {
+      const locked = await lockInvoiceRow(tx, preview.id)
+      if (!locked) {
+        return { ok: false as const, message: 'Invoice not found' }
+      }
 
+      const racedRelease = await tx.invoices.findFirst({
+        where: {
+          store_id: input.storeId,
+          release_id: releaseId,
+          status: 1,
+        },
+      })
+      if (racedRelease) {
+        if (Number(racedRelease.order_id) !== Number(input.orderId)) {
+          return { ok: false as const, message: 'release_id already used for another invoice' }
+        }
+        return { ok: true as const, invoice: racedRelease, idempotent: true }
+      }
+
+      const invoice = await tx.invoices.findFirst({
+        where: { id: preview.id, status: 1 },
+      })
+      if (!invoice) {
+        return { ok: false as const, message: 'Invoice not found' }
+      }
+      if (invoice.order_status !== 'Settled' && Number(invoice.paid) !== 1) {
+        return { ok: false as const, message: 'Invoice is not settled' }
+      }
+      if (invoice.escrow_status === ESCROW_STATUS.Released) {
+        return { ok: true as const, invoice, idempotent: true }
+      }
+      if (invoice.escrow_status === ESCROW_STATUS.Refunded) {
+        return { ok: false as const, message: 'Invoice escrow already refunded' }
+      }
+      if (invoice.escrow_status !== ESCROW_STATUS.Held) {
+        return { ok: false as const, message: 'Invoice escrow is not held' }
+      }
+
+      const decimals = resolveInvoiceTokenDecimals(
+        invoice.crypto,
+        invoice.chain_id,
+        invoice.network
+      )
+      const remainingCrypto = remainingEscrowCryptoAmount(
+        invoice.crypto_amount,
+        invoice.refunded_crypto_amount,
+        decimals
+      )
+      if (new Big(remainingCrypto).lte(0)) {
+        return { ok: false as const, message: 'No remaining escrow amount to release (fully refunded)' }
+      }
+
+      const split = computeEscrowSplit(remainingCrypto, feeBpsRaw, decimals)
+      const totalCrypto = new Big(String(invoice.crypto_amount ?? 0))
+      const remainingFiat = totalCrypto.gt(0)
+        ? Number(
+            new Big(remainingCrypto).div(totalCrypto).times(invoice.amount).toFixed(2)
+          )
+        : Number(invoice.amount)
+      const fiatPlatform = Number(
+        ((remainingFiat * split.platformFeeBps) / 10000).toFixed(2)
+      )
+      const fiatBeneficiary = Number((remainingFiat - fiatPlatform).toFixed(2))
+
+      let platformPayoutId: bigint | number | null = invoice.platform_payout_id
+      let beneficiaryPayoutId: bigint | number | null = invoice.beneficiary_payout_id
+
+      if (createPayouts) {
+        const platformPayout = await createEscrowPayout(tx, {
+          userId: ownerId,
+          storeId: invoice.store_id,
+          chainId: invoice.chain_id,
+          network: invoice.network,
+          externalPaymentId: Number(invoice.order_id),
+          address: platformAddress,
+          sourceType: PAYOUT_SOURCE_TYPE.EscrowPlatform,
+          currency: invoice.currency,
+          amount: fiatPlatform,
+          crypto: invoice.crypto,
+          cryptoAmount: Number(split.platformCryptoAmount),
+        })
+        const beneficiaryPayout = await createEscrowPayout(tx, {
+          userId: ownerId,
+          storeId: invoice.store_id,
+          chainId: invoice.chain_id,
+          network: invoice.network,
+          externalPaymentId: Number(invoice.order_id),
+          address: beneficiaryAddress,
+          sourceType: PAYOUT_SOURCE_TYPE.EscrowBeneficiary,
+          currency: invoice.currency,
+          amount: fiatBeneficiary,
+          crypto: invoice.crypto,
+          cryptoAmount: Number(split.beneficiaryCryptoAmount),
+        })
+        platformPayoutId = platformPayout.payout_id
+        beneficiaryPayoutId = beneficiaryPayout.payout_id
+      }
+
+      const claimed = await tx.invoices.updateMany({
+        where: {
+          id: invoice.id,
+          status: 1,
+          escrow_status: ESCROW_STATUS.Held,
+        },
+        data: {
+          escrow_status: ESCROW_STATUS.Released,
+          release_id: releaseId,
+          beneficiary_address: beneficiaryAddress || invoice.beneficiary_address,
+          platform_fee_bps: split.platformFeeBps,
+          platform_crypto_amount: Number(split.platformCryptoAmount),
+          beneficiary_crypto_amount: Number(split.beneficiaryCryptoAmount),
+          released_at: new Date(),
+          platform_payout_id: platformPayoutId != null ? BigInt(platformPayoutId) : null,
+          beneficiary_payout_id: beneficiaryPayoutId != null ? BigInt(beneficiaryPayoutId) : null,
+          deposit_mode: invoice.deposit_mode || DEPOSIT_MODE.Fixed,
+        },
+      })
+      if (claimed.count === 0) {
+        throw new Error('Invoice escrow is not held')
+      }
+
+      const updated = await tx.invoices.findFirst({
+        where: { id: invoice.id, status: 1 },
+      })
+      return { ok: true as const, invoice: updated, idempotent: false }
+    }, LOCKED_TX_OPTIONS)
+
+    if (!result.ok) {
+      return result
+    }
+
+    const updated = result.invoice
     const shouldQueueSweep =
+      updated &&
       input.queueSweep !== false &&
       (updated.deposit_mode === DEPOSIT_MODE.Create2 ||
-        invoice.deposit_mode === DEPOSIT_MODE.Create2)
-    if (shouldQueueSweep) {
+        preview.deposit_mode === DEPOSIT_MODE.Create2)
+    if (shouldQueueSweep && updated) {
       await queueDepositSweepJob({ storeId: input.storeId, invoice: updated })
     }
 
-    return { ok: true, invoice: updated, idempotent: false }
+    return result
   } catch (e: unknown) {
-    // Unique release_id race — re-read
     const raced = await prisma.invoices.findFirst({
       where: { store_id: input.storeId, release_id: releaseId, status: 1 },
     })

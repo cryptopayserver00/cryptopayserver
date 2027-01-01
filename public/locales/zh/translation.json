@@ -113,7 +113,8 @@
     "account": "账号",
     "notifications": "通知",
     "capabilities": "能力",
-    "faq": "常见问题"
+    "faq": "常见问题",
+    "help": "帮助"
   },
   "sidebar": {
     "manageAccount": "管理账号",
@@ -2907,5 +2908,23 @@
       "noKey": "将在首次释放或退款时生成。",
       "keyHint": "公布此 ID，方便他人确认收据来自你的店铺。它与钱包密钥相互独立。"
     }
+  },
+  "supportChat": {
+    "title": "客服",
+    "subtitle": "有问题可以直接问，我们会在这里回复。",
+    "open": "打开客服对话",
+    "close": "关闭客服对话",
+    "help": "帮助",
+    "empty": "发一条消息，客服会在这个窗口回复你。",
+    "placeholder": "输入内容，也可以粘贴图片",
+    "name": "称呼（选填）",
+    "email": "邮箱（选填）",
+    "attach": "图片",
+    "send": "发送",
+    "closed": "对话已关闭。再发一条消息即可重新打开。",
+    "loadFailed": "无法加载对话。",
+    "sendFailed": "消息发送失败。",
+    "uploadFailed": "图片上传失败。",
+    "imageTooLarge": "每张图片不能超过 5 MB。"
   }
 }

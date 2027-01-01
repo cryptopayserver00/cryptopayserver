@@ -67,6 +67,7 @@ COPY --from=builder /app/scripts/docker-prune-runtime.mjs ./scripts/docker-prune
 # Drop unused native binaries / icon sets / docs (no business-logic change)
 RUN node ./scripts/docker-prune-runtime.mjs \
   && rm -f ./scripts/docker-prune-runtime.mjs \
+  && mkdir -p /app/storage/support \
   && chown -R nextjs:nodejs /app
 
 USER nextjs

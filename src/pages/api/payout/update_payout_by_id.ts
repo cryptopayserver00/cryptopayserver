@@ -234,7 +234,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
       if (!verified.ok && verified.reason === 'not_found') {
         // Keep hash on the payout but do not pretend Completed succeeded.
-        await prisma.payouts.update({
+        const kept = await prisma.payouts.updateMany({
           data: {
             tx: txHash,
             payout_status: PAYOUT_STATUS.InProgress,
@@ -242,8 +242,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               ? { crypto_amount: updateData.crypto_amount }
               : {}),
           },
-          where: { payout_id: owned.payout_id },
+          where: {
+            payout_id: owned.payout_id,
+            status: 1,
+            payout_status: owned.payout_status,
+          },
         })
+        if (kept.count === 0) {
+          return res.status(200).json({
+            message: 'Payout status changed, retry',
+            result: false,
+            data: null,
+          })
+        }
         return res.status(200).json({
           message:
             'Transaction not confirmed on-chain yet (or could not be decoded). Status kept as In Progress — retry Mark as paid after confirmation.',
@@ -300,12 +311,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Nothing to update', result: false, data: null })
     }
 
-    const payout = await prisma.payouts.update({
+    const claimed = await prisma.payouts.updateMany({
       data: updateData,
       where: {
         payout_id: owned.payout_id,
+        status: 1,
+        payout_status: owned.payout_status,
       },
     })
+    if (claimed.count === 0) {
+      return res.status(200).json({
+        message: 'Payout status changed, retry',
+        result: false,
+        data: null,
+      })
+    }
+    const payout = await prisma.payouts.findFirst({
+      where: { payout_id: owned.payout_id, status: 1 },
+    })
+    if (!payout) {
+      return forbidden(res)
+    }
 
     if (
       payout.source_type === PAYOUT_SOURCE_TYPE.PullPayment &&

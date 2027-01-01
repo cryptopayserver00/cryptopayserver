@@ -33,6 +33,11 @@ import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
 import {
+  LOCKED_TX_OPTIONS,
+  acquireInvoiceHashLock,
+  releaseInvoiceHashLock,
+} from '@/lib/db/row-lock'
+import {
   encryptLightningCredentials,
   unwrapLightningCredentials,
 } from '@/lib/crypto/lightning'
@@ -331,18 +336,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               claimHashRaw.startsWith('0x') || claimHashRaw.startsWith('0X')
                 ? claimHashRaw.toLowerCase()
                 : claimHashRaw
-            // Does db have this hash of invoice
-            const same_invoice = await prisma.invoices.findFirst({
+            const sameInvoice = await prisma.invoices.findFirst({
               where: {
                 hash: claimHash,
                 status: 1,
               },
+              select: { id: true },
             })
-
-            if (same_invoice) {
+            if (sameInvoice) {
               continue
             }
-
             hash = claimHash
             fromAddress = txItem.from_address
             toAddress = txItem.to_address
@@ -387,23 +390,43 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         }
 
         if (generalInvoiceStatus) {
-          // Atomic claim: only one Processing invoice may take this hash.
-          const settled = await prisma.invoices.updateMany({
-            data: {
-              hash: hash,
-              from_address: fromAddress,
-              to_address: toAddress,
-              order_status: ORDER_STATUS.Settled,
-              block_timestamp: blockTimestamp,
-              paid: 1,
-            },
-            where: {
-              id: item.id,
-              order_status: ORDER_STATUS.Processing,
-              status: 1,
-              OR: [{ hash: null }, { hash: '' }],
-            },
-          })
+          // Lock the hash first so two invoices cannot settle the same payment.
+          const settled = await prisma.$transaction(async (tx) => {
+            const locked = await acquireInvoiceHashLock(tx, String(hash || ''))
+            if (!locked) {
+              return { count: 0 }
+            }
+            try {
+              const sameInvoice = await tx.invoices.findFirst({
+                where: {
+                  hash: hash,
+                  status: 1,
+                },
+                select: { id: true },
+              })
+              if (sameInvoice) {
+                return { count: 0 }
+              }
+              return await tx.invoices.updateMany({
+                data: {
+                  hash: hash,
+                  from_address: fromAddress,
+                  to_address: toAddress,
+                  order_status: ORDER_STATUS.Settled,
+                  block_timestamp: blockTimestamp,
+                  paid: 1,
+                },
+                where: {
+                  id: item.id,
+                  order_status: ORDER_STATUS.Processing,
+                  status: 1,
+                  OR: [{ hash: null }, { hash: '' }],
+                },
+              })
+            } finally {
+              await releaseInvoiceHashLock(tx, String(hash || ''))
+            }
+          }, LOCKED_TX_OPTIONS)
           if (settled.count === 0) {
             continue
           }
@@ -519,7 +542,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             )
 
             if (settledAmount >= find_payment_request.amount) {
-              const update_payment_request = await prisma.payment_requests.update({
+              const update_payment_request = await prisma.payment_requests.updateMany({
                 data: {
                   payment_request_status: PAYMENT_REQUEST_STATUS.Settled,
                 },
@@ -529,7 +552,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   status: 1,
                 },
               })
-              if (!update_payment_request) {
+              if (update_payment_request.count === 0) {
                 continue
               }
             }

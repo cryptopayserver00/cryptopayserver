@@ -10,6 +10,7 @@ import {
 } from '@/packages/constants'
 import { getPayoutSettingForChain } from '@/lib/payout/settings'
 import { normalizePayoutMode } from '@/lib/payout/executor'
+import { LOCKED_TX_OPTIONS, lockPayoutRow } from '@/lib/db/row-lock'
 import type { Types } from 'tronweb'
 
 export type ProposalSignature = {
@@ -136,34 +137,63 @@ export async function proposeTronMultisigPayout(params: {
     }
   }
 
-  const proposal = await prisma.payout_tx_proposals.create({
-    data: {
-      store_id: params.storeId,
-      user_id: params.userId,
-      payout_id: payout.payout_id,
-      chain_id: payout.chain_id,
-      network: payout.network,
-      from_address: params.fromAddress,
-      to_address: payout.address,
-      crypto: payout.crypto,
-      crypto_amount: String(cryptoAmount),
-      permission_id: permissionId,
-      threshold,
-      unsigned_tx: JSON.stringify(unsigned),
-      signatures: '[]',
-      proposal_status: PAYOUT_PROPOSAL_STATUS.PendingSignatures,
-      status: 1,
-    },
-  })
+  const created = await prisma.$transaction(async (tx) => {
+    const locked = await lockPayoutRow(tx, payout.id)
+    if (!locked) {
+      return { ok: false as const, message: 'Payout not found' }
+    }
 
-  if (payout.payout_status === PAYOUT_STATUS.AwaitingPayment) {
-    await prisma.payouts.update({
-      where: { id: payout.id },
-      data: { payout_status: PAYOUT_STATUS.InProgress },
+    const existingLocked = await tx.payout_tx_proposals.findFirst({
+      where: {
+        payout_id: payout.payout_id,
+        status: 1,
+        proposal_status: {
+          in: [
+            PAYOUT_PROPOSAL_STATUS.PendingSignatures,
+            PAYOUT_PROPOSAL_STATUS.Ready,
+          ],
+        },
+      },
     })
-  }
+    if (existingLocked) {
+      return { ok: true as const, idempotent: true, proposal: existingLocked }
+    }
 
-  return { ok: true as const, idempotent: false, proposal }
+    const proposal = await tx.payout_tx_proposals.create({
+      data: {
+        store_id: params.storeId,
+        user_id: params.userId,
+        payout_id: payout.payout_id,
+        chain_id: payout.chain_id,
+        network: payout.network,
+        from_address: params.fromAddress,
+        to_address: payout.address,
+        crypto: payout.crypto,
+        crypto_amount: String(cryptoAmount),
+        permission_id: permissionId,
+        threshold,
+        unsigned_tx: JSON.stringify(unsigned),
+        signatures: '[]',
+        proposal_status: PAYOUT_PROPOSAL_STATUS.PendingSignatures,
+        status: 1,
+      },
+    })
+
+    if (payout.payout_status === PAYOUT_STATUS.AwaitingPayment) {
+      await tx.payouts.updateMany({
+        where: {
+          id: payout.id,
+          status: 1,
+          payout_status: PAYOUT_STATUS.AwaitingPayment,
+        },
+        data: { payout_status: PAYOUT_STATUS.InProgress },
+      })
+    }
+
+    return { ok: true as const, idempotent: false, proposal }
+  }, LOCKED_TX_OPTIONS)
+
+  return created
 }
 
 export async function signTronMultisigProposal(params: {

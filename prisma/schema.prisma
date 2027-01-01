@@ -205,6 +205,7 @@ model invoices {
   @@index([expiration_at, order_status, status])
   @@index([store_id, escrow_status, status])
   @@index([destination_address, status])
+  @@index([hash, status])
   @@unique([store_id, release_id])
   /// CREATE2 salts must not collide across invoices (NULLs allowed for fixed mode)
   @@unique([deposit_salt])
@@ -846,4 +847,65 @@ model operation_audit_logs {
   @@index([store_id, category, created_at])
   @@index([store_id, actor_user_id, created_at])
   @@index([action, created_at])
+}
+/// Platform support chat: one conversation per visitor (guests identified by an HttpOnly cookie token).
+model support_conversations {
+  id                    Int       @id @default(autoincrement())
+  /// sha256 of the guest cookie token; null for conversations owned by a logged-in user
+  visitor_token_hash    String?   @unique @db.VarChar(64)
+  user_id               Int?
+  visitor_name          String    @default("") @db.VarChar(120)
+  visitor_email         String    @default("") @db.VarChar(255)
+  /// Page the visitor was on when the conversation started
+  page_url              String    @default("") @db.VarChar(512)
+  user_agent            String    @default("") @db.VarChar(512)
+  ip                    String    @default("") @db.VarChar(64)
+  /// 1=open, 2=closed
+  conversation_status   Int       @default(1)
+  last_message_at       DateTime  @default(now())
+  last_message_preview  String    @default("") @db.VarChar(255)
+  /// 1 when the last message came from the visitor
+  awaiting_reply        Int       @default(2)
+  visitor_last_read_id  Int       @default(0)
+  admin_last_read_id    Int       @default(0)
+  last_notified_at      DateTime?
+  status                Int       @default(1)
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+
+  @@index([user_id, status])
+  @@index([status, last_message_at])
+}
+
+model support_messages {
+  id              Int      @id @default(autoincrement())
+  conversation_id Int
+  /// visitor | admin
+  sender          String   @db.VarChar(16)
+  admin_user_id   Int?
+  body            String   @db.Text
+  /// JSON array of image ids
+  images          String   @default("[]") @db.VarChar(512)
+  status          Int      @default(1)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([conversation_id, id])
+}
+
+/// Support chat images, stored outside public/ and served only to the conversation owner or platform admins.
+model support_images {
+  id              Int      @id @default(autoincrement())
+  image_id        String   @unique @db.VarChar(32)
+  conversation_id Int?
+  /// sha256 of the uploading guest token (null when uploaded by a logged-in user or admin)
+  uploader_hash   String?  @db.VarChar(64)
+  uploader_user_id Int?
+  mime            String   @db.VarChar(32)
+  size            Int
+  status          Int      @default(1)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([conversation_id])
 }

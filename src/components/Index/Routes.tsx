@@ -74,6 +74,7 @@ import ManageAddressBook from '@/components/Wallets/Manage/AddressBook'
 import MyAssets from '@/components/Wallets/Assets'
 import AssetsToken from '@/components/Wallets/Assets/token'
 import NodeAddressesAdmin from '@/components/Admin/NodeAddresses'
+import SupportDesk from '@/components/Admin/SupportDesk'
 
 export const routes: RouteType[] = [
   {
@@ -824,6 +825,16 @@ export const routes: RouteType[] = [
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/admin/support',
+    name: 'SupportDesk',
+    title: 'Support desk',
+    component: <SupportDesk />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: false,
     needLogin: true,
   },
 ]
