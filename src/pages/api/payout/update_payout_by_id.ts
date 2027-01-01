@@ -30,6 +30,7 @@ import { INVOICE_WEBHOOK_EVENT } from '@/lib/invoice/webhook-payload'
 import { BigAdd, BigGte, BigIsPositive, RoundToTokenDecimals } from '@/utils/number'
 import { resolveInvoiceCryptoDecimals } from '@/lib/security/invoice-price'
 import { resolvePayoutCryptoAmount } from '@/lib/security/payout-price'
+import { closeOpenPayoutProposals } from '@/lib/payout/cancel-proposals'
 
 const ALLOWED_TRANSITIONS: Record<string, ReadonlySet<string>> = {
   [PAYOUT_STATUS.AwaitingApproval]: new Set([
@@ -331,6 +332,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     })
     if (!payout) {
       return forbidden(res)
+    }
+
+    if (payout.payout_status === PAYOUT_STATUS.Cancelled) {
+      await closeOpenPayoutProposals(prisma, [payout.payout_id])
     }
 
     if (

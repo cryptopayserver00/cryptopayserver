@@ -32,11 +32,7 @@ import { LNDHUB } from '@/packages/lightning/core/lndhub'
 import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
 import { requireCronSecret, withCronLock } from '@/lib/auth'
-import {
-  LOCKED_TX_OPTIONS,
-  acquireInvoiceHashLock,
-  releaseInvoiceHashLock,
-} from '@/lib/db/row-lock'
+import { settleInvoiceWithHash } from '@/lib/invoice/settle-hash'
 import {
   encryptLightningCredentials,
   unwrapLightningCredentials,
@@ -390,43 +386,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         }
 
         if (generalInvoiceStatus) {
-          // Lock the hash first so two invoices cannot settle the same payment.
-          const settled = await prisma.$transaction(async (tx) => {
-            const locked = await acquireInvoiceHashLock(tx, String(hash || ''))
-            if (!locked) {
-              return { count: 0 }
-            }
-            try {
-              const sameInvoice = await tx.invoices.findFirst({
-                where: {
-                  hash: hash,
-                  status: 1,
-                },
-                select: { id: true },
-              })
-              if (sameInvoice) {
-                return { count: 0 }
-              }
-              return await tx.invoices.updateMany({
-                data: {
-                  hash: hash,
-                  from_address: fromAddress,
-                  to_address: toAddress,
-                  order_status: ORDER_STATUS.Settled,
-                  block_timestamp: blockTimestamp,
-                  paid: 1,
-                },
-                where: {
-                  id: item.id,
-                  order_status: ORDER_STATUS.Processing,
-                  status: 1,
-                  OR: [{ hash: null }, { hash: '' }],
-                },
-              })
-            } finally {
-              await releaseInvoiceHashLock(tx, String(hash || ''))
-            }
-          }, LOCKED_TX_OPTIONS)
+          // Hold the hash row lock until commit so two invoices cannot take the same payment.
+          const settled = await settleInvoiceWithHash({
+            invoiceId: item.id,
+            hash: String(hash || ''),
+            fromAddress,
+            toAddress,
+            blockTimestamp,
+          })
           if (settled.count === 0) {
             continue
           }

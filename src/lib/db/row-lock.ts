@@ -1,4 +1,3 @@
-import { createHash } from 'crypto'
 import type { Prisma } from '@prisma/client'
 
 export type TxClient = Prisma.TransactionClient
@@ -39,24 +38,33 @@ export async function lockPayoutRow(tx: TxClient, payoutDbId: number): Promise<b
   return rows.length > 0
 }
 
-function invoiceHashLockName(hash: string): string {
-  return `cps_ih_${createHash('sha256').update(hash).digest('hex').slice(0, 48)}`
+export async function lockPayoutRowByPayoutId(
+  tx: TxClient,
+  payoutId: number | bigint
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<Array<{ id: number }>>`
+    SELECT id FROM payouts
+    WHERE payout_id = ${BigInt(payoutId)} AND status = 1
+    FOR UPDATE
+  `
+  return rows.length > 0
 }
 
 /**
- * Serialize settlement of a chain hash. Uses GET_LOCK so two invoices cannot
- * take the same payment even when no row currently owns that hash. Gap locks
- * on a missing hash deadlock when both waiters then write.
+ * Serialize settlement of a chain hash with a row lock that lasts until COMMIT.
+ * GET_LOCK is session-scoped, so releasing it inside the Prisma callback drops
+ * the lock before the invoice update is visible to the next waiter.
+ * Inserting the hash first avoids gap-lock deadlocks on a missing invoice hash.
  */
-export async function acquireInvoiceHashLock(tx: TxClient, hash: string): Promise<boolean> {
-  const lockName = invoiceHashLockName(hash)
-  const rows = await tx.$queryRaw<Array<{ locked: number | bigint | null }>>`
-    SELECT GET_LOCK(${lockName}, 10) AS locked
+export async function lockInvoiceHashRow(tx: TxClient, hash: string): Promise<void> {
+  await tx.$executeRaw`
+    INSERT INTO invoice_hash_locks (\`hash\`)
+    VALUES (${hash})
+    ON DUPLICATE KEY UPDATE \`hash\` = \`hash\`
   `
-  return Number(rows[0]?.locked) === 1
-}
-
-export async function releaseInvoiceHashLock(tx: TxClient, hash: string): Promise<void> {
-  const lockName = invoiceHashLockName(hash)
-  await tx.$queryRaw`SELECT RELEASE_LOCK(${lockName})`
+  await tx.$queryRaw`
+    SELECT \`hash\` FROM invoice_hash_locks
+    WHERE \`hash\` = ${hash}
+    FOR UPDATE
+  `
 }

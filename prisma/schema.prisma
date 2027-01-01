@@ -194,7 +194,8 @@ model invoices {
   created_at          DateTime @default(now())
   updated_at          DateTime @updatedAt
   expiration_at       DateTime
-  hash                String?
+  /// One chain payment hash may settle only one invoice. NULLs stay allowed for unpaid invoices.
+  hash                String?  @unique
   from_address        String?
   to_address          String?
   block_timestamp     BigInt?
@@ -908,4 +909,9 @@ model support_images {
   updated_at      DateTime @updatedAt
 
   @@index([conversation_id])
+}
+
+/// Transactional lock rows so a chain hash can be claimed until COMMIT.
+model invoice_hash_locks {
+  hash String @id @db.VarChar(191)
 }

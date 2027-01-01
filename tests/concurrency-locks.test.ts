@@ -3,11 +3,7 @@ import { prisma } from '../src/lib/prisma'
 import { createPullPaymentClaim } from '../src/lib/payout/claim-pull-payment'
 import { refundInvoiceEscrow } from '../src/lib/escrow/refund'
 import { releaseInvoiceEscrow } from '../src/lib/escrow/release'
-import {
-  LOCKED_TX_OPTIONS,
-  acquireInvoiceHashLock,
-  releaseInvoiceHashLock,
-} from '../src/lib/db/row-lock'
+import { settleInvoiceWithHash } from '../src/lib/invoice/settle-hash'
 import { ESCROW_STATUS, PAYOUT_SOURCE_TYPE, PAYOUT_STATUS } from '../src/packages/constants'
 
 vi.mock('@/packages/web3', () => ({
@@ -257,40 +253,28 @@ describe.skipIf(!hasDb)('concurrency row locks', () => {
     })
     createdInvoiceIds.push(first.id, second.id)
 
-    const settle = (invoiceId: number) =>
-      prisma.$transaction(async (tx) => {
-        const locked = await acquireInvoiceHashLock(tx, hash)
-        if (!locked) return 0
-        try {
-          const same = await tx.invoices.findFirst({
-            where: { hash, status: 1 },
-            select: { id: true },
-          })
-          if (same) return 0
-          const updated = await tx.invoices.updateMany({
-            where: {
-              id: invoiceId,
-              order_status: 'Processing',
-              status: 1,
-              OR: [{ hash: null }, { hash: '' }],
-            },
-            data: {
-              hash,
-              order_status: 'Settled',
-              paid: 1,
-            },
-          })
-          return updated.count
-        } finally {
-          await releaseInvoiceHashLock(tx, hash)
-        }
-      }, LOCKED_TX_OPTIONS)
-
-    const counts = await Promise.all([settle(first.id), settle(second.id), settle(first.id)])
-    const settled = await prisma.invoices.findMany({
-      where: { store_id: storeId, hash, status: 1 },
-    })
-    expect(counts.filter((count) => count === 1)).toHaveLength(1)
-    expect(settled).toHaveLength(1)
+    let doubleSettles = 0
+    for (let round = 0; round < 40; round += 1) {
+      const roundHash = `${hash}-${round}`
+      await prisma.invoices.updateMany({
+        where: { id: { in: [first.id, second.id] } },
+        data: { hash: null, order_status: 'Processing', paid: 2 },
+      })
+      const counts = await Promise.all([
+        settleInvoiceWithHash({ invoiceId: first.id, hash: roundHash }),
+        settleInvoiceWithHash({ invoiceId: second.id, hash: roundHash }),
+        settleInvoiceWithHash({ invoiceId: first.id, hash: roundHash }),
+      ])
+      const settled = await prisma.invoices.findMany({
+        where: { store_id: storeId, hash: roundHash, status: 1 },
+      })
+      if (
+        counts.filter((row) => row.count === 1).length !== 1 ||
+        settled.length !== 1
+      ) {
+        doubleSettles += 1
+      }
+    }
+    expect(doubleSettles).toBe(0)
   })
 })

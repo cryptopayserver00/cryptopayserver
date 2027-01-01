@@ -12,6 +12,7 @@ import { CHAINS } from '@/packages/constants/blockchain'
 import { isFullEscrowRefund, remainingEscrowCryptoAmount } from './remaining'
 import { getOrCreateEscrowSettings, isEscrowPayoutsPaused } from './settings'
 import { LOCKED_TX_OPTIONS, lockInvoiceRow, type TxClient } from '@/lib/db/row-lock'
+import { closeOpenPayoutProposals } from '@/lib/payout/cancel-proposals'
 
 export const REFUND_PHASE = {
   Held: 'held',
@@ -424,6 +425,20 @@ export async function refundInvoiceEscrow(input: RefundEscrowInput): Promise<Ref
         const shouldCancel =
           full && input.cancelUnpaidSplitPayouts !== false && invoice.order_id != null
         if (shouldCancel) {
+          const unpaidSplits = await tx.payouts.findMany({
+            where: {
+              store_id: input.storeId,
+              external_payment_id: invoice.order_id,
+              status: 1,
+              source_type: {
+                in: [PAYOUT_SOURCE_TYPE.EscrowPlatform, PAYOUT_SOURCE_TYPE.EscrowBeneficiary],
+              },
+              payout_status: {
+                in: [PAYOUT_STATUS.AwaitingPayment, PAYOUT_STATUS.AwaitingApproval],
+              },
+            },
+            select: { payout_id: true },
+          })
           await tx.payouts.updateMany({
             where: {
               store_id: input.storeId,
@@ -440,6 +455,10 @@ export async function refundInvoiceEscrow(input: RefundEscrowInput): Promise<Ref
               payout_status: PAYOUT_STATUS.Cancelled,
             },
           })
+          await closeOpenPayoutProposals(
+            tx,
+            unpaidSplits.map((row) => row.payout_id)
+          )
         }
 
         await tx.invoice_events.create({

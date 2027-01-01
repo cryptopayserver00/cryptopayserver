@@ -10,7 +10,11 @@ import {
 } from '@/packages/constants'
 import { getPayoutSettingForChain } from '@/lib/payout/settings'
 import { normalizePayoutMode } from '@/lib/payout/executor'
-import { LOCKED_TX_OPTIONS, lockPayoutRow } from '@/lib/db/row-lock'
+import { LOCKED_TX_OPTIONS, lockPayoutRow, lockPayoutRowByPayoutId } from '@/lib/db/row-lock'
+import {
+  closeOpenPayoutProposals,
+  isExecutablePayoutStatus,
+} from '@/lib/payout/cancel-proposals'
 import type { Types } from 'tronweb'
 
 export type ProposalSignature = {
@@ -143,9 +147,19 @@ export async function proposeTronMultisigPayout(params: {
       return { ok: false as const, message: 'Payout not found' }
     }
 
+    const lockedPayout = await tx.payouts.findFirst({
+      where: { id: payout.id, store_id: params.storeId, status: 1 },
+    })
+    if (!lockedPayout) {
+      return { ok: false as const, message: 'Payout not found' }
+    }
+    if (!isExecutablePayoutStatus(lockedPayout.payout_status)) {
+      return { ok: false as const, message: 'Payout is not ready for multisig execution' }
+    }
+
     const existingLocked = await tx.payout_tx_proposals.findFirst({
       where: {
-        payout_id: payout.payout_id,
+        payout_id: lockedPayout.payout_id,
         status: 1,
         proposal_status: {
           in: [
@@ -163,12 +177,12 @@ export async function proposeTronMultisigPayout(params: {
       data: {
         store_id: params.storeId,
         user_id: params.userId,
-        payout_id: payout.payout_id,
-        chain_id: payout.chain_id,
-        network: payout.network,
+        payout_id: lockedPayout.payout_id,
+        chain_id: lockedPayout.chain_id,
+        network: lockedPayout.network,
         from_address: params.fromAddress,
-        to_address: payout.address,
-        crypto: payout.crypto,
+        to_address: lockedPayout.address,
+        crypto: lockedPayout.crypto,
         crypto_amount: String(cryptoAmount),
         permission_id: permissionId,
         threshold,
@@ -179,10 +193,10 @@ export async function proposeTronMultisigPayout(params: {
       },
     })
 
-    if (payout.payout_status === PAYOUT_STATUS.AwaitingPayment) {
+    if (lockedPayout.payout_status === PAYOUT_STATUS.AwaitingPayment) {
       await tx.payouts.updateMany({
         where: {
-          id: payout.id,
+          id: lockedPayout.id,
           status: 1,
           payout_status: PAYOUT_STATUS.AwaitingPayment,
         },
@@ -217,6 +231,18 @@ export async function signTronMultisigProposal(params: {
     return { ok: false as const, message: 'Proposal is not open for signatures' }
   }
 
+  const payout = await prisma.payouts.findFirst({
+    where: {
+      payout_id: proposal.payout_id,
+      store_id: params.storeId,
+      status: 1,
+    },
+  })
+  if (!payout || !isExecutablePayoutStatus(payout.payout_status)) {
+    await closeOpenPayoutProposals(prisma, [proposal.payout_id])
+    return { ok: false as const, message: 'Payout is not ready for multisig execution' }
+  }
+
   const signatures = parseSignatures(proposal.signatures)
   if (signatures.some((s) => s.address.toLowerCase() === params.signerAddress.toLowerCase())) {
     return { ok: true as const, idempotent: true, proposal, signatures }
@@ -248,8 +274,17 @@ export async function signTronMultisigProposal(params: {
 
   // Persist the multi-signed transaction blob (Tron accumulates signature array on the tx).
   const ready = nextSignatures.length >= proposal.threshold
-  const updated = await prisma.payout_tx_proposals.update({
-    where: { id: proposal.id },
+  const updatedCount = await prisma.payout_tx_proposals.updateMany({
+    where: {
+      id: proposal.id,
+      status: 1,
+      proposal_status: {
+        in: [
+          PAYOUT_PROPOSAL_STATUS.PendingSignatures,
+          PAYOUT_PROPOSAL_STATUS.Ready,
+        ],
+      },
+    },
     data: {
       unsigned_tx: JSON.stringify(tx),
       signatures: JSON.stringify(nextSignatures),
@@ -258,6 +293,15 @@ export async function signTronMultisigProposal(params: {
         : PAYOUT_PROPOSAL_STATUS.PendingSignatures,
     },
   })
+  if (updatedCount.count === 0) {
+    return { ok: false as const, message: 'Proposal is not open for signatures' }
+  }
+  const updated = await prisma.payout_tx_proposals.findFirst({
+    where: { id: proposal.id, status: 1 },
+  })
+  if (!updated) {
+    return { ok: false as const, message: 'Proposal not found' }
+  }
 
   return {
     ok: true as const,
@@ -292,14 +336,86 @@ export async function broadcastTronMultisigProposal(params: {
     return { ok: true as const, idempotent: true, txHash: proposal.tx, proposal }
   }
 
+  const executable = await prisma.$transaction(async (tx) => {
+    const locked = await lockPayoutRowByPayoutId(tx, proposal.payout_id)
+    if (!locked) {
+      return { ok: false as const, message: 'Payout not found' }
+    }
+    const payout = await tx.payouts.findFirst({
+      where: {
+        payout_id: proposal.payout_id,
+        store_id: params.storeId,
+        status: 1,
+      },
+    })
+    if (!payout || !isExecutablePayoutStatus(payout.payout_status)) {
+      await closeOpenPayoutProposals(tx, [proposal.payout_id])
+      return { ok: false as const, message: 'Payout is not ready for multisig execution' }
+    }
+    const openProposal = await tx.payout_tx_proposals.findFirst({
+      where: {
+        id: proposal.id,
+        store_id: params.storeId,
+        status: 1,
+        proposal_status: {
+          in: [
+            PAYOUT_PROPOSAL_STATUS.PendingSignatures,
+            PAYOUT_PROPOSAL_STATUS.Ready,
+          ],
+        },
+      },
+    })
+    if (!openProposal) {
+      return { ok: false as const, message: 'Proposal is not open for broadcast' }
+    }
+    return { ok: true as const, proposal: openProposal }
+  }, LOCKED_TX_OPTIONS)
+
+  if (!executable.ok) {
+    return executable
+  }
+
+  const payoutBeforeSend = await prisma.payouts.findFirst({
+    where: {
+      payout_id: proposal.payout_id,
+      store_id: params.storeId,
+      status: 1,
+    },
+  })
+  const proposalBeforeSend = await prisma.payout_tx_proposals.findFirst({
+    where: {
+      id: proposal.id,
+      store_id: params.storeId,
+      status: 1,
+    },
+  })
+  if (
+    !payoutBeforeSend ||
+    !isExecutablePayoutStatus(payoutBeforeSend.payout_status) ||
+    !proposalBeforeSend ||
+    (proposalBeforeSend.proposal_status !== PAYOUT_PROPOSAL_STATUS.PendingSignatures &&
+      proposalBeforeSend.proposal_status !== PAYOUT_PROPOSAL_STATUS.Ready)
+  ) {
+    await closeOpenPayoutProposals(prisma, [proposal.payout_id])
+    return { ok: false as const, message: 'Payout is not ready for multisig execution' }
+  }
+
   let txHash = ''
   try {
-    const tx = JSON.parse(proposal.unsigned_tx) as Types.Transaction
-    txHash = await TRON.broadcastSignedTransaction(proposal.network === 1, tx)
+    const tx = JSON.parse(proposalBeforeSend.unsigned_tx) as Types.Transaction
+    txHash = await TRON.broadcastSignedTransaction(proposalBeforeSend.network === 1, tx)
   } catch (e) {
     const message = e instanceof Error ? e.message : 'broadcast failed'
-    await prisma.payout_tx_proposals.update({
-      where: { id: proposal.id },
+    await prisma.payout_tx_proposals.updateMany({
+      where: {
+        id: proposal.id,
+        proposal_status: {
+          in: [
+            PAYOUT_PROPOSAL_STATUS.PendingSignatures,
+            PAYOUT_PROPOSAL_STATUS.Ready,
+          ],
+        },
+      },
       data: {
         proposal_status: PAYOUT_PROPOSAL_STATUS.Failed,
         last_error: message.slice(0, 2000),
@@ -312,20 +428,32 @@ export async function broadcastTronMultisigProposal(params: {
     return { ok: false as const, message: 'Broadcast returned empty tx hash' }
   }
 
-  const updated = await prisma.payout_tx_proposals.update({
-    where: { id: proposal.id },
+  const updatedCount = await prisma.payout_tx_proposals.updateMany({
+    where: {
+      id: proposal.id,
+      status: 1,
+    },
     data: {
       proposal_status: PAYOUT_PROPOSAL_STATUS.Broadcast,
       tx: txHash,
       last_error: null,
     },
   })
+  const updated = await prisma.payout_tx_proposals.findFirst({
+    where: { id: proposal.id, status: 1 },
+  })
+  if (!updated || updatedCount.count === 0) {
+    return { ok: false as const, message: 'Proposal not found' }
+  }
 
   await prisma.payouts.updateMany({
     where: {
       payout_id: proposal.payout_id,
       store_id: params.storeId,
       status: 1,
+      payout_status: {
+        in: [PAYOUT_STATUS.AwaitingPayment, PAYOUT_STATUS.InProgress],
+      },
     },
     data: {
       tx: txHash,

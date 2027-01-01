@@ -3,6 +3,7 @@ import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { PAYOUT_SOURCE_TYPE, PAYOUT_STATUS, PULL_PAYMENT_STATUS } from '@/packages/constants'
 import { prisma } from '@/lib/prisma'
 import { LOCKED_TX_OPTIONS, lockPullPaymentRow } from '@/lib/db/row-lock'
+import { closeOpenPayoutProposals } from '@/lib/payout/cancel-proposals'
 import { BigAdd, BigCmp, BigIsPositive } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import {
@@ -164,6 +165,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
 
       if (updateData.pull_payment_status === PULL_PAYMENT_STATUS.Archived) {
+        const cancellable = await tx.payouts.findMany({
+          where: {
+            external_payment_id: pullPaymentId,
+            source_type: PAYOUT_SOURCE_TYPE.PullPayment,
+            user_id: access.ownerUserId,
+            status: 1,
+            payout_status: {
+              in: [PAYOUT_STATUS.AwaitingApproval, PAYOUT_STATUS.AwaitingPayment],
+            },
+          },
+          select: { payout_id: true },
+        })
         await tx.payouts.updateMany({
           data: {
             payout_status: PAYOUT_STATUS.Cancelled,
@@ -178,6 +191,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             },
           },
         })
+        await closeOpenPayoutProposals(
+          tx,
+          cancellable.map((row) => row.payout_id)
+        )
       }
 
       return { error: null }
