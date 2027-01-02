@@ -9,15 +9,18 @@ import {
 } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { deployCreate2StackOnTron } from '@/lib/create2/deploy-tron'
-import { loadStoreTronDeployWallet } from '@/lib/create2/store-tron-wallet'
+import { deployCreate2StackOnEvm } from '@/lib/create2/deploy-evm'
+import { loadStoreCreate2DeployWallet } from '@/lib/create2/deploy-wallet'
 import {
   buildCreate2ByNetworkUpdate,
   getOrCreateEscrowSettings,
   serializeEscrowSettings,
-  withCreate2ForNetwork,
+  withCreate2ForChain,
 } from '@/lib/escrow/settings'
 import { DEPOSIT_MODE } from '@/packages/constants'
 import { isCreate2Configured } from '@/lib/create2/address'
+import { isCreate2FactoryChain, isEvmCreate2Chain } from '@/lib/create2/supported'
+import { CHAINS } from '@/packages/constants/blockchain/chain'
 import type { CpsNetworkId } from '@/lib/network'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
@@ -51,6 +54,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (network !== 1 && network !== 2) {
       return res.status(200).json({ message: 'Invalid network', result: false, data: null })
     }
+    const chainId = Number(req.body.chain_id || CHAINS.TRON)
+    if (!isCreate2FactoryChain(chainId)) {
+      return res.status(200).json({
+        message: 'Factory deploy is only required for CREATE2 chains',
+        result: false,
+        data: null,
+      })
+    }
 
     if (req.body.confirm !== true && req.body.confirm !== 1) {
       return res.status(200).json({
@@ -60,10 +71,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
     }
 
-    const loaded = await loadStoreTronDeployWallet({
+    const loaded = await loadStoreCreate2DeployWallet({
       userId: access.userId,
       storeId: access.storeId,
       network,
+      chainId,
     })
     if (!loaded.ok) {
       return res.status(200).json({ message: loaded.message, result: false, data: null })
@@ -98,16 +110,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const networkId = network as CpsNetworkId
     const current = await getOrCreateEscrowSettings(access.storeId, access.userId)
-    const scopedCurrent = withCreate2ForNetwork(current, networkId)
+    const scopedCurrent = withCreate2ForChain(current, chainId, networkId)
     if (isCreate2Configured(scopedCurrent) && !forceRedeploy) {
       return res.status(200).json({
         message:
-          'CREATE2 factory is already configured for this network. Pass force_redeploy=true only if you intentionally want new contracts (old invoices keep the previous factory).',
+          'CREATE2 factory is already configured for this chain and network. Pass force_redeploy=true only if you intentionally want new contracts (old invoices keep the previous factory).',
         result: false,
         data: {
           alreadyConfigured: true,
           currentSettings: {
-            ...serializeEscrowSettings(current, networkId),
+            ...serializeEscrowSettings(current, networkId, chainId),
             create2Configured: true,
           },
         },
@@ -116,11 +128,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     let deployed
     try {
-      deployed = await deployCreate2StackOnTron({
-        network,
-        privateKey: loaded.wallet.privateKey,
-        treasuryAddress,
-      })
+      deployed = isEvmCreate2Chain(chainId)
+        ? await deployCreate2StackOnEvm({
+            network,
+            chainId,
+            privateKey: loaded.wallet.privateKey,
+            treasuryAddress,
+          })
+        : await deployCreate2StackOnTron({
+            network,
+            privateKey: loaded.wallet.privateKey,
+            treasuryAddress,
+          })
     } catch (e) {
       console.error(e)
       return res.status(200).json({
@@ -133,6 +152,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     const create2Update = buildCreate2ByNetworkUpdate({
       current,
       network: networkId,
+      chainId,
       factory: deployed.factoryAddress,
       implementation: deployed.implementationAddress,
       treasury: deployed.treasuryAddress,
@@ -144,7 +164,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         ...(enableCreate2Mode ? { deposit_mode: DEPOSIT_MODE.Create2 } : {}),
       },
     })
-    const scoped = withCreate2ForNetwork(updated as typeof current, networkId)
+    const scoped = withCreate2ForChain(updated as typeof current, chainId, networkId)
 
     return res.status(200).json({
       message: '',
@@ -152,7 +172,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       data: {
         deployment: deployed,
         settings: {
-          ...serializeEscrowSettings(updated as typeof current, networkId),
+          ...serializeEscrowSettings(updated as typeof current, networkId, chainId),
           create2Configured: isCreate2Configured(scoped),
         },
       },

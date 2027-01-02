@@ -42,6 +42,10 @@
         "body": "Callbacks de pago firmados para tu backend, además de listas de transacciones e informes de tienda exportables."
       },
       {
+        "title": "Asistente de IA",
+        "body": "Ayuda de solo lectura para facturas, informes y configuración. Usa una clave de tienda o compra Starter / Pro en Precios."
+      },
+      {
         "title": "Autoalojado por diseño",
         "body": "Las claves permanecen en tu infraestructura. Sesiones, 2FA opcional, RBAC y licencia MIT — sin comisión de custodia."
       }

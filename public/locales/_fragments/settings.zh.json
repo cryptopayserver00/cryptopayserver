@@ -8,7 +8,8 @@
     "store": "店铺",
     "teamAccess": "团队与访问",
     "payments": "支付",
-    "notifications": "通知"
+    "notifications": "通知",
+    "assistant": "助手"
   },
   "tabs": {
     "general": "常规",
@@ -22,7 +23,8 @@
     "emails": "邮件",
     "forms": "表单",
     "escrow": "托管",
-    "auditlog": "审计日志"
+    "auditlog": "审计日志",
+    "ai": "AI 助手"
   },
   "shared": {
     "save": "保存",
@@ -333,19 +335,19 @@
   "payout": {
     "guide": {
       "title": "出款与多签指南",
-      "description": "EOA 自动发送最简单。Tron 多签需先在链上配置 Account Permission。",
+      "description": "EOA 自动发送最简单。各链使用对应多签方案：Tron Account Permission、EVM Safe、UTXO P2WSH、XRP SignerList 或 CPS 阈值。",
       "steps": {
         "configureChain": {
-          "title": "打开 Tron（或你的出款链）的配置",
+          "title": "打开对应出款链的配置",
           "description": "设置间隔、手续费目标与审批要求。"
         },
         "eoaOrMultisig": {
           "title": "选择 EOA 或多签模式",
-          "description": "此处多签仅支持 Tron。设置 permission id（常为 2）与签名阈值。"
+          "description": "选择多签，按该链显示的字段填写，并设置签名阈值。"
         },
         "accountPermission": {
-          "title": "在出款钱包上设置 Account Permission",
-          "description": "CPS 设置仅为检查清单 — 链上权限须已存在。"
+          "title": "准备链上金库",
+          "description": "按链准备金库：Tron 权限、EVM Safe、UTXO 公钥、XRP 签名列表或 CPS 签名地址。"
         },
         "flow": {
           "title": "提议 → 签名 → 广播",
@@ -367,16 +369,46 @@
     "thresholdHint": "自动发送仅包含法币金额 ≥ 此 USD 阈值的出款（0 = 全部）。",
     "executionMode": "出款执行模式",
     "modeEoa": "EOA（单密钥钱包发送）",
-    "modeMultisig": "多签（Tron Account Permission）",
-    "executionModeHint": "EOA 沿用当前发送流程。多签构建待阈值签名的未签名转账（仅 Tron）。",
+    "modeMultisig": "多签",
+    "modeMultisigTron": "多签（Tron Account Permission）",
+    "modeMultisigEvm": "多签（EVM Safe）",
+    "executionModeHint": "EOA 沿用当前发送流程。多签按所选链收集阈值签名。",
+    "executionModeHintTron": "EOA 沿用当前发送流程。多签会构建待 Account Permission 阈值签名的未签名 Tron 转账。",
+    "executionModeHintEvm": "EOA 沿用当前发送流程。多签会构建待 owner 阈值签名的未签名 Safe 交易。",
+    "executionModeHintUnsupported": "EOA 沿用当前发送流程。CPS 收款链均可使用多签。",
     "multisig": {
       "permissionId": "Permission ID",
       "permissionIdHint": "通常 Active permission id = 2。",
       "signatureThreshold": "签名阈值",
-      "signerAddresses": "签名地址（逗号分隔）",
-      "signerPlaceholder": "TSigner1…, TSigner2…",
-      "signerHint": "仅 UI 检查清单 — 链上 Account Permission 仍为权威来源。"
-    }
+      "signerAddresses": "签名者（逗号分隔）",
+      "signerPlaceholder": "TSigner1… / 0xOwner1…, 0xOwner2…",
+      "signerPlaceholderTron": "TSigner1…, TSigner2…",
+      "signerPlaceholderEvm": "0xOwner1…, 0xOwner2…",
+      "signerHint": "UTXO 填写压缩公钥；其他链填写签名地址。签名地址须存在于当前账号钱包中。",
+      "safeAddress": "Safe 地址",
+      "safeAddressHint": "作为出款来源和 CREATE2 金库的 EVM Safe 合约地址。链上 owner 仍为权威来源。",
+      "safeContractsLink": "查看 Safe 合约说明与官方审计",
+      "signerPlaceholderUtxo": "02公钥1…, 03公钥2…",
+      "signerPlaceholderChain": "签名地址1…, 签名地址2…",
+      "treasuryAddress": "金库地址",
+      "treasuryPlaceholder": "留空则使用店铺支付地址",
+      "treasuryHint": "出款来源地址。XRP 若已设置 SignerList，将使用链上多签。",
+      "treasuryHintUtxo": "可留空，系统会按公钥与阈值派生 P2WSH 地址。",
+      "treasuryHintBch": "可留空，系统会按公钥与阈值派生 P2SH cashaddr。",
+      "applyXrpSignerList": "在链上写入 SignerList",
+      "applyXrpSignerListHint": "把已配置的签名账户和法定人数写到店铺 XRP 金库。之后广播需要这些签名。主密钥仍保持启用，除非你在 XRP 钱包里另行关闭。",
+      "applyXrpSignerListPrompt": "输入账户密码以写入 XRP SignerList",
+      "applyXrpSignerListSuccess": "已写入 XRP SignerList",
+      "applyXrpSignerListFailed": "无法写入 XRP SignerList"
+    },
+    "modeMultisigUtxo": "多签（UTXO P2WSH）",
+    "modeMultisigBch": "多签（BCH P2SH）",
+    "modeMultisigXrp": "多签（XRP SignerList）",
+    "modeMultisigThreshold": "多签（CPS 阈值）",
+    "executionModeHintUtxo": "EOA 沿用当前发送流程。多签用压缩公钥构建 P2WSH 金库并收集 PSBT 签名。",
+    "executionModeHintBch": "EOA 沿用当前发送流程。多签用压缩公钥构建 P2SH cashaddr 金库并收集 CHECKMULTISIG 签名。",
+    "executionModeHintXrp": "EOA 沿用当前发送流程。若账户已设置 XRP SignerList 则走链上多签，否则由 CPS 收集阈值批准后广播。",
+    "executionModeHintThreshold": "EOA 沿用当前发送流程。CPS 收集阈值签名后，从金库钱包广播。"
   },
   "email": {
     "guide": {
@@ -471,28 +503,28 @@
   "escrow": {
     "loading": "正在加载托管设置…",
     "guide": {
-      "title": "托管与 CREATE2 指南",
-      "description": "主网前建议先走 Nile 测试路径。完成步骤后请标记。",
+      "title": "托管与按发票充值指南",
+      "description": "主网前先在当前测试网络走通。完成步骤后请标记。",
       "steps": {
         "enable": {
           "title": "启用托管并设置费用分成",
           "description": "选择平台费率 bps 与平台地址；可选要求受益人白名单。"
         },
         "depositMode": {
-          "title": "选择固定地址或 CREATE2 充值",
-          "description": "CREATE2 为每张发票生成独立地址；需在本网络部署工厂合约。"
+          "title": "选择固定地址或按发票充值",
+          "description": "按发票模式在工厂链使用 CREATE2，在 UTXO/Solana/TON 使用 HD 地址，在 XRP 使用目标标签。"
         },
         "create2Deploy": {
-          "title": "预览并部署 CREATE2 合约（先在测试网）",
-          "description": "使用预览部署，为部署账户充值 TRX/能量后确认。仅在升级字节码时使用强制重新部署。"
+          "title": "在需要工厂的链上预览并部署合约",
+          "description": "Tron 与 EVM 需要部署工厂。其他链只需店铺钱包。"
         },
         "smoke": {
           "title": "冒烟测试一张发票",
-          "description": "创建小额发票 → 付款 → 释放或广播 CREATE2 归集。"
+          "description": "创建小额发票 → 付款 → 释放或广播充值归集。"
         },
         "multisig": {
-          "title": "可选：Tron 多签金库",
-          "description": "若金库使用 Account Permission，在出款中配置多签，并在发票上使用提议/签名/广播。"
+          "title": "可选：多签金库",
+          "description": "在出款中按链配置多签，然后提议/签名/广播。工厂链发票归集也可走多签。"
         }
       }
     },
@@ -503,7 +535,7 @@
     "badges": {
       "escrowOn": "托管已开启",
       "escrowOff": "托管已关闭",
-      "create2Deposits": "CREATE2 充值",
+      "create2Deposits": "按发票充值",
       "fixedDeposits": "固定地址充值",
       "split": "{{platform}}% / {{beneficiary}}% 分成",
       "payoutsPaused": "出款已暂停",
@@ -525,6 +557,10 @@
       "create2Factory": {
         "title": "CREATE2 工厂",
         "description": "在 {{networkLabel}} 上部署 DepositReceiver + DepositFactory，或粘贴已有地址。"
+      },
+      "perInvoice": {
+        "title": "按发票充值",
+        "description": "HD 地址或 XRP 目标标签用于识别每张发票，无需工厂合约。"
       }
     },
     "switches": {
@@ -545,17 +581,20 @@
         "description": "阻止释放及平台 / 受益人 / 退款出款，直至解除。"
       },
       "autoSweep": {
-        "label": "自动归集 CREATE2 充值",
-        "description": "当金库等于店铺 Tron 支付钱包时，定时任务广播 deployDeposit + sweepToken。多签金库请保持关闭 — 在发票上使用提议多签归集。"
+        "label": "自动归集按发票充值",
+        "description": "定时任务将发票充值归集到金库或店铺地址。工厂链会先部署充值合约。多签金库请保持关闭，并在工厂链发票上使用提议归集。"
       }
     },
     "depositMode": {
       "label": "充值模式",
       "fixed": "固定店铺地址",
-      "create2": "CREATE2 按发票（Tron）",
+      "create2": "按发票充值",
       "factoryIncompleteWarning": "工厂地址不完整 — 请在下方部署或手动粘贴。",
       "create2Hint": "每张发票通过 DepositFactory 获得确定性充值地址。",
-      "fixedHint": "发票复用店铺支付地址。"
+      "fixedHint": "发票复用店铺支付地址。",
+      "hdHint": "每张发票从店铺助记词派生独立 HD 地址。归集时转到金库或店铺地址。",
+      "xrpHint": "发票共用店铺 XRP 地址，并通过目标标签匹配。资金已进入店铺账户。",
+      "walletRequiredWarning": "使用按发票充值前，请先为该链和网络启用 HD 店铺钱包。"
     },
     "platformFee": {
       "label": "平台费（基点）",
@@ -572,11 +611,14 @@
       "label": "受益人白名单",
       "count": "{{count}} 个地址",
       "count_plural": "{{count}} 个地址",
-      "placeholder": "TSchool1…\nTSchool2…",
+      "placeholder": "地址1…\n地址2…",
       "hint": "每行一个地址，或用逗号分隔。"
     },
     "create2": {
-      "deployIntro": "引导式部署从你的店铺 Tron 支付地址签名创建两份合约。查看计划后，使用账号与钱包密码确认。",
+      "contractsTitle": "当前链使用的合约",
+      "viewContracts": "查看合约与审计状态",
+      "contractsHint": "源码和字节码哈希可公开核对。只有记录了匹配报告后，才会显示第三方已审计标识。",
+      "deployIntro": "引导式部署从你的店铺支付地址签名创建两份合约。查看计划后，使用账号与钱包密码确认。",
       "deployIntroConfiguredSuffix": " 工厂已保存 — 仅在需要新栈时重新部署。",
       "preparing": "准备中…",
       "previewDeploy": "在 {{networkLabel}} 上预览部署",
@@ -587,10 +629,16 @@
       "implementationAddress": "实现合约地址",
       "implementationPlaceholder": "DepositReceiver 实现",
       "treasuryAddress": "金库地址",
-      "treasuryPlaceholder": "有权归集充值（默认为部署者）"
+      "treasuryPlaceholder": "有权归集充值（默认为部署者）",
+      "chainLabel": "充值链",
+      "chainHint": "在 {{networkLabel}} 上部署或粘贴 {{chainName}} 工厂。之后每张发票都会获得独立充值地址。",
+      "hdTreasuryPlaceholder": "归集目标（默认店铺支付地址）",
+      "chainHintFactory": "在 {{networkLabel}} 上部署或粘贴 {{chainName}} 工厂。之后每张发票都会获得独立充值地址。",
+      "chainHintHd": "每张 {{chainName}} 发票都会从店铺助记词，或 Watch-only / 硬件钱包的账户 xpub 派生独立 HD 地址。只收款钱包可以开票，但不能在 CPS 里归集。",
+      "chainHintXrp": "XRP 发票共用金库地址，并通过目标标签匹配。"
     },
     "footer": {
-      "hint": "一并保存持有、策略、暂停与 CREATE2 地址。",
+      "hint": "一并保存持有、策略、暂停与按发票充值设置。",
       "save": "保存托管设置",
       "saving": "保存中…"
     },
@@ -604,7 +652,8 @@
       "forceRedeployRequired": "勾选「强制重新部署新合约」以覆盖现有工厂。",
       "deploymentFailed": "部署失败",
       "deployedSuccess": "已在 {{network}} 部署工厂 {{address}}",
-      "accountPasswordPrompt": "输入账号密码以部署 DepositReceiver + DepositFactory"
+      "accountPasswordPrompt": "输入账号密码以部署 DepositReceiver + DepositFactory",
+      "nativeTooLow": "部署者 {{symbol}} 不足（当前 {{balance}}，建议 ≥ {{min}}）。"
     },
     "deployDialog": {
       "title": "确认 CREATE2 部署",
@@ -614,8 +663,8 @@
       "treasury": "金库：",
       "contractLine": "{{name}} — {{role}}（{{bytes}} 字节）",
       "feeLimit": "每次部署手续费上限：{{sun}} sun",
-      "deployerBalance": "部署者余额：{{balance}} TRX",
-      "deployerBalanceLow": "部署者余额：{{balance}} TRX（建议 ≥ {{min}} TRX）",
+      "deployerBalance": "部署者余额：{{balance}} {{symbol}}",
+      "deployerBalanceLow": "部署者余额：{{balance}} {{symbol}}（建议 ≥ {{min}} {{symbol}}）",
       "alreadySavedTitle": "此店铺的 CREATE2 地址已保存。",
       "alreadySavedBody": "重新部署会创建新工厂，不会迁移旧发票充值地址。现有已持有发票仍使用先前的工厂。",
       "forceRedeploy": "强制重新部署新合约",
@@ -626,7 +675,8 @@
     },
     "network": {
       "mainnet": "主网",
-      "nileTestnet": "Nile 测试网"
+      "nileTestnet": "Nile 测试网",
+      "testnet": "测试网"
     }
   },
   "auditLog": {
@@ -656,5 +706,45 @@
       "escrow": "托管"
     },
     "actorUserSuffix": "（用户 #{{userId}}）"
+  },
+  "ai": {
+    "title": "AI 助手",
+    "desc": "只读解释发票与托管状态。助手不能动用资金，也不会读取钱包密钥。",
+    "enable": "启用助手",
+    "enableHint": "默认关闭。开启后会把脱敏后的店铺上下文发送到所选模型服务。",
+    "keyMode": "Key 模式",
+    "modePlatform": "平台 Key",
+    "modeByok": "店铺 Key（BYOK）",
+    "modePlatformHint": "本店铺有有效套餐或赠予后，使用平台 Key，并受每月额度限制。",
+    "modeByokHint": "使用你自己的 OpenAI 兼容 API Key。不占用平台月额度，但仍会记录用量。",
+    "platformStatus": "平台 AI",
+    "platformOn": "已开启",
+    "platformOff": "未开启",
+    "grantStatus": "店铺赋予",
+    "granted": "已赋予",
+    "notGranted": "尚未赋予",
+    "planCode": "套餐代码",
+    "quotaLine": "每月上限：{{requests}} 次请求 / {{tokens}} tokens。剩余请求：{{remaining}}。",
+    "unlimited": "不限",
+    "baseUrl": "API Base URL",
+    "model": "模型",
+    "apiKey": "API Key",
+    "apiKeyPlaceholder": "粘贴服务商 API Key",
+    "apiKeyKeep": "已保存 {{tail}}。留空则保持不变。",
+    "apiKeyHint": "加密存储，之后不会再完整显示。",
+    "usageLine": "用量 {{period}}：平台 {{platformRequests}} 次 / {{platformTokens}} tokens；BYOK {{byokRequests}} 次 / {{byokTokens}} tokens。",
+    "test": "测试连接",
+    "testOk": "AI 服务已响应",
+    "testFailed": "AI 连接测试失败",
+    "clearKey": "移除店铺 Key",
+    "keyCleared": "已移除店铺 AI Key",
+    "openAssistant": "打开助手",
+    "subscriptionLine": "订阅：{{source}} · 到期 {{expires}}",
+    "noExpiry": "无到期日",
+    "buyPlanHint": "本站点使用平台 Key 需要有效套餐。",
+    "openPricing": "查看 AI 定价",
+    "saved": "AI 设置已保存",
+    "saveFailed": "无法保存 AI 设置",
+    "loadFailed": "无法加载 AI 设置"
   }
 }

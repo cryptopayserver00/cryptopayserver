@@ -37,6 +37,11 @@ function legacyPlaintextApiKeysAllowed(): boolean {
 export function readApiKey(req: NextApiRequest): string | null {
   const header = req.headers['x-api-key']
   if (typeof header === 'string' && header.trim()) return header.trim()
+  const auth = req.headers.authorization
+  if (typeof auth === 'string') {
+    const match = auth.match(/^Bearer\s+(\S+)/i)
+    if (match?.[1]) return match[1]
+  }
   return null
 }
 

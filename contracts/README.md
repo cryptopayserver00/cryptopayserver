@@ -5,9 +5,12 @@ Solidity sources for per-invoice deposit sinks used by CryptoPayServer.
 | Contract | Role |
 | --- | --- |
 | `DepositReceiver.sol` | EIP-1167 clone; holds native/TRC20 until treasury sweeps |
-| `DepositFactory.sol` | CREATE2 factory; `predictDeposit` / `deployDeposit(salt)` |
+| `DepositFactory.sol` | Tron CREATE2 factory (`0x41`); `predictDeposit` / `deployDeposit(salt)` |
+| `DepositFactoryEvm.sol` | EVM CREATE2 factory (`0xff`); same interface |
 
-Compiled bytecode for in-app Tron deploy lives at `src/lib/create2/artifacts/deposit.json`.
+Compiled bytecode for in-app deploy lives at `src/lib/create2/artifacts/deposit.json` (Tron) and `deposit-evm.json` (EVM). Do not deploy the Tron `0x41` factory on EVM, or the EVM `0xff` factory on Tron.
+
+Public copies of the Solidity sources are served from `public/contracts/deposit/` and shown at `/security/contracts`. After editing `contracts/deposit/`, copy the same files into `public/contracts/deposit/`.
 
 ## Tron CREATE2 prefix (critical)
 
@@ -40,11 +43,13 @@ After upgrading bytecode, **force-redeploy** Factory + Receiver on Nile/mainnet 
 - [ ] Treasury is a multisig / cold-capable account, not a laptop hot key alone
 - [ ] `predictDeposit` on-chain matches CPS preview for a sample `(storeId, orderId)` **and** a Nile `deployDeposit` smoke test succeeds
 - [ ] Sweep only moves tokens to treasury (no arbitrary `to`)
-- [ ] Third-party audit slot: record firm / date / report URL here when complete
+- [ ] Third-party audit slot: record firm / date / report URL / bytecode hash here and in `src/lib/contracts/catalog.ts` when complete
 
 ## External audit
 
-See **[AUDIT_SCOPE.md](./AUDIT_SCOPE.md)** for in/out of scope, invariants, and Nile test vectors.
+See **[AUDIT_SCOPE.md](./AUDIT_SCOPE.md)** for in/out of scope, invariants, and test vectors.
+
+The public catalog at `/security/contracts` shows the current badge. A **Third-party audited** badge appears only when firm, date, report URL, and bytecode hash are recorded and the hash matches the bundled build.
 
 _Pending engagement._ Record here when complete:
 
@@ -54,3 +59,4 @@ _Pending engagement._ Record here when complete:
 | Date | |
 | Report URL | |
 | Scope commit / bytecode hash | |
+| Catalog file | `src/lib/contracts/catalog.ts` |

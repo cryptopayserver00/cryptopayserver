@@ -12,6 +12,9 @@ import {
 } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { signMultisigDepositSweepProposal } from '@/lib/escrow/multisig-sweep-tron'
+import { signSafeMultisigDepositSweepProposal } from '@/lib/escrow/multisig-sweep-safe'
+import { isEvmCreate2Chain } from '@/lib/create2/supported'
+import { isEvmAddress } from '@/lib/create2/evm-provider'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import { resolveSigningKey } from '@/lib/wallet/resolve-signing-key'
 import { EMAIL_RULE_TRIGGER } from '@/packages/constants'
@@ -70,15 +73,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return
     }
 
+    const proposal = await prisma.deposit_sweep_proposals.findFirst({
+      where: { id: proposalId, store_id: storeId, status: 1 },
+      select: { chain_id: true },
+    })
+    if (!proposal) {
+      return res.status(200).json({ message: 'Proposal not found', result: false, data: null })
+    }
+    const evm = isEvmCreate2Chain(proposal.chain_id)
     const signerAddress = String(req.body.signer_address || '').trim()
-    if (!signerAddress || !TronWeb.isAddress(signerAddress)) {
+    if (!signerAddress || (evm ? !isEvmAddress(signerAddress) : !TronWeb.isAddress(signerAddress))) {
       return res.status(200).json({ message: 'Invalid signer_address', result: false, data: null })
     }
 
     const address = await prisma.addresses.findFirst({
       where: {
         user_id: auth.userId,
-        chain_id: CHAINS.TRON,
+        chain_id: evm ? CHAINS.ETHEREUM : CHAINS.TRON,
         address: signerAddress,
         status: 1,
       },
@@ -130,12 +141,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       })
     }
 
-    const result = await signMultisigDepositSweepProposal({
-      storeId,
-      proposalId,
-      signerAddress: address.address,
-      privateKey: signing.privateKey,
-    })
+    const result = evm
+      ? await signSafeMultisigDepositSweepProposal({
+          storeId,
+          proposalId,
+          signerAddress: address.address,
+          privateKey: signing.privateKey,
+        })
+      : await signMultisigDepositSweepProposal({
+          storeId,
+          proposalId,
+          signerAddress: address.address,
+          privateKey: signing.privateKey,
+        })
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })

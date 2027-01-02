@@ -75,7 +75,9 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 - Roles & permissions for team access; **operation audit log** for key / payout / escrow / role changes
 - Account security: session cookies, optional **2FA (TOTP)**, password reset via SMTP
 - Store **API keys** (`X-API-Key`) for invoice create, lookup by `order_id`, and escrow actions
+- Agent REST (`/api/agent/*`) and MCP (`/api/mcp`, `yarn mcp`) so a merchant agent can read invoices and create checkout invoices
 - Platform admins can review **address risk** holds and node watch addresses when a node service is configured
+- Optional **read-only AI assistant** for invoice / escrow status, report summaries, setup diagnosis, support drafts, and risk-hold notes, using a store key or a platform key. Hosted stores buy Starter / Pro on Pricing; the platform account can also issue that invoice.
 
 ### Plugins
 
@@ -210,6 +212,8 @@ Copy [`.env.example`](./.env.example) to `.env` (local) or `.env.production` (Do
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect (Reown) project id |
 | `TRON_API_KEY_*` / `TON_API_KEY` | Optional third-party chain APIs |
 | `ALCHEMY_API_KEY` | Optional NFT indexing on My Assets |
+| `PLATFORM_AI_API_KEY` / `PLATFORM_AI_BASE_URL` / `PLATFORM_AI_MODEL` | Optional platform AI provider |
+| `PLATFORM_BILLING_STORE_ID` | Fallback hosted store for AI Starter / Pro invoices until `/admin/ai` saves billing. Unset keeps complimentary admin grants |
 
 Never commit real `.env` / `.env.production` files (they are gitignored). Keep `.env.example` as the template.
 
@@ -236,7 +240,7 @@ Run `yarn test`, `yarn lint`, and `yarn typecheck` locally before opening a pull
 
 ## Privacy
 
-CryptoPayServer is self-hosted: merchant data stays on the infrastructure you run. The app ships without telemetry or built-in third-party analytics. Hosted-instance operators remain responsible for the servers, logs, and mail they configure.
+CryptoPayServer is self-hosted: merchant data stays on the infrastructure you run. The app ships without telemetry or built-in third-party analytics. Hosted-instance operators remain responsible for the servers, logs, and mail they configure. If a store enables the AI assistant, sanitized invoice and escrow context is sent to the configured model provider.
 
 ## License
 

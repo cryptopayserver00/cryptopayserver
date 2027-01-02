@@ -20,7 +20,7 @@ const nextConfig = {
   },
 
   async headers() {
-    // CSP is set per-request in middleware.ts with a script nonce (no static unsafe-inline for scripts).
+    // CSP is set per-request in src/proxy.ts with a script nonce (no static unsafe-inline for scripts).
     const securityHeaders = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },

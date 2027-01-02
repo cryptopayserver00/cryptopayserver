@@ -42,6 +42,10 @@
         "body": "Callbacks de paiement signés pour votre backend, plus listes de transactions et rapports boutique exportables."
       },
       {
+        "title": "Assistant IA",
+        "body": "Aide en lecture seule pour factures, rapports et configuration. Utilisez une clé boutique, ou achetez Starter / Pro sur Tarifs."
+      },
+      {
         "title": "Auto-hébergé par conception",
         "body": "Les clés restent sur votre infrastructure. Sessions, 2FA optionnel, RBAC et licence MIT — aucune commission de garde."
       }

@@ -29,6 +29,7 @@ import {
   Zap,
   Shield,
   Headset,
+  MessageSquare,
   X,
 } from 'lucide-react'
 
@@ -294,6 +295,14 @@ const HomeSidebar = ({
                 icon={<Settings size={18} />}
                 label={t('nav.storeSettings')}
                 active={router.pathname === '/settings'}
+                collapsed={iconOnly}
+                onNavigate={closeMobile}
+              />
+              <NavItem
+                href="/assistant"
+                icon={<MessageSquare size={18} />}
+                label={t('nav.assistant')}
+                active={router.pathname === '/assistant'}
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
               />
@@ -620,6 +629,14 @@ const HomeSidebar = ({
                 icon={<Headset size={18} />}
                 label="Support desk"
                 active={router.pathname === '/admin/support'}
+                collapsed={iconOnly}
+                onNavigate={closeMobile}
+              />
+              <NavItem
+                href="/admin/ai"
+                icon={<MessageSquare size={18} />}
+                label="Platform AI"
+                active={router.pathname === '/admin/ai'}
                 collapsed={iconOnly}
                 onNavigate={closeMobile}
               />

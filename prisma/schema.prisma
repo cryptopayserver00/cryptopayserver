@@ -158,6 +158,8 @@ model invoices {
   order_status        String
   payment_method      String?
   destination_address String
+  /// XRP destination tag when deposit_mode uses per-invoice tags
+  destination_tag     Int?
   /// fixed | create2 — how the deposit address was chosen
   deposit_mode        String   @default("fixed") @db.VarChar(32)
   /// CREATE2 salt (0x-prefixed bytes32) when deposit_mode=create2
@@ -443,6 +445,8 @@ model payout_settings {
   multisig_threshold          Int      @default(2)
   /// JSON array of signer addresses for UI (on-chain permission is source of truth)
   multisig_signers            String   @default("[]") @db.LongText
+  /// EVM Safe address used as payout source / CREATE2 treasury when payout_mode=multisig
+  multisig_safe_address       String   @default("") @db.VarChar(256)
   /// 1 = cron may broadcast EOA AwaitingPayment payouts from the store hot wallet
   auto_send                   Int      @default(2)
   status                      Int
@@ -924,4 +928,144 @@ model support_images {
 /// Transactional lock rows so a chain hash can be claimed until COMMIT.
 model invoice_hash_locks {
   hash String @id @db.VarChar(191)
+}
+
+/// Singleton platform AI provider + default quotas. Future billing plans attach via plan codes.
+model platform_ai_settings {
+  id                              Int      @id @default(1)
+  /// 1 = platform-provided AI available, 2 = off
+  enabled                         Int      @default(2)
+  /// openai_compatible
+  provider                        String   @default("openai_compatible") @db.VarChar(32)
+  base_url                        String   @default("https://api.openai.com/v1") @db.VarChar(512)
+  /// Encrypted at rest (enc:v1:). Empty if only PLATFORM_AI_API_KEY env is used.
+  api_key                         String   @default("") @db.Text
+  model                           String   @default("gpt-4o-mini") @db.VarChar(128)
+  /// Default monthly request cap per store using the platform key. 0 = unlimited.
+  default_monthly_request_limit   Int      @default(200)
+  /// Default monthly token cap per store using the platform key. 0 = unlimited.
+  default_monthly_token_limit     Int      @default(200000)
+  /// Platform-wide monthly request cap. 0 = unlimited.
+  platform_monthly_request_limit  Int      @default(0)
+  /// Platform-wide monthly token cap. 0 = unlimited.
+  platform_monthly_token_limit    Int      @default(0)
+  /// Default plan label for new stores. Paid packages use starter / pro.
+  default_plan_code               String   @default("none") @db.VarChar(32)
+  /// Hosted AI billing store. 0 = fall back to PLATFORM_BILLING_* env, or complimentary grants.
+  billing_store_id                Int      @default(0)
+  billing_chain_id                Int      @default(6)
+  /// 1 = mainnet, 2 = testnet
+  billing_network                 Int      @default(1)
+  billing_crypto                  String   @default("USDT") @db.VarChar(16)
+  billing_currency                String   @default("USD") @db.VarChar(16)
+  /// Receive address shown on Pricing invoices. Empty = store current payment address.
+  billing_address                 String   @default("") @db.VarChar(256)
+  /// 1 = admin saved billing; ignore env. 0 = env fallback.
+  billing_configured              Int      @default(0)
+  status                          Int      @default(1)
+  created_at                      DateTime @default(now())
+  updated_at                      DateTime @updatedAt
+}
+
+/// Per-store AI access: merchant BYOK and/or platform-granted key with quotas.
+model store_ai_settings {
+  id                       Int      @id @default(autoincrement())
+  user_id                  Int
+  store_id                 Int      @unique
+  /// 1 = merchant turned the assistant on, 2 = off (default)
+  enabled                  Int      @default(2)
+  /// platform | byok
+  key_mode                 String   @default("platform") @db.VarChar(16)
+  provider                 String   @default("openai_compatible") @db.VarChar(32)
+  base_url                 String   @default("https://api.openai.com/v1") @db.VarChar(512)
+  /// Encrypted merchant key (enc:v1:). Never returned to the client.
+  api_key                  String   @default("") @db.Text
+  model                    String   @default("gpt-4o-mini") @db.VarChar(128)
+  /// 1 = platform granted this store access to the platform key
+  platform_granted         Int      @default(2)
+  /// Store override. 0 = use platform default_monthly_request_limit
+  monthly_request_limit    Int      @default(0)
+  /// Store override. 0 = use platform default_monthly_token_limit
+  monthly_token_limit      Int      @default(0)
+  /// none | starter | pro. Set by billing settlement or a complimentary admin grant.
+  plan_code                String   @default("none") @db.VarChar(32)
+  status                   Int      @default(1)
+  created_at               DateTime @default(now())
+  updated_at               DateTime @updatedAt
+
+  @@index([user_id, status])
+  @@index([platform_granted, enabled, status])
+}
+
+/// Usage ledger for platform-key quotas and later billing. Secrets are never stored.
+model ai_usage_events {
+  id                 Int      @id @default(autoincrement())
+  store_id           Int
+  actor_user_id      Int?
+  /// platform | byok
+  source             String   @db.VarChar(16)
+  /// YYYY-MM UTC, so monthly caps do not need a separate rollup table yet
+  period_key         String   @db.VarChar(7)
+  /// Snapshot of plan_code at request time
+  plan_code          String   @default("none") @db.VarChar(32)
+  provider           String   @db.VarChar(32)
+  model              String   @db.VarChar(128)
+  request_kind       String   @db.VarChar(32)
+  resource_type      String?  @db.VarChar(32)
+  resource_id        String?  @db.VarChar(64)
+  prompt_tokens      Int      @default(0)
+  completion_tokens  Int      @default(0)
+  total_tokens       Int      @default(0)
+  /// success | failure | denied
+  outcome            String   @db.VarChar(16)
+  error_code         String?  @db.VarChar(64)
+  created_at         DateTime @default(now())
+
+  @@index([store_id, period_key, source])
+  @@index([period_key, source, outcome])
+  @@index([created_at])
+}
+
+/// Paid or complimentary platform AI package attached to a merchant store.
+model platform_ai_subscriptions {
+  id              Int       @id @default(autoincrement())
+  store_id        Int       @unique
+  buyer_user_id   Int
+  plan_code       String    @db.VarChar(32)
+  /// paid | complimentary
+  source          String    @default("paid") @db.VarChar(16)
+  monthly_request_limit Int @default(0)
+  monthly_token_limit   Int @default(0)
+  starts_at       DateTime  @default(now())
+  /// Null means no expiry (complimentary grants).
+  expires_at      DateTime?
+  last_order_id   String?   @db.VarChar(32)
+  status          Int       @default(1)
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([buyer_user_id, status])
+  @@index([plan_code, status])
+  @@index([expires_at, status])
+}
+
+/// Checkout records for AI packages billed on the platform store.
+model platform_ai_purchases {
+  id              Int      @id @default(autoincrement())
+  billing_store_id Int
+  buyer_store_id  Int
+  buyer_user_id   Int
+  plan_code       String   @db.VarChar(32)
+  amount          Float
+  currency        String   @db.VarChar(16)
+  order_id        String   @unique @db.VarChar(32)
+  invoice_id      Int
+  /// pending | paid | expired
+  purchase_status String   @default("pending") @db.VarChar(16)
+  status          Int      @default(1)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([buyer_store_id, purchase_status])
+  @@index([billing_store_id, purchase_status])
 }

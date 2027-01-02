@@ -4,9 +4,19 @@ import {
   rateLimit,
   requireAccountPassword,
   requireStorePermission,
+  requireWalletPasswordIfSet,
   STORE_PERMISSION,
 } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { broadcastTronMultisigProposal } from '@/lib/payout/multisig-tron'
+import { broadcastSafeMultisigProposal } from '@/lib/payout/multisig-safe'
+import {
+  broadcastChainMultisigProposal,
+  chainUsesNativeMultisig,
+} from '@/lib/payout/multisig-chain'
+import { isEvmMultisigChain } from '@/lib/create2/supported'
+import { loadStoreEvmDeployWallet } from '@/lib/create2/store-evm-wallet'
+import { loadStorePaymentWallet } from '@/lib/payout/store-payment-wallet'
 import { createStoreOwnerNotification } from '@/lib/notifications/notify'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import {
@@ -59,10 +69,90 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid proposal_id', result: false, data: null })
     }
 
-    const result = await broadcastTronMultisigProposal({
-      storeId: access.storeId,
-      proposalId,
+    const proposal = await prisma.payout_tx_proposals.findFirst({
+      where: { id: proposalId, store_id: access.storeId, status: 1 },
+      select: { chain_id: true, network: true },
     })
+    if (!proposal) {
+      return res.status(200).json({ message: 'Proposal not found', result: false, data: null })
+    }
+
+    let result:
+      | Awaited<ReturnType<typeof broadcastTronMultisigProposal>>
+      | Awaited<ReturnType<typeof broadcastSafeMultisigProposal>>
+      | Awaited<ReturnType<typeof broadcastChainMultisigProposal>>
+    if (isEvmMultisigChain(proposal.chain_id)) {
+      const loaded = await loadStoreEvmDeployWallet({
+        userId: access.userId,
+        storeId: access.storeId,
+        network: proposal.network,
+        chainId: proposal.chain_id,
+      })
+      if (!loaded.ok) {
+        return res.status(200).json({ message: loaded.message, result: false, data: null })
+      }
+      const walletRow = await prisma.wallets.findFirst({
+        where: { id: loaded.wallet.walletId, user_id: access.userId, status: 1 },
+        select: { id: true, password: true },
+      })
+      if (!walletRow) {
+        return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
+      }
+      if (!String(req.body.wallet_password || '').trim()) {
+        return res.status(200).json({
+          message: 'Wallet password required',
+          result: false,
+          data: { walletId: walletRow.id, needsWalletPassword: true },
+        })
+      }
+      if (!(await requireWalletPasswordIfSet(req, res, walletRow, req.body.wallet_password))) {
+        return
+      }
+      result = await broadcastSafeMultisigProposal({
+        storeId: access.storeId,
+        proposalId,
+        executorPrivateKey: loaded.wallet.privateKey,
+      })
+    } else if (chainUsesNativeMultisig(proposal.chain_id)) {
+      const loaded = await loadStorePaymentWallet({
+        userId: access.userId,
+        storeId: access.storeId,
+        chainId: proposal.chain_id,
+        network: proposal.network,
+      })
+      if (!loaded.ok) {
+        return res.status(200).json({ message: loaded.message, result: false, data: null })
+      }
+      const walletRow = await prisma.wallets.findFirst({
+        where: { id: loaded.wallet.walletId, user_id: access.userId, status: 1 },
+        select: { id: true, password: true },
+      })
+      if (!walletRow) {
+        return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
+      }
+      if (!String(req.body.wallet_password || '').trim()) {
+        return res.status(200).json({
+          message: 'Wallet password required',
+          result: false,
+          data: { walletId: walletRow.id, needsWalletPassword: true },
+        })
+      }
+      if (!(await requireWalletPasswordIfSet(req, res, walletRow, req.body.wallet_password))) {
+        return
+      }
+      result = await broadcastChainMultisigProposal({
+        storeId: access.storeId,
+        userId: access.userId,
+        proposalId,
+        executorPrivateKey: loaded.wallet.privateKey,
+        executorMnemonic: loaded.wallet.mnemonic,
+      })
+    } else {
+      result = await broadcastTronMultisigProposal({
+        storeId: access.storeId,
+        proposalId,
+      })
+    }
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })

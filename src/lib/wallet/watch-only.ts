@@ -561,6 +561,7 @@ export function watchOnlyMetaJson(opts: {
       note: account.note,
       address: account.address,
       publicKey: account.publicKey,
+      source: account.source,
     })),
   })
 }

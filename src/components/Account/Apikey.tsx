@@ -251,6 +251,9 @@ const ApiKey = () => {
                   }}
                 />
               </p>
+              <p className="text-sm text-muted-foreground leading-relaxed mt-3">
+                {t('account.apiKeys.agentHint')}
+              </p>
             </CardContent>
           </Card>
 

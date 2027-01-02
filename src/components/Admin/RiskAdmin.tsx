@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { Fragment, useCallback, useEffect, useState } from 'react'
 import axios from '@/utils/http/axios'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -56,6 +56,8 @@ const RiskAdmin = () => {
   const [listType, setListType] = useState<'block' | 'review'>('block')
   const [reason, setReason] = useState('')
   const [loading, setLoading] = useState(false)
+  const [assistId, setAssistId] = useState<number | null>(null)
+  const [assistText, setAssistText] = useState<Record<number, string>>({})
   const [listLoading, setListLoading] = useState(false)
   const [forbidden, setForbidden] = useState(false)
 
@@ -181,6 +183,22 @@ const RiskAdmin = () => {
     }
   }
 
+  const assistHold = async (invoiceId: number) => {
+    setAssistId(invoiceId)
+    try {
+      const resp: any = await axios.post('/api/admin/ai/risk_assist', { invoice_id: invoiceId })
+      if (resp?.result) {
+        setAssistText((prev) => ({ ...prev, [invoiceId]: String(resp.data?.advice || '') }))
+      } else {
+        notify('error', resp?.message || 'Could not review this hold')
+      }
+    } catch (e: any) {
+      notify('error', e?.response?.data?.message || e?.message || 'Could not review this hold')
+    } finally {
+      setAssistId(null)
+    }
+  }
+
   const decide = async (invoiceId: number, decision: 'allow' | 'reject') => {
     const resp: any = await axios.post('/api/admin/risk/decide_hold', {
       invoice_id: invoiceId,
@@ -293,29 +311,47 @@ const RiskAdmin = () => {
               </TableRow>
             ) : (
               holds.map((hold) => (
-                <TableRow key={hold.id}>
-                  <TableCell>
-                    #{hold.orderId}
-                    <div className="text-xs text-muted-foreground">
-                      {hold.cryptoAmount} {hold.crypto}
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{hold.fromAddress || '—'}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{hold.amlStatus}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">{hold.amlReason || '—'}</TableCell>
-                  <TableCell className="space-x-2">
-                    {hold.amlStatus !== 'blocked' ? (
-                      <Button size="sm" onClick={() => void decide(hold.id, 'allow')}>
-                        Allow
+                <Fragment key={hold.id}>
+                  <TableRow>
+                    <TableCell>
+                      #{hold.orderId}
+                      <div className="text-xs text-muted-foreground">
+                        {hold.cryptoAmount} {hold.crypto}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{hold.fromAddress || '—'}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{hold.amlStatus}</Badge>
+                    </TableCell>
+                    <TableCell className="text-sm">{hold.amlReason || '—'}</TableCell>
+                    <TableCell className="space-x-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={assistId === hold.id}
+                        onClick={() => void assistHold(hold.id)}
+                      >
+                        {assistId === hold.id ? 'Reviewing…' : 'AI note'}
                       </Button>
-                    ) : null}
-                    <Button size="sm" variant="outline" onClick={() => void decide(hold.id, 'reject')}>
-                      Reject
-                    </Button>
-                  </TableCell>
-                </TableRow>
+                      {hold.amlStatus !== 'blocked' ? (
+                        <Button size="sm" onClick={() => void decide(hold.id, 'allow')}>
+                          Allow
+                        </Button>
+                      ) : null}
+                      <Button size="sm" variant="outline" onClick={() => void decide(hold.id, 'reject')}>
+                        Reject
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                  {assistText[hold.id] ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="whitespace-pre-wrap text-sm text-muted-foreground">
+                        {assistText[hold.id]}
+                        <div className="mt-1 text-xs">AI suggestion only. Allow or Reject still requires your click.</div>
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </Fragment>
               ))
             )}
           </TableBody>

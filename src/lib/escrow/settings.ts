@@ -1,7 +1,29 @@
 import { prisma } from '@/lib/prisma'
-import { DEPOSIT_MODE } from '@/packages/constants'
+import { DEPOSIT_MODE } from '@/packages/constants/store'
+import { CHAINS } from '@/packages/constants/blockchain/chain'
 import { parseBeneficiaryAllowlist } from './allowlist'
 import type { CpsNetworkId } from '@/lib/network'
+import {
+  buildCreate2ByNetworkUpdate,
+  create2ConfigKey,
+  getCreate2BundleForChain,
+  getCreate2BundleForNetwork,
+  parseCreate2ByNetwork,
+  withCreate2ForChain,
+  withCreate2ForNetwork,
+  type Create2NetworkBundle,
+} from './create2-settings'
+
+export {
+  buildCreate2ByNetworkUpdate,
+  create2ConfigKey,
+  getCreate2BundleForChain,
+  getCreate2BundleForNetwork,
+  parseCreate2ByNetwork,
+  withCreate2ForChain,
+  withCreate2ForNetwork,
+  type Create2NetworkBundle,
+}
 
 export type EscrowSettingsRow = {
   id: number
@@ -23,121 +45,6 @@ export type EscrowSettingsRow = {
   require_api_reason?: number
   share_receipts_on_checkout?: number
   status: number
-}
-
-export type Create2NetworkBundle = {
-  factory: string
-  implementation: string
-  treasury: string
-}
-
-type Create2ByNetworkMap = Record<string, Create2NetworkBundle>
-
-export function parseCreate2ByNetwork(raw: unknown): Create2ByNetworkMap {
-  try {
-    const parsed = typeof raw === 'string' ? JSON.parse(raw || '{}') : raw
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    const out: Create2ByNetworkMap = {}
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!value || typeof value !== 'object' || Array.isArray(value)) continue
-      const row = value as Record<string, unknown>
-      out[key] = {
-        factory: String(row.factory || '').trim(),
-        implementation: String(row.implementation || '').trim(),
-        treasury: String(row.treasury || '').trim(),
-      }
-    }
-    return out
-  } catch {
-    return {}
-  }
-}
-
-/** Resolve CREATE2 addresses for a CPS network. Legacy flat columns = mainnet (1) fallback. */
-export function getCreate2BundleForNetwork(
-  settings: Pick<
-    EscrowSettingsRow,
-    | 'create2_factory_address'
-    | 'create2_implementation_address'
-    | 'create2_treasury_address'
-    | 'create2_by_network'
-  >,
-  network: CpsNetworkId
-): Create2NetworkBundle {
-  const map = parseCreate2ByNetwork(settings.create2_by_network)
-  const keyed = map[String(network)]
-  if (
-    keyed &&
-    (keyed.factory || keyed.implementation || keyed.treasury)
-  ) {
-    return keyed
-  }
-  if (network === 1) {
-    return {
-      factory: String(settings.create2_factory_address || '').trim(),
-      implementation: String(settings.create2_implementation_address || '').trim(),
-      treasury: String(settings.create2_treasury_address || '').trim(),
-    }
-  }
-  return { factory: '', implementation: '', treasury: '' }
-}
-
-export function withCreate2ForNetwork(
-  settings: EscrowSettingsRow,
-  network: CpsNetworkId
-): EscrowSettingsRow {
-  const bundle = getCreate2BundleForNetwork(settings, network)
-  return {
-    ...settings,
-    create2_factory_address: bundle.factory,
-    create2_implementation_address: bundle.implementation,
-    create2_treasury_address: bundle.treasury,
-  }
-}
-
-export function buildCreate2ByNetworkUpdate(params: {
-  current: EscrowSettingsRow
-  network: CpsNetworkId
-  factory?: string
-  implementation?: string
-  treasury?: string
-}): {
-  create2_by_network: string
-  create2_factory_address?: string
-  create2_implementation_address?: string
-  create2_treasury_address?: string
-} {
-  const map = parseCreate2ByNetwork(params.current.create2_by_network)
-  const prev = getCreate2BundleForNetwork(params.current, params.network)
-  const next: Create2NetworkBundle = {
-    factory:
-      params.factory !== undefined ? String(params.factory).trim() : prev.factory,
-    implementation:
-      params.implementation !== undefined
-        ? String(params.implementation).trim()
-        : prev.implementation,
-    treasury:
-      params.treasury !== undefined ? String(params.treasury).trim() : prev.treasury,
-  }
-  map[String(params.network)] = next
-
-  const data: {
-    create2_by_network: string
-    create2_factory_address?: string
-    create2_implementation_address?: string
-    create2_treasury_address?: string
-  } = {
-    create2_by_network: JSON.stringify(map),
-  }
-
-  // Keep legacy flat columns as mainnet mirror for older readers.
-  if (params.network === 1) {
-    data.create2_factory_address = next.factory
-    data.create2_implementation_address = next.implementation
-    data.create2_treasury_address = next.treasury
-  }
-
-  return data
 }
 
 /** Load escrow settings or seed a disabled default row for the store. */
@@ -208,13 +115,15 @@ export function normalizePlatformFeeBps(raw: unknown): number | null {
 
 export function serializeEscrowSettings(
   settings: EscrowSettingsRow,
-  network: CpsNetworkId = 1
+  network: CpsNetworkId = 1,
+  chainId: number = CHAINS.TRON
 ) {
-  const scoped = withCreate2ForNetwork(settings, network)
+  const scoped = withCreate2ForChain(settings, chainId, network)
   return {
     id: settings.id,
     storeId: settings.store_id,
     network,
+    chainId,
     enabled: settings.enabled,
     depositMode: settings.deposit_mode,
     platformFeeBps: settings.platform_fee_bps,

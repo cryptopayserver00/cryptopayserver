@@ -398,37 +398,88 @@ export class TON {
     }
   }
 
+  static async keyPairFromRequest(request: { mnemonic?: string; privateKey?: string }) {
+    const mnemonic = String(request.mnemonic || '').trim()
+    if (mnemonic && mnemonic !== 'undefined' && mnemonic !== 'null') {
+      return mnemonicToPrivateKey(mnemonic.split(' '))
+    }
+    const raw = String(request.privateKey || '').trim().replace(/^0x/i, '')
+    if (/^[0-9a-fA-F]{128}$/.test(raw)) {
+      return keyPairFromSecretKey(Buffer.from(raw, 'hex'))
+    }
+    throw new Error('can not get the mnemonic of ton')
+  }
+
+  static jettonTransferBody(params: {
+    amount: bigint
+    destination: Address
+    responseDestination: Address
+  }) {
+    return beginCell()
+      .storeUint(0xf8a7ea5, 32)
+      .storeUint(0, 64)
+      .storeCoins(params.amount)
+      .storeAddress(params.destination)
+      .storeAddress(params.responseDestination)
+      .storeBit(0)
+      .storeCoins(BigInt(1))
+      .storeBit(0)
+      .endCell()
+  }
+
   static async createTokenTransaction(
     isMainnet: boolean,
     request: CreateTonTransaction
   ): Promise<string> {
-    if (!request.mnemonic || request.mnemonic === '') {
-      throw new Error('can not get the mnemonic of ton')
-    }
-
     if (!request.contractAddress || request.contractAddress === '') {
       throw new Error('can not get the contract address of ton')
     }
 
-    const token = FindTokenByChainIdsAndContractAddress(
-      this.getChainIds(isMainnet),
-      request.contractAddress
-    )
-
     try {
       const client = this.getTonClient(isMainnet)
-
-      const keyPair = await mnemonicToPrivateKey(request.mnemonic.split(' '))
-
+      const keyPair = await this.keyPairFromRequest(request)
       const wallet = WalletContractV4.create({
         workchain: 0,
         publicKey: keyPair.publicKey,
       })
-
       const walletContract = client.open(wallet)
-
-      const jettonWallet = JettonWallet.create(wallet.address)
-
+      const decimals = await this.getTokenDecimals(isMainnet, request.contractAddress)
+      if (!decimals || decimals <= 0) {
+        throw new Error('can not get the decimals of ton')
+      }
+      const amount = BigInt(ethers.parseUnits(String(request.value), decimals).toString())
+      const master = client.open(JettonMaster.create(Address.parse(request.contractAddress)))
+      const jettonWalletAddress = await master.getWalletAddress(wallet.address)
+      const destination = Address.parse(request.to)
+      const seqno = await walletContract.getSeqno()
+      const transfer = walletContract.createTransfer({
+        seqno,
+        secretKey: keyPair.secretKey,
+        messages: [
+          internal({
+            to: jettonWalletAddress,
+            value: toNano('0.08'),
+            bounce: true,
+            body: this.jettonTransferBody({
+              amount,
+              destination,
+              responseDestination: wallet.address,
+            }),
+          }),
+        ],
+        sendMode: SendMode.PAY_GAS_SEPARATELY + SendMode.IGNORE_ERRORS,
+      })
+      await walletContract.send(transfer)
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        const newSeqno = await walletContract.getSeqno()
+        if (newSeqno > seqno) {
+          const transactions = await client.getTransactions(wallet.address, { limit: 1 })
+          if (transactions.length > 0) {
+            return transactions[0].hash().toString('hex')
+          }
+        }
+      }
       throw new Error('can not send the transaction of ton')
     } catch (e) {
       console.error(e)
@@ -440,14 +491,10 @@ export class TON {
     isMainnet: boolean,
     request: CreateTonTransaction
   ): Promise<string> {
-    if (!request.mnemonic || request.mnemonic === '') {
-      throw new Error('can not get the mnemonic of ton')
-    }
-
     try {
       const client = this.getTonClient(isMainnet)
 
-      const keyPair = await mnemonicToPrivateKey(request.mnemonic.split(' '))
+      const keyPair = await this.keyPairFromRequest(request)
 
       const wallet = WalletContractV4.create({
         workchain: 0,
@@ -506,7 +553,7 @@ export class TON {
 
   static async sendTransaction(isMainnet: boolean, request: SendTransaction): Promise<string> {
     const cRequest: CreateTonTransaction = {
-      mnemonic: String(request.mnemonic),
+      mnemonic: request.mnemonic ? String(request.mnemonic) : '',
       privateKey: request.privateKey,
       from: request.from,
       to: request.to,

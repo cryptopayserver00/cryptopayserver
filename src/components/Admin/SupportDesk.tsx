@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { ImagePlus, Loader2, Send, ShieldAlert } from 'lucide-react'
+import { ImagePlus, Loader2, Send, ShieldAlert, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const IMAGE_MAX = 4
@@ -46,6 +46,7 @@ const SupportDesk = () => {
   const [body, setBody] = useState('')
   const [pending, setPending] = useState<PendingFile[]>([])
   const [sending, setSending] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   const [error, setError] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -142,6 +143,23 @@ const SupportDesk = () => {
       setError(err?.message || 'Reply failed')
     } finally {
       setSending(false)
+    }
+  }
+
+  const draftReply = async () => {
+    if (!activeId || drafting) return
+    setDrafting(true)
+    setError('')
+    try {
+      const resp: any = await axios.post('/api/admin/ai/support_draft', {
+        conversation_id: activeId,
+      })
+      if (!resp?.result) throw new Error(resp?.message || 'Could not draft a reply')
+      setBody(String(resp.data?.draft || ''))
+    } catch (err: any) {
+      setError(err?.response?.data?.message || err?.message || 'Could not draft a reply')
+    } finally {
+      setDrafting(false)
     }
   }
 
@@ -298,6 +316,9 @@ const SupportDesk = () => {
                   </div>
                 ) : null}
                 {error ? <p className="mb-2 text-xs text-destructive">{error}</p> : null}
+                <p className="mb-2 text-xs text-muted-foreground">
+                  AI can draft a reply. Review it before sending. The model cannot release funds.
+                </p>
                 <Textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -327,6 +348,16 @@ const SupportDesk = () => {
                     <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
                       <ImagePlus className="h-4 w-4" />
                       Attach
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={drafting}
+                      onClick={() => void draftReply()}
+                    >
+                      {drafting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                      Draft reply
                     </Button>
                   </div>
                   <Button type="submit" size="sm" disabled={sending}>

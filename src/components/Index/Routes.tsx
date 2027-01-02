@@ -48,6 +48,8 @@ import PaymentTransactions from '@/components/Payments/Transactions'
 import PaymentInvoices from '@/components/Payments/Invoices'
 import PaymentInvoiceDetails from '@/components/Payments/Invoices/id'
 import Reporting from '@/components/Payments/Reporting'
+import AssistantPage from '@/components/Ai/AssistantPage'
+import AiAdmin from '@/components/Admin/AiAdmin'
 import Requests from '@/components/Payments/Requests'
 import Pullpayments from '@/components/Payments/Pullpayments'
 import Payouts from '@/components/Payments/Payouts'
@@ -79,6 +81,8 @@ import AssetsToken from '@/components/Wallets/Assets/token'
 import NodeAddressesAdmin from '@/components/Admin/NodeAddresses'
 import SupportDesk from '@/components/Admin/SupportDesk'
 import RiskAdmin from '@/components/Admin/RiskAdmin'
+import ContractsPage from '@/components/Security/Contracts'
+import ContractDetailPage from '@/components/Security/Contracts/detail'
 
 export const routes: RouteType[] = [
   {
@@ -146,6 +150,16 @@ export const routes: RouteType[] = [
     name: 'Settings',
     title: 'Store Settings',
     component: <Settings />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/assistant',
+    name: 'Assistant',
+    title: 'AI assistant',
+    component: <AssistantPage />,
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -842,6 +856,36 @@ export const routes: RouteType[] = [
     needLogin: false,
   },
   {
+    path: '/security',
+    name: 'SecurityContracts',
+    title: 'Contracts',
+    component: <ContractsPage />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/security/contracts',
+    name: 'SecurityContractsList',
+    title: 'Contracts',
+    component: <ContractsPage />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
+    path: '/security/contracts/[id]',
+    name: 'SecurityContractDetail',
+    title: 'Contract',
+    component: <ContractDetailPage />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: false,
+  },
+  {
     path: '/receipts',
     name: 'EscrowReceiptVerify',
     title: 'Escrow receipt',
@@ -909,6 +953,16 @@ export const routes: RouteType[] = [
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: false,
+    needLogin: true,
+  },
+  {
+    path: '/admin/ai',
+    name: 'AiAdmin',
+    title: 'Platform AI',
+    component: <AiAdmin />,
+    enableSidebar: true,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
     needLogin: true,
   },
 ]

@@ -11,8 +11,11 @@ import {
   storeAccessHasPermission,
 } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { loadStoreTronDeployWallet } from '@/lib/create2/store-tron-wallet'
+import { loadStoreCreate2DeployWallet } from '@/lib/create2/deploy-wallet'
 import { executeDepositSweepJob } from '@/lib/escrow/sweep-executor'
+import { depositSchemeForChain } from '@/lib/escrow/chain-capabilities'
+import { loadStoreChainWallet } from '@/lib/deposit/store-chain-wallet'
+import { CHAINS } from '@/packages/constants/blockchain/chain'
 import { queueDepositSweepJob } from '@/lib/escrow/sweep'
 
 /**
@@ -93,35 +96,73 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const networkHint = Number(req.body.network)
     let network = networkHint === 1 || networkHint === 2 ? networkHint : 0
-    if (!network) {
+    let chainId = Number(req.body.chain_id) || 0
+    if (!network || !chainId) {
       const job = jobId
         ? await prisma.deposit_sweep_jobs.findFirst({
             where: { id: jobId, store_id: storeId, status: 1 },
-            select: { network: true },
+            select: { network: true, chain_id: true },
           })
         : await prisma.deposit_sweep_jobs.findFirst({
             where: { store_id: storeId, order_id: orderId, status: 1 },
             orderBy: { id: 'desc' },
-            select: { network: true },
+            select: { network: true, chain_id: true },
           })
-      network = job?.network === 1 ? 1 : 2
+      if (!network) network = job?.network === 1 ? 1 : 2
+      if (!chainId) chainId = Number(job?.chain_id || CHAINS.TRON)
     }
 
-    const loaded = await loadStoreTronDeployWallet({
-      userId: auth.userId,
-      storeId,
-      network,
-    })
-    if (!loaded.ok) {
-      return res.status(200).json({ message: loaded.message, result: false, data: null })
+    const scheme = depositSchemeForChain(chainId)
+    let privateKey = ''
+    let signerAddress = ''
+    let walletId = 0
+    if (scheme === 'hd' || scheme === 'xrp_tag') {
+      const loaded = await loadStoreChainWallet({
+        userId: auth.userId,
+        storeId,
+        network,
+        chainId,
+      })
+      if (!loaded.ok) {
+        return res.status(200).json({ message: loaded.message, result: false, data: null })
+      }
+      if (loaded.wallet.receiveOnly && scheme === 'hd') {
+        return res.status(200).json({
+          message: 'Receive-only wallets cannot sweep invoice deposits',
+          result: false,
+          data: null,
+        })
+      }
+      walletId = loaded.wallet.walletId
+      signerAddress = loaded.wallet.address
+    } else {
+      const loaded = await loadStoreCreate2DeployWallet({
+        userId: auth.userId,
+        storeId,
+        network,
+        chainId,
+      })
+      if (!loaded.ok) {
+        return res.status(200).json({ message: loaded.message, result: false, data: null })
+      }
+      walletId = loaded.wallet.walletId
+      privateKey = loaded.wallet.privateKey
+      signerAddress = loaded.wallet.address
     }
 
     const walletRow = await prisma.wallets.findFirst({
-      where: { id: loaded.wallet.walletId, user_id: auth.userId, status: 1 },
+      where: { id: walletId, user_id: auth.userId, status: 1 },
       select: { id: true, password: true },
     })
     if (!walletRow) {
       return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
+    }
+    if (!String(req.body.wallet_password || '').trim()) {
+      return res.status(200).json({
+        message: 'Wallet password required',
+        result: false,
+        data: { walletId: walletRow.id, needsWalletPassword: true },
+      })
     }
     if (!(await requireWalletPasswordIfSet(req, res, walletRow, req.body.wallet_password))) {
       return
@@ -132,8 +173,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       userId: auth.userId,
       jobId: jobId || undefined,
       orderId: orderId || undefined,
-      privateKey: loaded.wallet.privateKey,
-      signerAddress: loaded.wallet.address,
+      privateKey,
+      signerAddress,
     })
 
     if (!outcome.ok) {

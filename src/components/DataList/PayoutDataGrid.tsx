@@ -128,7 +128,8 @@ export default function PayoutDataGrid(props: GridType) {
   const [markPaidRow, setMarkPaidRow] = useState<RowType | null>(null)
   const [markPaidTx, setMarkPaidTx] = useState('')
   const [markPaidAmount, setMarkPaidAmount] = useState('')
-  const [tronMultisigMode, setTronMultisigMode] = useState(false)
+  const [multisigChainIds, setMultisigChainIds] = useState<number[]>([])
+  const isMultisigRow = (chainId: number) => multisigChainIds.includes(Number(chainId))
 
   const updateStatus = async (
     payoutId: number,
@@ -353,14 +354,16 @@ export default function PayoutDataGrid(props: GridType) {
           },
         })
         if (cancelled || !response.result || !Array.isArray(response.data)) return
-        const tron = response.data.find(
-          (row: { chainId?: number; network?: number; payoutMode?: string }) =>
-            Number(row.chainId) === CHAINS.TRON &&
-            (row.network == null || Number(row.network) === networkId)
-        )
-        setTronMultisigMode(tron?.payoutMode === 'multisig')
+        const ids = response.data
+          .filter(
+            (row: { chainId?: number; network?: number; payoutMode?: string }) =>
+              row.payoutMode === 'multisig' &&
+              (row.network == null || Number(row.network) === networkId)
+          )
+          .map((row: { chainId?: number }) => Number(row.chainId))
+        setMultisigChainIds(ids)
       } catch {
-        if (!cancelled) setTronMultisigMode(false)
+        if (!cancelled) setMultisigChainIds([])
       }
     }
     if (storeId) void loadMode()
@@ -439,7 +442,7 @@ export default function PayoutDataGrid(props: GridType) {
 
     if (props.status === PAYOUT_STATUS.AwaitingPayment) {
       const primarySend =
-        row.chainId === CHAINS.TRON && tronMultisigMode ? (
+        isMultisigRow(row.chainId) ? (
           <Button
             size="sm"
             className="h-8 gap-1.5"
@@ -502,7 +505,7 @@ export default function PayoutDataGrid(props: GridType) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {!tronMultisigMode || row.chainId !== CHAINS.TRON ? (
+              {!isMultisigRow(row.chainId) ? (
                 <DropdownMenuItem onClick={() => onClickSend(row)}>
                   <Send className="mr-2 h-3.5 w-3.5" />
                   {t('grid.payoutUi.openSendAgain')}

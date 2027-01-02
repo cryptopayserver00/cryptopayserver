@@ -51,6 +51,16 @@ export const AUDIT_ACTION = {
   ESCROW_RELEASE: 'escrow.release',
   ESCROW_REFUND: 'escrow.refund',
   ESCROW_SETTINGS_UPDATE: 'escrow.settings.update',
+
+  AI_SETTINGS_UPDATE: 'ai.settings.update',
+  AI_PLATFORM_GRANT: 'ai.platform.grant',
+  AI_SUPPORT_DRAFT: 'ai.support.draft',
+  AI_REPORT_SUMMARY: 'ai.report.summary',
+  AI_RISK_ASSIST: 'ai.risk.assist',
+  AI_TROUBLESHOOT: 'ai.troubleshoot',
+  AI_PLAN_INVOICE: 'ai.plan.invoice',
+  AI_PLAN_ACTIVATE: 'ai.plan.activate',
+  AGENT_INVOICE_CREATE: 'agent.invoice.create',
 } as const
 
 export type AuditAction = (typeof AUDIT_ACTION)[keyof typeof AUDIT_ACTION]
@@ -91,4 +101,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   [AUDIT_ACTION.ESCROW_RELEASE]: 'Escrow released',
   [AUDIT_ACTION.ESCROW_REFUND]: 'Escrow refunded',
   [AUDIT_ACTION.ESCROW_SETTINGS_UPDATE]: 'Escrow settings updated',
+  [AUDIT_ACTION.AI_SETTINGS_UPDATE]: 'AI assistant settings updated',
+  [AUDIT_ACTION.AI_PLATFORM_GRANT]: 'Platform AI grant updated',
+  [AUDIT_ACTION.AI_SUPPORT_DRAFT]: 'AI support draft generated',
+  [AUDIT_ACTION.AI_REPORT_SUMMARY]: 'AI report summary generated',
+  [AUDIT_ACTION.AI_RISK_ASSIST]: 'AI risk hold assist generated',
+  [AUDIT_ACTION.AI_TROUBLESHOOT]: 'AI troubleshoot generated',
+  [AUDIT_ACTION.AI_PLAN_INVOICE]: 'AI plan invoice issued',
+  [AUDIT_ACTION.AI_PLAN_ACTIVATE]: 'AI plan activated',
+  [AUDIT_ACTION.AGENT_INVOICE_CREATE]: 'Agent invoice created',
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Download } from 'lucide-react'
+import { Download, Sparkles } from 'lucide-react'
 import dayjs from 'dayjs'
 import Papa from 'papaparse'
 import { Button } from '@/components/ui/button'
@@ -18,9 +18,12 @@ import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import { REPORT_STATUS } from '@/packages/constants'
 import ReportDataGrid from '@/components/DataList/ReportDataGrid'
 import { CHAINNAMES } from '@/packages/constants/blockchain'
-import { useSnackPresistStore } from '@/lib/store'
+import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
 import { tPaymentLabel } from '@/utils/payments-i18n'
+import axios from '@/utils/http/axios'
+import { getApiErrorMessage } from '@/utils/http/api-error'
+import { Http } from '@/utils/http/http'
 
 export interface RowType {
   id: number
@@ -101,6 +104,10 @@ const Reporting = () => {
   const [endDateStr, setEndDateStr] = useState<string>(formatForDateTimeInput(dayjs()))
 
   const [rows, setRows] = useState<RowType[]>([])
+  const [summary, setSummary] = useState('')
+  const [summarizing, setSummarizing] = useState(false)
+  const { storeId } = useStorePresistStore(useShallow((state) => ({ storeId: state.storeId })))
+  const { network } = useUserPresistStore(useShallow((state) => ({ network: state.network })))
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
     useShallow((state) => ({
@@ -109,6 +116,33 @@ const Reporting = () => {
       setSnackOpen: state.setSnackOpen,
     }))
   )
+
+  const onClickSummarize = async () => {
+    if (!storeId) return
+    setSummarizing(true)
+    try {
+      const resp: any = await axios.post(Http.ai_report_summary, {
+        store_id: storeId,
+        network: network === 'mainnet' ? 1 : 2,
+        start_date: new Date(startDateStr).getTime(),
+        end_date: new Date(endDateStr).getTime(),
+        status: reportStatus,
+      })
+      if (resp?.result) {
+        setSummary(String(resp.data?.summary || ''))
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(resp?.message || t('payments.reporting.summaryFailed'))
+        setSnackOpen(true)
+      }
+    } catch (e: any) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e, t('payments.reporting.summaryFailed')))
+      setSnackOpen(true)
+    } finally {
+      setSummarizing(false)
+    }
+  }
 
   const onClickExport = () => {
     if (!rows.length) {
@@ -137,6 +171,16 @@ const Reporting = () => {
         title={t('payments.reporting.title')}
         description={t('payments.reporting.description')}
         actions={
+          <>
+          <Button
+            onClick={() => void onClickSummarize()}
+            variant="outline"
+            className="gap-1.5"
+            disabled={summarizing}
+          >
+            <Sparkles className="h-4 w-4" />
+            {summarizing ? t('payments.reporting.summarizing') : t('payments.reporting.summarize')}
+          </Button>
           <Button
             onClick={onClickExport}
             variant="outline"
@@ -153,6 +197,7 @@ const Reporting = () => {
               ? t('payments.reporting.exportCsvCount', { count: rows.length })
               : t('payments.reporting.exportCsv')}
           </Button>
+          </>
         }
       />
 
@@ -192,6 +237,10 @@ const Reporting = () => {
           />
         </div>
       </div>
+
+      {summary ? (
+        <div className="whitespace-pre-wrap rounded-lg border bg-card p-4 text-sm">{summary}</div>
+      ) : null}
 
       <ReportDataGrid
         status={reportStatus}

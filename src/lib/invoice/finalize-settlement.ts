@@ -20,6 +20,7 @@ import { settleShopifyOrderForInvoice } from '@/lib/shopify/settle'
 import { settleCrowdfundForInvoice } from '@/lib/plugins/settle-crowdfund'
 import { EMAIL } from '@/utils/email'
 import { prisma } from '@/lib/prisma'
+import { settleAiPlanPurchase } from '@/lib/ai/billing'
 
 type SettledInvoice = NonNullable<Awaited<ReturnType<typeof prisma.invoices.findFirst>>>
 
@@ -163,6 +164,17 @@ export async function finalizeSettledInvoice(invoice: SettledInvoice): Promise<v
     }
     default:
       break
+  }
+
+  try {
+    await settleAiPlanPurchase({
+      id: invoice.id,
+      store_id: invoice.store_id,
+      order_id: invoice.order_id,
+      metadata: invoice.metadata,
+    })
+  } catch (error) {
+    console.error('AI plan settlement failed', error)
   }
 
   invoice_event_datas.push({

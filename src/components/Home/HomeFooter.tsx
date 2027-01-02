@@ -35,6 +35,12 @@ const HomeFooter = () => {
             {t('public.home.docs')}
           </Link>
           <Link
+            href="/security/contracts"
+            className="transition-colors hover:text-slate-900 dark:hover:text-foreground"
+          >
+            {t('public.home.contracts')}
+          </Link>
+          <Link
             href="https://t.me/cryptopayserver"
             target="_blank"
             rel="noreferrer"

@@ -37,6 +37,8 @@ import type { OrderType } from '@/utils/types'
 import { promptAccountPassword, promptWalletPasswordIfNeeded } from '@/utils/wallet-password'
 import { useShallow } from 'zustand/react/shallow'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
+import { isEvmCreate2Chain } from '@/lib/create2/supported'
+import { needsCreate2Factory } from '@/lib/escrow/chain-capabilities'
 
 type SweepProposalRow = {
   id: number
@@ -279,10 +281,44 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
   const onBroadcastSweepProposal = async (row: SweepProposalRow) => {
     try {
       setSubmitting(true)
-      const response: any = await axios.post(Http.broadcast_multisig_deposit_sweep, {
+      const isEvm = isEvmCreate2Chain(order.chainId)
+      let accountPassword: string | null = null
+      let walletPassword: string | null = null
+      if (isEvm) {
+        accountPassword = await promptAccountPassword(
+          t('payments.invoices.escrow.snack.broadcastAccountPassword')
+        )
+        if (accountPassword === null) return
+        const preview: any = await axios.get(Http.preview_create2_deploy, {
+          params: {
+            store_id: order.storeId || storeId,
+            user_id: userId,
+            network: networkId,
+            chain_id: order.chainId,
+          },
+        })
+        const walletId = Number(preview?.data?.walletId || 0)
+        if (walletId) {
+          walletPassword = await promptWalletPasswordIfNeeded(walletId)
+          if (walletPassword === null) return
+        }
+      }
+      let response: any = await axios.post(Http.broadcast_multisig_deposit_sweep, {
         store_id: order.storeId || storeId,
         proposal_id: row.id,
+        account_password: accountPassword,
+        wallet_password: walletPassword,
       })
+      if (!response.result && response.data?.needsWalletPassword && response.data?.walletId) {
+        walletPassword = await promptWalletPasswordIfNeeded(Number(response.data.walletId))
+        if (walletPassword === null) return
+        response = await axios.post(Http.broadcast_multisig_deposit_sweep, {
+          store_id: order.storeId || storeId,
+          proposal_id: row.id,
+          account_password: accountPassword,
+          wallet_password: walletPassword,
+        })
+      }
       if (response.result) {
         setSnackSeverity('success')
         setSnackMessage(
@@ -310,21 +346,26 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
   const onBroadcastSweep = async () => {
     try {
       setSubmitting(true)
-      const preview: any = await axios.get(Http.preview_create2_deploy, {
-        params: {
-          store_id: order.storeId || storeId,
-          user_id: userId,
-          network: networkId,
-        },
-      })
-      const walletId = Number(preview?.data?.walletId || 0)
-      if (!preview?.result || !walletId) {
-        setSnackSeverity('error')
-        setSnackMessage(
-          preview?.message || t('payments.invoices.escrow.snack.tronTreasuryFailed')
-        )
-        setSnackOpen(true)
-        return
+      const factoryChain = needsCreate2Factory(order.chainId)
+      let walletId = 0
+      if (factoryChain) {
+        const preview: any = await axios.get(Http.preview_create2_deploy, {
+          params: {
+            store_id: order.storeId || storeId,
+            user_id: userId,
+            network: networkId,
+            chain_id: order.chainId,
+          },
+        })
+        walletId = Number(preview?.data?.walletId || 0)
+        if (!preview?.result || !walletId) {
+          setSnackSeverity('error')
+          setSnackMessage(
+            preview?.message || t('payments.invoices.escrow.snack.tronTreasuryFailed')
+          )
+          setSnackOpen(true)
+          return
+        }
       }
 
       const accountPassword = await promptAccountPassword(
@@ -332,10 +373,13 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
       )
       if (accountPassword === null) return
 
-      const walletPassword = await promptWalletPasswordIfNeeded(walletId)
-      if (walletPassword === null) return
+      let walletPassword: string | null = ''
+      if (walletId) {
+        walletPassword = await promptWalletPasswordIfNeeded(walletId)
+        if (walletPassword === null) return
+      }
 
-      const response: any = await axios.post(
+      let response: any = await axios.post(
         Http.execute_deposit_sweep_job,
         {
           store_id: order.storeId || storeId,
@@ -347,12 +391,28 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
         },
         { timeout: 180_000 }
       )
+      if (!response.result && response.data?.needsWalletPassword && response.data?.walletId) {
+        walletPassword = await promptWalletPasswordIfNeeded(Number(response.data.walletId))
+        if (walletPassword === null) return
+        response = await axios.post(
+          Http.execute_deposit_sweep_job,
+          {
+            store_id: order.storeId || storeId,
+            user_id: userId,
+            order_id: order.orderId,
+            network: networkId,
+            account_password: accountPassword,
+            wallet_password: walletPassword,
+          },
+          { timeout: 180_000 }
+        )
+      }
       if (response.result) {
         setSnackSeverity('success')
         setSnackMessage(
           response.data?.skippedEmpty
             ? t('payments.invoices.escrow.snack.depositEmpty')
-            : `CREATE2 sweep completed${
+            : `Deposit sweep completed${
                 response.data?.sweepTxId ? ` (${response.data.sweepTxId})` : ''
               }`
         )
@@ -684,8 +744,11 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   ) : (
                     <Wand2 className="h-4 w-4" />
                   )}
-                  {t('payments.invoices.escrow.broadcastCreate2')}
+                  {needsCreate2Factory(order.chainId)
+                    ? t('payments.invoices.escrow.broadcastCreate2')
+                    : t('payments.invoices.escrow.broadcastSweep')}
                 </Button>
+                {needsCreate2Factory(order.chainId) ? (
                 <Button
                   variant="outline"
                   onClick={onProposeMultisigSweep}
@@ -695,6 +758,7 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                   <FileSignature className="h-4 w-4" />
                   {t('payments.invoices.escrow.proposeMultisig')}
                 </Button>
+                ) : null}
               </>
             ) : null}
             <Button variant="ghost" asChild className="text-muted-foreground">
@@ -879,7 +943,9 @@ export default function InvoiceEscrowPanel({ order, onUpdated }: Props) {
                     {t('payments.invoices.escrow.queueSweep')}
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    {t('payments.invoices.escrow.queueSweepHint')}
+                    {needsCreate2Factory(order.chainId)
+                      ? t('payments.invoices.escrow.queueSweepHint')
+                      : t('payments.invoices.escrow.queueSweepHintGeneric')}
                   </p>
                 </div>
               </div>

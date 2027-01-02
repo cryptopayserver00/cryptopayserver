@@ -4,6 +4,7 @@ import {
   expectedHardwareAccounts,
   type HardwareAccountInput,
 } from '@/lib/wallet/hardware'
+import { hardwareAccountXpubPath } from '@/lib/deposit/hd-xpub'
 import type { HardwareVendor } from '@/lib/wallet/kinds'
 
 export type HardwareReadProgress = {
@@ -56,6 +57,10 @@ async function readLedgerAccounts(
         verify,
         format: bitcoinAddressFormat(spec.note),
       })
+      const account = await btc.getWalletPublicKey(ledgerPath(hardwareAccountXpubPath(spec.path)), {
+        verify: false,
+        format: bitcoinAddressFormat(spec.note),
+      })
       accounts.push({
         chainId: spec.chainId,
         network: spec.network,
@@ -63,6 +68,8 @@ async function readLedgerAccounts(
         path: spec.path,
         address: result.bitcoinAddress,
         publicKey: result.publicKey,
+        xpubPublicKey: account.publicKey,
+        xpubChainCode: account.chainCode,
       })
     }
 
@@ -197,6 +204,15 @@ async function readTrezorAccounts(
     if (!pubkeyResp.success) {
       throw new Error(trezorErrorMessage(pubkeyResp) || 'Trezor Bitcoin public key request failed')
     }
+    const accountResp = await TrezorConnect.getPublicKey({
+      path: hardwareAccountXpubPath(spec.path),
+      coin,
+      showOnTrezor: false,
+      scriptType,
+    })
+    if (!accountResp.success) {
+      throw new Error(trezorErrorMessage(accountResp) || 'Trezor Bitcoin account xpub request failed')
+    }
     accounts.push({
       chainId: spec.chainId,
       network: spec.network,
@@ -204,6 +220,9 @@ async function readTrezorAccounts(
       path: spec.path,
       address: addressResp.payload.address,
       publicKey: pubkeyResp.payload.publicKey,
+      xpub: String(accountResp.payload.xpub || ''),
+      xpubPublicKey: String(accountResp.payload.publicKey || ''),
+      xpubChainCode: String((accountResp.payload as { chainCode?: string }).chainCode || ''),
     })
   }
 

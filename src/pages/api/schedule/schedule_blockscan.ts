@@ -28,6 +28,7 @@ import { settleCrowdfundForInvoice } from '@/lib/plugins/settle-crowdfund'
 import { ESCROW_STATUS } from '@/packages/constants'
 import { EMAIL } from '@/utils/email'
 import { CHAINS, COINS, LIGHTNINGNAME } from '@/packages/constants/blockchain'
+import { findXrpPaymentByDestinationTag } from '@/lib/deposit/xrp-invoice'
 import { LNDHUB } from '@/packages/lightning/core/lndhub'
 import { LIGHTNING, lightningProbeUrl } from '@/packages/lightning'
 import { prisma } from '@/lib/prisma'
@@ -138,6 +139,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         confirmByKey.get(`${item.store_id}:${item.chain_id}:${item.network}`) ?? 0
 
       let lightningInvoiceStatus = false
+      let generalInvoiceStatus = false,
+        hash = '',
+        fromAddress = '',
+        toAddress = '',
+        blockTimestamp = 0
       const hasLightning =
         item.chain_id === CHAINS.BITCOIN &&
         Boolean(item.lightning_invoice && item.lightning_invoice !== '')
@@ -272,26 +278,39 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         }
       }
 
-      if (!hasLightning && !BLOCKSCAN.isConfigured) {
+      if (item.chain_id === CHAINS.XRP && item.destination_tag) {
+        const matched = await findXrpPaymentByDestinationTag({
+          network: item.network,
+          address: item.destination_address,
+          destinationTag: item.destination_tag,
+          cryptoAmount: Number(item.crypto_amount || 0),
+          createdAt: item.created_at,
+        })
+        if (matched?.hash) {
+          hash = matched.hash
+          fromAddress = matched.fromAddress
+          toAddress = item.destination_address
+          blockTimestamp = matched.timestamp
+          generalInvoiceStatus = true
+        }
+      }
+
+      if (!generalInvoiceStatus && !hasLightning && !BLOCKSCAN.isConfigured) {
         continue
       }
 
-      const txs = BLOCKSCAN.isConfigured
-        ? await BLOCKSCAN.getTransactionsByChainAndAddress(
-            WEB3.getChainIds(item.network === 1, item.chain_id).toString(),
-            item.destination_address
-          )
-        : null
+      const skipSharedAddressMatch = item.chain_id === CHAINS.XRP && Boolean(item.destination_tag)
+      const txs =
+        !generalInvoiceStatus && !skipSharedAddressMatch && BLOCKSCAN.isConfigured
+          ? await BLOCKSCAN.getTransactionsByChainAndAddress(
+              WEB3.getChainIds(item.network === 1, item.chain_id).toString(),
+              item.destination_address
+            )
+          : null
 
-      if (!txs && !hasLightning) {
+      if (!generalInvoiceStatus && !txs && !hasLightning) {
         continue
       }
-
-      let generalInvoiceStatus = false,
-        hash = '',
-        fromAddress = '',
-        toAddress = '',
-        blockTimestamp = 0
 
       if (txs?.transactions && txs.transactions.length > 0) {
         for (const txItem of txs.transactions) {

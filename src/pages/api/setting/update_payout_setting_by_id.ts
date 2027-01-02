@@ -12,6 +12,9 @@ import {
 import { normalizePayoutMode } from '@/lib/payout/executor'
 import { AUDIT_ACTION, AUDIT_CATEGORY, PAYOUT_MODE } from '@/packages/constants'
 import { writeOperationLog, resolveActorEmail } from '@/lib/audit/write-operation-log'
+import { isEvmAddress } from '@/lib/create2/evm-provider'
+import { isEvmMultisigChain, isMultisigSupportedChain } from '@/lib/create2/supported'
+import { WEB3 } from '@/packages/web3'
 import { CHAINS } from '@/packages/constants/blockchain/chain'
 import { parseCpsNetworkId } from '@/lib/network'
 
@@ -135,18 +138,58 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
       updateData.multisig_signers = JSON.stringify(signers)
     }
+    if (req.body.multisig_safe_address !== undefined && req.body.multisig_safe_address !== null) {
+      const safeAddress = String(req.body.multisig_safe_address || '').trim()
+      if (safeAddress) {
+        if (isEvmMultisigChain(owned.chain_id)) {
+          if (!isEvmAddress(safeAddress)) {
+            return res.status(200).json({
+              message: 'multisig_safe_address must be a 0x EVM address',
+              result: false,
+              data: null,
+            })
+          }
+        } else {
+          const ok = await WEB3.checkAddress(
+            owned.network === 1,
+            owned.chain_id as CHAINS,
+            safeAddress
+          )
+          if (!ok) {
+            return res.status(200).json({
+              message: 'multisig treasury address is invalid for this chain',
+              result: false,
+              data: null,
+            })
+          }
+        }
+      }
+      updateData.multisig_safe_address = safeAddress
+    }
 
     if (updateData.payout_mode === PAYOUT_MODE.Multisig) {
       const current = await prisma.payout_settings.findFirst({
         where: { id: owned.id, status: 1 },
-        select: { chain_id: true },
+        select: { chain_id: true, multisig_safe_address: true },
       })
-      if (current && Number(current.chain_id) !== CHAINS.TRON) {
+      if (current && !isMultisigSupportedChain(current.chain_id)) {
         return res.status(200).json({
-          message: 'Multisig mode is currently supported for Tron only',
+          message: 'Multisig mode is not available for this chain',
           result: false,
           data: null,
         })
+      }
+      if (current && isEvmMultisigChain(current.chain_id)) {
+        const safeAddress = String(
+          updateData.multisig_safe_address ?? current.multisig_safe_address ?? ''
+        ).trim()
+        if (!safeAddress) {
+          return res.status(200).json({
+            message: 'EVM multisig requires a Safe address',
+            result: false,
+            data: null,
+          })
+        }
       }
       // Multisig cannot use hot-wallet auto-send.
       if (updateData.auto_send === 1) {

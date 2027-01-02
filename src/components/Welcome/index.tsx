@@ -12,6 +12,7 @@ import {
   Link2,
   Shield,
   ShoppingBag,
+  Sparkles,
   Store,
   Users,
   Wallet,
@@ -59,7 +60,7 @@ const CHAINS = [
   'XRP',
 ]
 
-const CAPABILITY_ICONS = [FileText, Link2, HandCoins, Wallet, Webhook, Shield] as const
+const CAPABILITY_ICONS = [FileText, Link2, HandCoins, Wallet, Webhook, Sparkles, Shield] as const
 
 const PLUGIN_ICONS = [Store, CircleDot, Users, ShoppingBag] as const
 

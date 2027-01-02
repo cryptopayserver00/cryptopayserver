@@ -97,13 +97,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       formatInvoiceCryptoAmount(invoice.crypto_amount, token.decimals) ||
       String(invoice.crypto_amount)
 
-    const qrCodeText = WEB3.generateQRCodeText(
+    let qrCodeText = WEB3.generateQRCodeText(
       invoice.network === 1,
       invoice.chain_id,
       invoice.destination_address,
       token.contractAddress,
       cryptoAmount
     )
+    if (invoice.destination_tag) {
+      qrCodeText = `${qrCodeText}${qrCodeText.includes('?') ? '&' : '?'}dt=${invoice.destination_tag}`
+    }
 
     // Public checkout payload — no buyer PII; chain tx details only after settlement.
     const settled = String(invoice.order_status).toLowerCase().includes('settled') ||
@@ -133,6 +136,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         orderStatus: invoice.order_status,
         paymentMethod: invoice.payment_method,
         destinationAddress: invoice.destination_address,
+        destinationTag: invoice.destination_tag,
         paid: invoice.paid,
         sourceType: invoice.source_type,
         status: invoice.status,

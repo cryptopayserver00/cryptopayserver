@@ -4,11 +4,17 @@ import {
   forbidden,
   getStoreAccess,
   rateLimit,
+  requireAccountPassword,
   requireAuth,
+  requireWalletPasswordIfSet,
   STORE_PERMISSION,
   storeAccessHasPermission,
 } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { broadcastMultisigDepositSweepProposal } from '@/lib/escrow/multisig-sweep-tron'
+import { broadcastSafeMultisigDepositSweepProposal } from '@/lib/escrow/multisig-sweep-safe'
+import { isEvmCreate2Chain } from '@/lib/create2/supported'
+import { loadStoreEvmDeployWallet } from '@/lib/create2/store-evm-wallet'
 import { createStoreOwnerNotification } from '@/lib/notifications/notify'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import {
@@ -57,10 +63,66 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return res.status(200).json({ message: 'Invalid proposal_id', result: false, data: null })
     }
 
-    const result = await broadcastMultisigDepositSweepProposal({
-      storeId,
-      proposalId,
+    const proposal = await prisma.deposit_sweep_proposals.findFirst({
+      where: { id: proposalId, store_id: storeId, status: 1 },
+      select: { chain_id: true, network: true },
     })
+    if (!proposal) {
+      return res.status(200).json({ message: 'Proposal not found', result: false, data: null })
+    }
+
+    let result:
+      | Awaited<ReturnType<typeof broadcastSafeMultisigDepositSweepProposal>>
+      | Awaited<ReturnType<typeof broadcastMultisigDepositSweepProposal>>
+    if (isEvmCreate2Chain(proposal.chain_id)) {
+      if (
+        !(await requireAccountPassword(
+          req,
+          res,
+          auth.userId,
+          req.body.account_password || req.body.password,
+          'Account password required to broadcast Safe CREATE2 sweep'
+        ))
+      ) {
+        return
+      }
+      const loaded = await loadStoreEvmDeployWallet({
+        userId: auth.userId,
+        storeId,
+        network: proposal.network,
+        chainId: proposal.chain_id,
+      })
+      if (!loaded.ok) {
+        return res.status(200).json({ message: loaded.message, result: false, data: null })
+      }
+      const walletRow = await prisma.wallets.findFirst({
+        where: { id: loaded.wallet.walletId, user_id: auth.userId, status: 1 },
+        select: { id: true, password: true },
+      })
+      if (!walletRow) {
+        return res.status(200).json({ message: 'Wallet not found', result: false, data: null })
+      }
+      if (!String(req.body.wallet_password || '').trim()) {
+        return res.status(200).json({
+          message: 'Wallet password required',
+          result: false,
+          data: { walletId: walletRow.id, needsWalletPassword: true },
+        })
+      }
+      if (!(await requireWalletPasswordIfSet(req, res, walletRow, req.body.wallet_password))) {
+        return
+      }
+      result = await broadcastSafeMultisigDepositSweepProposal({
+        storeId,
+        proposalId,
+        executorPrivateKey: loaded.wallet.privateKey,
+      })
+    } else {
+      result = await broadcastMultisigDepositSweepProposal({
+        storeId,
+        proposalId,
+      })
+    }
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })

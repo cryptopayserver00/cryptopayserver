@@ -22,12 +22,17 @@ import {
 } from '@/components/ui/select'
 import { useSnackPresistStore, useStorePresistStore, useUserPresistStore } from '@/lib/store'
 import { CHAINS } from '@/packages/constants/blockchain'
+import { isEvmMultisigChain, isMultisigSupportedChain, isTronChain } from '@/lib/create2/supported'
+import { AuditBadge } from '@/components/Security/AuditBadge'
+import { findContract, resolveAuditStatus } from '@/lib/contracts/catalog'
+import { multisigSchemeForChain } from '@/lib/escrow/chain-capabilities'
 import axios from '@/utils/http/axios'
 import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { FindChainNamesByChains } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
+import { promptAccountPassword, promptWalletPasswordIfNeeded } from '@/utils/wallet-password'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
 import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
 import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
@@ -47,6 +52,49 @@ const Payout = () => {
   const [multisigPermissionId, setMultisigPermissionId] = useState('2')
   const [multisigThreshold, setMultisigThreshold] = useState('2')
   const [multisigSigners, setMultisigSigners] = useState('')
+  const [multisigSafeAddress, setMultisigSafeAddress] = useState('')
+  const multisigSupported = isMultisigSupportedChain(configureChain)
+  const evmMultisig = isEvmMultisigChain(configureChain)
+  const tronMultisig = isTronChain(configureChain)
+  const multisigScheme = multisigSchemeForChain(configureChain)
+  const utxoMultisig = multisigScheme === 'utxo_p2wsh' || multisigScheme === 'utxo_p2sh'
+  const bchMultisig = multisigScheme === 'utxo_p2sh'
+  const xrpMultisig = multisigScheme === 'xrp_signerlist'
+  const thresholdMultisig = multisigScheme === 'threshold'
+  const treasuryMultisig = utxoMultisig || xrpMultisig || thresholdMultisig
+  const multisigModeLabel = evmMultisig
+    ? t('settings.payout.modeMultisigEvm')
+    : tronMultisig
+      ? t('settings.payout.modeMultisigTron')
+      : bchMultisig
+        ? t('settings.payout.modeMultisigBch')
+        : utxoMultisig
+        ? t('settings.payout.modeMultisigUtxo')
+        : xrpMultisig
+          ? t('settings.payout.modeMultisigXrp')
+          : thresholdMultisig
+            ? t('settings.payout.modeMultisigThreshold')
+            : t('settings.payout.modeMultisig')
+  const executionModeHint = !multisigSupported
+    ? t('settings.payout.executionModeHintUnsupported')
+    : evmMultisig
+      ? t('settings.payout.executionModeHintEvm')
+      : tronMultisig
+        ? t('settings.payout.executionModeHintTron')
+          : bchMultisig
+            ? t('settings.payout.executionModeHintBch')
+            : utxoMultisig
+          ? t('settings.payout.executionModeHintUtxo')
+          : xrpMultisig
+            ? t('settings.payout.executionModeHintXrp')
+            : t('settings.payout.executionModeHintThreshold')
+  const signerPlaceholder = evmMultisig
+    ? t('settings.payout.multisig.signerPlaceholderEvm')
+    : tronMultisig
+      ? t('settings.payout.multisig.signerPlaceholderTron')
+      : utxoMultisig
+        ? t('settings.payout.multisig.signerPlaceholderUtxo')
+        : t('settings.payout.multisig.signerPlaceholderChain')
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
     useShallow((state) => ({
@@ -55,8 +103,9 @@ const Payout = () => {
       setSnackOpen: state.setSnackOpen,
     }))
   )
-  const { network } = useUserPresistStore(
+  const { userId, network } = useUserPresistStore(
     useShallow((state) => ({
+      userId: state.userId,
       network: state.network,
     }))
   )
@@ -78,6 +127,7 @@ const Payout = () => {
     setMultisigPermissionId('2')
     setMultisigThreshold('2')
     setMultisigSigners('')
+    setMultisigSafeAddress('')
   }
 
   useEffect(() => {
@@ -86,6 +136,45 @@ const Payout = () => {
     clearData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network])
+
+  const onApplyXrpSignerList = async () => {
+    try {
+      const accountPassword = await promptAccountPassword(
+        t('settings.payout.multisig.applyXrpSignerListPrompt')
+      )
+      if (!accountPassword) return
+      let response: any = await axios.post(Http.apply_xrp_signer_list, {
+        store_id: storeId,
+        user_id: userId,
+        network: network === 'mainnet' ? 1 : 2,
+        account_password: accountPassword,
+      })
+      if (!response.result && response.data?.needsWalletPassword && response.data?.walletId) {
+        const walletPassword = await promptWalletPasswordIfNeeded(Number(response.data.walletId))
+        if (walletPassword === null) return
+        response = await axios.post(Http.apply_xrp_signer_list, {
+          store_id: storeId,
+          user_id: userId,
+          network: network === 'mainnet' ? 1 : 2,
+          account_password: accountPassword,
+          wallet_password: walletPassword,
+        })
+      }
+      if (response.result) {
+        setSnackSeverity('success')
+        setSnackMessage(t('settings.payout.multisig.applyXrpSignerListSuccess'))
+        setSnackOpen(true)
+      } else {
+        setSnackSeverity('error')
+        setSnackMessage(response.message || t('settings.payout.multisig.applyXrpSignerListFailed'))
+        setSnackOpen(true)
+      }
+    } catch (e) {
+      setSnackSeverity('error')
+      setSnackMessage(getApiErrorMessage(e))
+      setSnackOpen(true)
+    }
+  }
 
   const onClickSave = async () => {
     try {
@@ -108,6 +197,7 @@ const Payout = () => {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        multisig_safe_address: multisigSafeAddress.trim(),
       })
 
       if (response.result) {
@@ -197,6 +287,7 @@ const Payout = () => {
                 setMultisigPermissionId={setMultisigPermissionId}
                 setMultisigThreshold={setMultisigThreshold}
                 setMultisigSigners={setMultisigSigners}
+                setMultisigSafeAddress={setMultisigSafeAddress}
               />
             </div>
           </div>
@@ -316,21 +407,63 @@ const Payout = () => {
                 if (mode !== 'eoa') setAutoSend(false)
               }}
             >
-              <SelectTrigger className="w-64">
+              <SelectTrigger className="w-80">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="eoa">{t('settings.payout.modeEoa')}</SelectItem>
-                <SelectItem value="multisig" disabled={configureChain !== CHAINS.TRON}>
-                  {t('settings.payout.modeMultisig')}
+                <SelectItem value="multisig" disabled={!multisigSupported}>
+                  {multisigModeLabel}
                 </SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">{t('settings.payout.executionModeHint')}</p>
+            <p className="text-xs text-muted-foreground">{executionModeHint}</p>
           </div>
 
           {payoutMode === 'multisig' && (
             <div className="space-y-4 rounded-md border p-4">
+              {evmMultisig ? (
+                <div className="space-y-2">
+                  <Label>{t('settings.payout.multisig.safeAddress')}</Label>
+                  <Input
+                    value={multisigSafeAddress}
+                    onChange={(e) => setMultisigSafeAddress(e.target.value)}
+                    placeholder="0x…"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t('settings.payout.multisig.safeAddressHint')}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <AuditBadge status={resolveAuditStatus(findContract('gnosis-safe')!)} />
+                    <a
+                      href="/security/contracts/gnosis-safe"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-primary hover:underline"
+                    >
+                      {t('settings.payout.multisig.safeContractsLink')}
+                    </a>
+                  </div>
+                </div>
+              ) : treasuryMultisig ? (
+                <div className="space-y-2">
+                  <Label>{t('settings.payout.multisig.treasuryAddress')}</Label>
+                  <Input
+                    value={multisigSafeAddress}
+                    onChange={(e) => setMultisigSafeAddress(e.target.value)}
+                    placeholder={t('settings.payout.multisig.treasuryPlaceholder')}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {utxoMultisig
+                      ? t(
+                          bchMultisig
+                            ? 'settings.payout.multisig.treasuryHintBch'
+                            : 'settings.payout.multisig.treasuryHintUtxo'
+                        )
+                      : t('settings.payout.multisig.treasuryHint')}
+                  </p>
+                </div>
+              ) : (
               <div className="space-y-2">
                 <Label>{t('settings.payout.multisig.permissionId')}</Label>
                 <NumericInput
@@ -343,6 +476,7 @@ const Payout = () => {
                   {t('settings.payout.multisig.permissionIdHint')}
                 </p>
               </div>
+              )}
               <div className="space-y-2">
                 <Label>{t('settings.payout.multisig.signatureThreshold')}</Label>
                 <NumericInput
@@ -357,12 +491,22 @@ const Payout = () => {
                 <Input
                   value={multisigSigners}
                   onChange={(e) => setMultisigSigners(e.target.value)}
-                  placeholder={t('settings.payout.multisig.signerPlaceholder')}
+                  placeholder={signerPlaceholder}
                 />
                 <p className="text-xs text-muted-foreground">
                   {t('settings.payout.multisig.signerHint')}
                 </p>
               </div>
+              {xrpMultisig ? (
+                <div className="space-y-2">
+                  <Button type="button" variant="outline" onClick={onApplyXrpSignerList}>
+                    {t('settings.payout.multisig.applyXrpSignerList')}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    {t('settings.payout.multisig.applyXrpSignerListHint')}
+                  </p>
+                </div>
+              ) : null}
             </div>
           )}
 
@@ -396,6 +540,7 @@ interface TableType {
   setMultisigPermissionId: (value: string) => void
   setMultisigThreshold: (value: string) => void
   setMultisigSigners: (value: string) => void
+  setMultisigSafeAddress: (value: string) => void
 }
 
 interface RowType {
@@ -411,6 +556,7 @@ interface RowType {
   multisigPermissionId: number
   multisigThreshold: number
   multisigSigners: string[]
+  multisigSafeAddress: string
 }
 
 function StorePayoutTable(props: TableType) {
@@ -450,6 +596,7 @@ function StorePayoutTable(props: TableType) {
     props.setMultisigPermissionId(toNumericInputValue(row.multisigPermissionId))
     props.setMultisigThreshold(toNumericInputValue(row.multisigThreshold))
     props.setMultisigSigners(row.multisigSigners.join(', '))
+    props.setMultisigSafeAddress(row.multisigSafeAddress || '')
 
     props.setIsConfigure(true)
   }
@@ -478,6 +625,7 @@ function StorePayoutTable(props: TableType) {
           multisigPermissionId: Number(item.multisigPermissionId ?? 2),
           multisigThreshold: Number(item.multisigThreshold ?? 2),
           multisigSigners: Array.isArray(item.multisigSigners) ? item.multisigSigners : [],
+          multisigSafeAddress: String(item.multisigSafeAddress || ''),
         }))
 
         setRows(rows)

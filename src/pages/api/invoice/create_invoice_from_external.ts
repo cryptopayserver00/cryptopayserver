@@ -7,7 +7,6 @@ import {
 } from '@/utils/number'
 import { formatInvoiceFiatAmount } from '@/utils/invoice-format'
 import {
-  DEPOSIT_MODE,
   ESCROW_STATUS,
   INVOICE_SOURCE_TYPE,
   EMAIL_RULE_TRIGGER,
@@ -30,6 +29,9 @@ import {
   verifyPublicResource,
 } from '@/lib/security/public-token'
 import { checkChainSweepEnabled } from '@/packages/web3/sweep_status'
+import { getOrCreateEscrowSettings } from '@/lib/escrow/settings'
+import { resolveInvoiceDepositAddress } from '@/lib/create2/resolve-deposit'
+import { assertDepositSaltAvailable } from '@/lib/escrow/salt'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -227,6 +229,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     )
 
     const sourceType = INVOICE_SOURCE_TYPE.PaymentRequest
+    const escrowSettings = await getOrCreateEscrowSettings(storeId, userId)
+    const deposit = await resolveInvoiceDepositAddress({
+      userId,
+      storeId,
+      orderId,
+      chainId,
+      network,
+      escrowSettings,
+      fixedAddress: { address: address.address },
+    })
+    if (deposit.depositSalt) {
+      const saltOk = await assertDepositSaltAvailable({ storeId, orderId })
+      if (!saltOk.ok) {
+        return res.status(200).json({ message: saltOk.message, result: false, data: null })
+      }
+    }
 
     const invoice = await prisma.invoices.create({
       data: {
@@ -244,8 +262,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         rate: rate,
         description: null,
         buyer_email: null,
-        destination_address: address.address,
-        deposit_mode: DEPOSIT_MODE.Fixed,
+        destination_address: deposit.destinationAddress,
+        destination_tag: deposit.destinationTag,
+        deposit_mode: deposit.depositMode,
+        deposit_salt: deposit.depositSalt,
+        deposit_factory: deposit.depositFactory,
+        deposit_deployed: deposit.depositDeployed,
         escrow_status: ESCROW_STATUS.None,
         paid: paid,
         metadata: null,

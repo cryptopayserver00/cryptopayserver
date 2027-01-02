@@ -1,4 +1,5 @@
 import {
+  DEPOSIT_MODE,
   EMAIL_RULE_TRIGGER,
   ESCROW_STATUS,
   INVOICE_SOURCE_TYPE,
@@ -46,6 +47,8 @@ export type CreateStoreInvoiceInput = {
   notificationEmail?: string
   sourceType?: string
   externalPaymentId?: number | bigint
+  /** Platform billing invoices can pin a receive address and skip per-invoice deposits. */
+  destinationAddress?: string
 }
 
 export type CreateStoreInvoiceResult =
@@ -189,14 +192,17 @@ export async function createStoreInvoice(
   })
   if (!payment_setting) return { ok: false, message: 'Invalid payment setting' }
 
-  const address = await prisma.addresses.findFirst({
-    where: {
-      id: payment_setting.current_used_address_id,
-      user_id: userId,
-      status: 1,
-    },
-    select: { address: true },
-  })
+  const pinnedAddress = String(input.destinationAddress || '').trim()
+  const address = pinnedAddress
+    ? { address: pinnedAddress }
+    : await prisma.addresses.findFirst({
+        where: {
+          id: payment_setting.current_used_address_id,
+          user_id: userId,
+          status: 1,
+        },
+        select: { address: true },
+      })
   if (!address) return { ok: false, message: 'Invalid address' }
 
   const orderIdNum = GenerateOrderIDByTime()
@@ -206,14 +212,25 @@ export async function createStoreInvoice(
   const sourceType = input.sourceType || INVOICE_SOURCE_TYPE.Invoice
 
   const escrowSettings = await getOrCreateEscrowSettings(storeId, userId)
-  const deposit = await resolveInvoiceDepositAddress({
-    storeId,
-    orderId: orderIdNum,
-    chainId,
-    network,
-    escrowSettings,
-    fixedAddress: { address: address.address },
-  })
+  const deposit = pinnedAddress
+    ? {
+        depositMode: DEPOSIT_MODE.Fixed,
+        destinationAddress: pinnedAddress,
+        destinationTag: null as number | null,
+        depositSalt: null as string | null,
+        depositFactory: null as string | null,
+        depositDeployed: 2,
+        fellBackToFixed: false,
+      }
+    : await resolveInvoiceDepositAddress({
+        userId,
+        storeId,
+        orderId: orderIdNum,
+        chainId,
+        network,
+        escrowSettings,
+        fixedAddress: { address: address.address },
+      })
   if (deposit.depositSalt) {
     const saltOk = await assertDepositSaltAvailable({ storeId, orderId: orderIdNum })
     if (!saltOk.ok) return { ok: false, message: saltOk.message }
@@ -242,6 +259,7 @@ export async function createStoreInvoice(
       description: description || null,
       buyer_email: buyerEmail || null,
       destination_address: deposit.destinationAddress,
+      destination_tag: deposit.destinationTag,
       deposit_mode: deposit.depositMode,
       deposit_salt: deposit.depositSalt,
       deposit_factory: deposit.depositFactory,

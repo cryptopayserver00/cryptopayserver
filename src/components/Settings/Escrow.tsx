@@ -40,6 +40,22 @@ import { useShallow } from 'zustand/react/shallow'
 import { cn } from '@/lib/utils'
 import { parseNumericInput, parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
+import { CHAINS } from '@/packages/constants/blockchain/chain'
+import { FindChainNamesByChains } from '@/utils/web3'
+import {
+  CPS_PAYMENT_CHAINS,
+  cpsChainNetworkLabel,
+  depositSchemeForChain,
+  nativeTickerForChain,
+  needsCreate2Factory,
+} from '@/lib/escrow/chain-capabilities'
+import { isTronChain } from '@/lib/create2/supported'
+import { AuditBadge } from '@/components/Security/AuditBadge'
+import {
+  CONTRACTS_PAGE_PATH,
+  cpsContractsForChain,
+  resolveAuditStatus,
+} from '@/lib/contracts/catalog'
 
 type DeployPlan = {
   networkLabel: string
@@ -118,6 +134,9 @@ const Escrow = () => {
   const [enableCreate2AfterDeploy, setEnableCreate2AfterDeploy] = useState(true)
   const [forceRedeploy, setForceRedeploy] = useState(false)
   const [alreadyConfiguredOnPreview, setAlreadyConfiguredOnPreview] = useState(false)
+  const [create2Chain, setCreate2Chain] = useState<CHAINS>(CHAINS.TRON)
+  const [needsFactoryDeploy, setNeedsFactoryDeploy] = useState(true)
+  const [depositScheme, setDepositScheme] = useState<string | null>('create2')
 
   const { userId, network } = useUserPresistStore(
     useShallow((state) => ({
@@ -152,6 +171,7 @@ const Escrow = () => {
           store_id: storeId,
           user_id: userId,
           network: network === 'mainnet' ? 1 : 2,
+          chain_id: create2Chain,
         },
       })
       if (!response.result || !response.data) return
@@ -175,6 +195,14 @@ const Escrow = () => {
       setImplementationAddress(String(response.data.create2ImplementationAddress || ''))
       setTreasuryAddress(String(response.data.create2TreasuryAddress || ''))
       setCreate2Configured(Boolean(response.data.create2Configured))
+      setNeedsFactoryDeploy(
+        response.data.needsFactoryDeploy == null
+          ? needsCreate2Factory(create2Chain)
+          : Boolean(response.data.needsFactoryDeploy)
+      )
+      setDepositScheme(
+        response.data.depositScheme || depositSchemeForChain(create2Chain)
+      )
     } catch (e) {
       showSnack('error', getApiErrorMessage(e))
     } finally {
@@ -185,7 +213,7 @@ const Escrow = () => {
   useEffect(() => {
     if (storeId && userId) void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, userId, network])
+  }, [storeId, userId, network, create2Chain])
 
   const parseAllowlist = () =>
     beneficiaryAllowlist
@@ -205,6 +233,7 @@ const Escrow = () => {
         store_id: storeId,
         user_id: userId,
         network: network === 'mainnet' ? 1 : 2,
+        chain_id: create2Chain,
         enabled: enabled ? 1 : 2,
         deposit_mode: depositMode,
         platform_fee_bps: feeBps,
@@ -243,6 +272,7 @@ const Escrow = () => {
           store_id: storeId,
           user_id: userId,
           network: networkId,
+          chain_id: create2Chain,
           treasury_address: treasuryAddress || undefined,
         },
       })
@@ -262,7 +292,8 @@ const Escrow = () => {
         showSnack(
           'error',
           plan.funding.warning ||
-            t('settings.escrow.snacks.trxTooLow', {
+            t('settings.escrow.snacks.nativeTooLow', {
+              symbol: nativeTickerForChain(create2Chain),
               balance: plan.funding.trxBalance,
               min: plan.funding.recommendedMinTrx,
             })
@@ -299,6 +330,7 @@ const Escrow = () => {
           store_id: storeId,
           user_id: userId,
           network: networkId,
+          chain_id: create2Chain,
           confirm: true,
           treasury_address: deployPlan.treasuryAddress,
           enable_create2_mode: enableCreate2AfterDeploy,
@@ -337,8 +369,23 @@ const Escrow = () => {
   const beneficiaryPercent = ((10000 - clampedBps) / 100).toFixed(
     (10000 - clampedBps) % 100 === 0 ? 0 : 2
   )
-  const networkLabel =
-    networkId === 1 ? t('settings.escrow.network.mainnet') : t('settings.escrow.network.nileTestnet')
+  const chainName = FindChainNamesByChains(create2Chain) || String(create2Chain)
+  const nativeTicker = nativeTickerForChain(create2Chain)
+  const tronFactory = isTronChain(create2Chain)
+  const networkLabel = cpsChainNetworkLabel({
+    chainId: create2Chain,
+    network: networkId,
+    chainName,
+    mainnetLabel: t('settings.escrow.network.mainnet'),
+    testnetLabel: t('settings.escrow.network.testnet'),
+  })
+  const selectedDepositScheme = depositSchemeForChain(create2Chain)
+  const chainHint =
+    selectedDepositScheme === 'hd'
+      ? t('settings.escrow.create2.chainHintHd', { chainName })
+      : selectedDepositScheme === 'xrp_tag'
+        ? t('settings.escrow.create2.chainHintXrp')
+        : t('settings.escrow.create2.chainHintFactory', { chainName, networkLabel })
   const allowlistCount = parseAllowlist().length
 
   if (loading) {
@@ -427,7 +474,7 @@ const Escrow = () => {
               {t('settings.escrow.badges.payoutsPaused')}
             </Badge>
           ) : null}
-          {depositMode === 'create2' && !create2Configured ? (
+          {depositMode === 'create2' && needsFactoryDeploy && !create2Configured ? (
             <Badge
               variant="outline"
               className="gap-1 border-amber-500/50 text-amber-700 dark:text-amber-400 font-normal"
@@ -464,14 +511,18 @@ const Escrow = () => {
                 <SelectItem value="create2">{t('settings.escrow.depositMode.create2')}</SelectItem>
               </SelectContent>
             </Select>
-            {depositMode === 'create2' && !create2Configured ? (
+            {depositMode === 'create2' && needsFactoryDeploy && !create2Configured ? (
               <p className="text-sm text-amber-700 dark:text-amber-400">
                 {t('settings.escrow.depositMode.factoryIncompleteWarning')}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {depositMode === 'create2'
-                  ? t('settings.escrow.depositMode.create2Hint')
+                  ? depositScheme === 'hd'
+                    ? t('settings.escrow.depositMode.hdHint')
+                    : depositScheme === 'xrp_tag'
+                      ? t('settings.escrow.depositMode.xrpHint')
+                      : t('settings.escrow.depositMode.create2Hint')
                   : t('settings.escrow.depositMode.fixedHint')}
               </p>
             )}
@@ -638,12 +689,77 @@ const Escrow = () => {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="text-base">{t('settings.escrow.cards.create2Factory.title')}</CardTitle>
+          <CardTitle className="text-base">
+            {needsFactoryDeploy
+              ? t('settings.escrow.cards.create2Factory.title')
+              : t('settings.escrow.cards.perInvoice.title')}
+          </CardTitle>
           <CardDescription>
-            {t('settings.escrow.cards.create2Factory.description', { networkLabel })}
+            {needsFactoryDeploy
+              ? t('settings.escrow.cards.create2Factory.description', { networkLabel })
+              : t('settings.escrow.cards.perInvoice.description')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label>{t('settings.escrow.create2.chainLabel')}</Label>
+            <Select
+              value={String(create2Chain)}
+              onValueChange={(value) => setCreate2Chain(Number(value) as CHAINS)}
+            >
+              <SelectTrigger className="w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CPS_PAYMENT_CHAINS.map((chain) => (
+                  <SelectItem key={chain} value={String(chain)}>
+                    {FindChainNamesByChains(chain)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="max-w-full break-words text-xs leading-relaxed text-muted-foreground">
+              {chainHint}
+            </p>
+          </div>
+          {needsFactoryDeploy ? (
+            <div className="space-y-3 rounded-lg border bg-muted/10 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">{t('settings.escrow.create2.contractsTitle')}</p>
+                <a
+                  href={CONTRACTS_PAGE_PATH}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm text-primary hover:underline"
+                >
+                  {t('settings.escrow.create2.viewContracts')}
+                </a>
+              </div>
+              <div className="space-y-2">
+                {cpsContractsForChain(create2Chain).map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                  >
+                    <a
+                      href={`/security/contracts/${entry.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium hover:underline"
+                    >
+                      {entry.name}
+                    </a>
+                    <AuditBadge status={resolveAuditStatus(entry)} />
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t('settings.escrow.create2.contractsHint')}
+              </p>
+            </div>
+          ) : null}
+          {needsFactoryDeploy ? (
+          <>
           <div className="space-y-3 rounded-lg border border-dashed bg-muted/15 p-4">
             <p className="text-sm text-muted-foreground leading-relaxed">
               {t('settings.escrow.create2.deployIntro')}
@@ -716,6 +832,29 @@ const Escrow = () => {
               />
             </div>
           </div>
+          </>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="treasury-address">{t('settings.escrow.create2.treasuryAddress')}</Label>
+              <Input
+                id="treasury-address"
+                value={treasuryAddress}
+                onChange={(e) => setTreasuryAddress(e.target.value)}
+                placeholder={t('settings.escrow.create2.hdTreasuryPlaceholder')}
+                className="font-mono text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                {depositScheme === 'xrp_tag'
+                  ? t('settings.escrow.depositMode.xrpHint')
+                  : t('settings.escrow.depositMode.hdHint')}
+              </p>
+              {!create2Configured ? (
+                <p className="text-sm text-amber-700 dark:text-amber-400">
+                  {t('settings.escrow.depositMode.walletRequiredWarning')}
+                </p>
+              ) : null}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -770,11 +909,13 @@ const Escrow = () => {
                         </li>
                       ))}
                     </ul>
-                    <p>
-                      {t('settings.escrow.deployDialog.feeLimit', {
-                        sun: deployPlan.feeLimitSun.toLocaleString(),
-                      })}
-                    </p>
+                    {tronFactory && deployPlan.feeLimitSun > 0 ? (
+                      <p>
+                        {t('settings.escrow.deployDialog.feeLimit', {
+                          sun: deployPlan.feeLimitSun.toLocaleString(),
+                        })}
+                      </p>
+                    ) : null}
                     {deployPlan.funding ? (
                       <p
                         className={
@@ -786,10 +927,12 @@ const Escrow = () => {
                         {deployPlan.funding.sufficient
                           ? t('settings.escrow.deployDialog.deployerBalance', {
                               balance: deployPlan.funding.trxBalance,
+                              symbol: nativeTicker,
                             })
                           : t('settings.escrow.deployDialog.deployerBalanceLow', {
                               balance: deployPlan.funding.trxBalance,
                               min: deployPlan.funding.recommendedMinTrx,
+                              symbol: nativeTicker,
                             })}
                       </p>
                     ) : null}

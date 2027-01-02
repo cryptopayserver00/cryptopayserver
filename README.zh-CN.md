@@ -75,7 +75,9 @@
 - 角色与权限，便于团队协作；**操作审计日志**（密钥 / 出款 / 托管 / 角色变更）
 - 账户安全：会话 Cookie、可选 **2FA（TOTP）**、SMTP 密码重置
 - 店铺 **API Key**（请求头 `X-API-Key`）用于建票、按 `order_id` 查询与 escrow 操作
+- Agent REST（`/api/agent/*`）和 MCP（`/api/mcp`、`yarn mcp`），供商户 Agent 查询发票并创建结账发票
 - 配置节点服务后，平台管理员可处理 **地址风控** 审核，并查看节点监听地址
+- 可选的 **只读 AI 助手**，用于解释发票 / 托管、报表摘要、配置排查、客服草稿和风控备注，支持店铺自备 Key 或平台 Key。托管店铺在定价页购买 Starter / Pro，平台账号也可开出该发票。
 
 ### 插件
 
@@ -210,6 +212,8 @@ docker compose --profile migrate run --rm migrate
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect（Reown）项目 ID |
 | `TRON_API_KEY_*` / `TON_API_KEY` | 可选第三方链上 API |
 | `ALCHEMY_API_KEY` | 可选，用于 My Assets 的 NFT 索引 |
+| `PLATFORM_AI_API_KEY` / `PLATFORM_AI_BASE_URL` / `PLATFORM_AI_MODEL` | 可选平台 AI 服务 |
+| `PLATFORM_BILLING_STORE_ID` | `/admin/ai` 保存计费设置前的回退店铺。不设置则继续用管理员赠予 |
 
 切勿提交真实的 `.env` / `.env.production`（已在 `.gitignore` 中忽略），以 `.env.example` 作为模板即可。
 
@@ -236,7 +240,7 @@ docker compose --profile migrate run --rm migrate
 
 ## 隐私
 
-CryptoPayServer 是自托管软件，商户数据保存在你自己运行的基础设施上。应用本身不含遥测或内置第三方统计。托管站点的运营者仍需自行负责所配置的服务器、日志与邮件。
+CryptoPayServer 是自托管软件，商户数据保存在你自己运行的基础设施上。应用本身不含遥测或内置第三方统计。托管站点的运营者仍需自行负责所配置的服务器、日志与邮件。若店铺开启 AI 助手，脱敏后的发票与托管上下文会发送到所配置的模型服务。
 
 ## 许可证
 

@@ -12,8 +12,10 @@ import {
   normalizeDepositMode,
   normalizePlatformFeeBps,
   serializeEscrowSettings,
-  withCreate2ForNetwork,
+  withCreate2ForChain,
 } from '@/lib/escrow/settings'
+import { CHAINS } from '@/packages/constants/blockchain/chain'
+import { isCreate2FactoryChain, isCreate2SupportedChain } from '@/lib/create2/supported'
 import { parseBeneficiaryAllowlist } from '@/lib/escrow/allowlist'
 import { DEPOSIT_MODE } from '@/packages/constants'
 import { isCreate2Configured } from '@/lib/create2/address'
@@ -49,6 +51,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const network = parseCpsNetworkId(req.body.network) ?? 1
+    const chainId = Number(req.body.chain_id || CHAINS.TRON)
+    if (!isCreate2SupportedChain(chainId)) {
+      return res.status(200).json({
+        message: 'Per-invoice deposit settings are not available for this chain',
+        result: false,
+        data: null,
+      })
+    }
     const current = await getOrCreateEscrowSettings(access.storeId, access.userId)
     const data: {
       enabled?: number
@@ -115,6 +125,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         buildCreate2ByNetworkUpdate({
           current,
           network,
+          chainId,
           factory:
             req.body.create2_factory_address !== undefined &&
             req.body.create2_factory_address !== null
@@ -184,12 +195,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
 
-    if (data.deposit_mode === DEPOSIT_MODE.Create2) {
-      const merged = withCreate2ForNetwork({ ...current, ...data } as typeof current, network)
-      if (!isCreate2Configured(merged)) {
+    if (
+      data.deposit_mode === DEPOSIT_MODE.Create2 &&
+      touchingCreate2 &&
+      isCreate2FactoryChain(chainId)
+    ) {
+      const merged = withCreate2ForChain({ ...current, ...data } as typeof current, chainId, network)
+      const anyAddress =
+        Boolean(String(merged.create2_factory_address || '').trim()) ||
+        Boolean(String(merged.create2_implementation_address || '').trim()) ||
+        Boolean(String(merged.create2_treasury_address || '').trim())
+      if (anyAddress && !isCreate2Configured(merged)) {
         return res.status(200).json({
           message:
-            'CREATE2 mode requires factory, implementation, and treasury addresses for this network',
+            'CREATE2 mode requires factory, implementation, and treasury addresses for this chain and network',
           result: false,
           data: null,
         })
@@ -200,10 +219,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       where: { id: current.id },
       data,
     })
-    const scoped = withCreate2ForNetwork(updated as typeof current, network)
+    const scoped = withCreate2ForChain(updated as typeof current, chainId, network)
 
-    // Compare effective CREATE2 addresses for this network, ignoring storage-only rewrites.
-    const before = withCreate2ForNetwork(current, network)
+    // Compare effective CREATE2 addresses for this chain/network, ignoring storage-only rewrites.
+    const before = withCreate2ForChain(current, chainId, network)
     const changes: Record<string, { from: unknown; to: unknown }> = {}
     for (const field of Object.keys(data) as Array<keyof typeof data>) {
       if (field === 'create2_by_network') {
@@ -231,7 +250,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         resourceType: 'escrow_settings',
         resourceId: current.id,
         summary: `Escrow settings updated: ${changed.join(', ')}`,
-        metadata: { network, changes },
+        metadata: { network, chainId, changes },
         req,
       })
     }
@@ -240,7 +259,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       message: '',
       result: true,
       data: {
-        ...serializeEscrowSettings(updated as typeof current, network),
+        ...serializeEscrowSettings(updated as typeof current, network, chainId),
         create2Configured: isCreate2Configured(scoped),
       },
     })

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select'
 import AccessToken from './AccessToken'
 import AuditLog from './AuditLog'
+import AiSettings from './Ai'
 import Checkout from './Checkout'
 import Emails from './Email'
 import Forms from './Forms'
@@ -39,6 +40,7 @@ const TAB_PANELS: Record<number, React.ReactNode> = {
   9: <Forms />,
   10: <Escrow />,
   11: <AuditLog />,
+  12: <AiSettings />,
 }
 
 const GROUP_LABEL_KEYS: Record<string, string> = {
@@ -46,6 +48,7 @@ const GROUP_LABEL_KEYS: Record<string, string> = {
   'Team & access': 'settings.groups.teamAccess',
   Payments: 'settings.groups.payments',
   Notifications: 'settings.groups.notifications',
+  Assistant: 'settings.groups.assistant',
 }
 
 const Settings = () => {

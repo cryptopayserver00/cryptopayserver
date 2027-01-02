@@ -26,6 +26,7 @@ import { getApiErrorMessage } from '@/utils/http/api-error'
 import { Http } from '@/utils/http/http'
 import { InvoiceEventDataTab } from '../../DataList/InvoiceEventDataTab'
 import InvoiceEscrowPanel from './InvoiceEscrowPanel'
+import AssistantPanel from '@/components/Ai/AssistantPanel'
 import {
   FindChainNamesByChains,
   GetBlockchainAddressUrlByChainIds,
@@ -381,6 +382,8 @@ const PaymentInvoiceDetails = () => {
               setEventsVersion((v) => v + 1)
             }}
           />
+
+          <AssistantPanel orderId={String(order.orderId)} compact />
         </div>
 
         <div className="lg:col-span-1 space-y-6">

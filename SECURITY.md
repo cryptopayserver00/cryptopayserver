@@ -84,7 +84,7 @@ yarn secrets:audit-api-keys     # fail if plaintext API keys remain
 
 - Session cookies: `cps_session` / `cps_pending_2fa` (or `__Host-` variants), `HttpOnly`, `SameSite=Strict`, conditional `Secure`
 - CSRF: same-origin checks on mutating browser/session routes
-- Edge middleware: session / cron / API-key path gates; CSP script nonces; `style-src 'self'` + `style-src-attr 'unsafe-inline'` (React `style={}` only); API `Cache-Control: no-store`
+- `src/proxy.ts`: session / cron / API-key path gates; CSP script nonces; `style-src 'self'` + `style-src-attr 'unsafe-inline'` (React `style={}` only); API `Cache-Control: no-store`
 - Schedule jobs: Redis/memory cron locks; webhook deliveries persisted with scheduled retries (`webhook_deliveries`)
 - Public checkout share links: HMAC tokens (`exp.sig`, 90-day TTL); signed with `SESSION_SECRET` (fallback `ENCRYPTION_KEY`)
 - Store RBAC + step-up account / wallet password for high-risk actions

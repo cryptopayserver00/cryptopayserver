@@ -37,6 +37,7 @@ export interface OrderType {
   currency: string
   description: string
   destinationAddress: string
+  destinationTag?: number | null
   metadata: string
   notificationEmail: string
   notificationUrl: string

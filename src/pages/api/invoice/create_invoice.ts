@@ -393,6 +393,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const deposit = await resolveInvoiceDepositAddress({
+      userId,
       storeId,
       orderId,
       chainId,
@@ -425,6 +426,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         description: description,
         buyer_email: buyerEmail,
         destination_address: deposit.destinationAddress,
+        destination_tag: deposit.destinationTag,
         deposit_mode: deposit.depositMode,
         deposit_salt: deposit.depositSalt,
         deposit_factory: deposit.depositFactory,

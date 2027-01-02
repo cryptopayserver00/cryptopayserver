@@ -42,6 +42,10 @@
         "body": "Callbacks de pagamento assinados para seu backend, além de listas de transações e relatórios exportáveis da loja."
       },
       {
+        "title": "Assistente de IA",
+        "body": "Ajuda somente leitura para faturas, relatórios e configuração. Use a chave da loja ou compre Starter / Pro em Preços."
+      },
+      {
         "title": "Auto-hospedado por design",
         "body": "As chaves ficam na sua infraestrutura. Sessões, 2FA opcional, RBAC e licença MIT — sem taxa de custódia."
       }

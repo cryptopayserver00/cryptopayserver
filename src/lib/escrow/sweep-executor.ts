@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { CHAINS, COINS } from '@/packages/constants/blockchain'
+import { COINS } from '@/packages/constants/blockchain'
 import { WEB3 } from '@/packages/web3'
 import { FindTokenByChainIdsAndSymbol } from '@/utils/web3'
 import {
@@ -9,13 +9,25 @@ import {
   sameTronAddress,
 } from '@/lib/create2/sweep-tron'
 import {
+  callDeployDepositEvm,
+  callSweepNativeEvm,
+  callSweepTokenEvm,
+  isRetryableEvmSweepError,
+} from '@/lib/create2/sweep-evm'
+import { sameEvmAddress } from '@/lib/create2/evm-provider'
+import { isCreate2SupportedChain, isEvmCreate2Chain } from '@/lib/create2/supported'
+import { depositSchemeForChain } from '@/lib/escrow/chain-capabilities'
+import { resolveHdTreasuryAddress, sweepHdInvoiceDeposit } from '@/lib/deposit/sweep-hd'
+import {
   getOrCreateEscrowSettings,
   isEscrowPayoutsPaused,
-  withCreate2ForNetwork,
+  withCreate2ForChain,
+  type EscrowSettingsRow,
 } from '@/lib/escrow/settings'
-import { loadStoreTronDeployWallet } from '@/lib/create2/store-tron-wallet'
+import { loadStoreCreate2DeployWallet } from '@/lib/create2/deploy-wallet'
 import { createStoreOwnerNotification } from '@/lib/notifications/notify'
 import { NOTIFICATION_SETTING_ID, NOTIFICATION_TYPE } from '@/packages/constants'
+import type { CpsNetworkId } from '@/lib/network'
 
 export type SweepJobRow = {
   id: number
@@ -135,26 +147,42 @@ export async function executeDepositSweepJob(params: {
     return { ok: false, message: 'Sweep job not found' }
   }
 
-  if (job.chain_id !== CHAINS.TRON) {
-    return { ok: false, message: 'Only Tron CREATE2 sweeps are supported', jobId: job.id }
+  if (!isCreate2SupportedChain(job.chain_id)) {
+    return { ok: false, message: 'Per-invoice sweeps are not available for this chain', jobId: job.id }
   }
 
-  const create2 = withCreate2ForNetwork(settings, job.network === 1 ? 1 : 2)
+  const network = (job.network === 1 ? 1 : 2) as CpsNetworkId
+  const create2 = withCreate2ForChain(settings, job.chain_id, network)
+  const scheme = depositSchemeForChain(job.chain_id)
   const factory = String(create2.create2_factory_address || '').trim()
-  const treasury = String(create2.create2_treasury_address || '').trim()
-  if (!factory || !treasury) {
+  let treasury = String(create2.create2_treasury_address || '').trim()
+  if (scheme === 'hd' || scheme === 'xrp_tag') {
+    treasury = await resolveHdTreasuryAddress({
+      userId: params.userId,
+      storeId: params.storeId,
+      chainId: job.chain_id,
+      network: job.network,
+      configuredTreasury: treasury,
+    })
+  } else if (!factory || !treasury) {
     return {
       ok: false,
-      message: `CREATE2 factory/treasury not configured for network=${job.network === 1 ? 1 : 2}`,
+      message: `CREATE2 factory/treasury not configured for chain=${job.chain_id} network=${network}`,
       jobId: job.id,
     }
   }
 
-  if (!sameTronAddress(treasury, params.signerAddress)) {
+  const sameTreasury =
+    scheme === 'hd' || scheme === 'xrp_tag'
+      ? true
+      : isEvmCreate2Chain(job.chain_id)
+        ? sameEvmAddress(treasury, params.signerAddress)
+        : sameTronAddress(treasury, params.signerAddress)
+  if (!sameTreasury) {
     return {
       ok: false,
       message:
-        'Signer wallet is not the CREATE2 treasury. Set treasury to the store Tron payment address for EOA sweep, or run deployDeposit/sweepToken via multisig manually.',
+        'Signer wallet is not the CREATE2 treasury. Set treasury to the store payment address for EOA sweep, or run deployDeposit/sweep via multisig.',
       jobId: job.id,
     }
   }
@@ -212,31 +240,116 @@ export async function executeDepositSweepJob(params: {
       WEB3.getChainIds(claimed.network === 1, claimed.chain_id),
       String(claimed.token_symbol || 'USDT').toUpperCase() as COINS
     )
-    if (!tokenMeta || tokenMeta.isMainCoin || !tokenMeta.contractAddress) {
-      throw new Error(`Token contract not found for ${claimed.token_symbol}`)
+    if (!tokenMeta) {
+      throw new Error(`Token not found for ${claimed.token_symbol}`)
     }
-    const tokenAddress = String(tokenMeta.contractAddress).trim()
 
-    const deploy = await callDeployDeposit({
-      network: claimed.network,
-      privateKey: params.privateKey,
-      factoryAddress: factory,
-      salt: claimed.deposit_salt,
-      depositAddress: claimed.deposit_address,
-    })
+    const claimedScheme = depositSchemeForChain(claimed.chain_id)
+    if (claimedScheme === 'xrp_tag') {
+      await markJob(claimed.id, {
+        job_status: 'completed',
+        tx_hash: claimed.tx_hash,
+        last_error: null,
+      })
+      return {
+        ok: true,
+        jobId: claimed.id,
+        jobStatus: 'completed',
+        deployTxId: null,
+        sweepTxId: claimed.tx_hash,
+        alreadyDeployed: true,
+        skippedEmpty: false,
+      }
+    }
+    if (claimedScheme === 'hd') {
+      const sweep = await sweepHdInvoiceDeposit({
+        userId: params.userId,
+        storeId: params.storeId,
+        orderId: Number(claimed.order_id),
+        chainId: claimed.chain_id,
+        network: claimed.network,
+        depositAddress: claimed.deposit_address,
+        tokenSymbol: claimed.token_symbol,
+        treasuryAddress: treasury,
+      })
+      await markJob(claimed.id, {
+        job_status: 'completed',
+        tx_hash: sweep.txId || claimed.tx_hash,
+        last_error: sweep.skippedEmpty ? 'invoice balance was empty (nothing to sweep)' : null,
+      })
+      return {
+        ok: true,
+        jobId: claimed.id,
+        jobStatus: 'completed',
+        deployTxId: null,
+        sweepTxId: sweep.txId || claimed.tx_hash,
+        alreadyDeployed: true,
+        skippedEmpty: sweep.skippedEmpty,
+      }
+    }
+
+    const evm = isEvmCreate2Chain(claimed.chain_id)
+    let deploy: { txId: string | null; alreadyDeployed: boolean }
+    let sweep: { txId: string; skippedEmpty: boolean }
+
+    if (evm) {
+      deploy = await callDeployDepositEvm({
+        network: claimed.network,
+        chainId: claimed.chain_id,
+        privateKey: params.privateKey,
+        factoryAddress: factory,
+        salt: claimed.deposit_salt,
+        depositAddress: claimed.deposit_address,
+      })
+    } else {
+      if (tokenMeta.isMainCoin || !tokenMeta.contractAddress) {
+        throw new Error(`Token contract not found for ${claimed.token_symbol}`)
+      }
+      deploy = await callDeployDeposit({
+        network: claimed.network,
+        privateKey: params.privateKey,
+        factoryAddress: factory,
+        salt: claimed.deposit_salt,
+        depositAddress: claimed.deposit_address,
+      })
+    }
 
     await prisma.invoices.updateMany({
       where: { id: claimed.invoice_id, store_id: params.storeId },
       data: { deposit_deployed: 1 },
     })
 
-    const sweep = await callSweepToken({
-      network: claimed.network,
-      privateKey: params.privateKey,
-      depositAddress: claimed.deposit_address,
-      tokenAddress,
-      amount: 0,
-    })
+    if (evm) {
+      if (tokenMeta.isMainCoin) {
+        sweep = await callSweepNativeEvm({
+          network: claimed.network,
+          chainId: claimed.chain_id,
+          privateKey: params.privateKey,
+          depositAddress: claimed.deposit_address,
+          amount: 0,
+        })
+      } else {
+        if (!tokenMeta.contractAddress) {
+          throw new Error(`Token contract not found for ${claimed.token_symbol}`)
+        }
+        sweep = await callSweepTokenEvm({
+          network: claimed.network,
+          chainId: claimed.chain_id,
+          privateKey: params.privateKey,
+          depositAddress: claimed.deposit_address,
+          tokenAddress: String(tokenMeta.contractAddress).trim(),
+          amount: 0,
+        })
+      }
+    } else {
+      sweep = await callSweepToken({
+        network: claimed.network,
+        privateKey: params.privateKey,
+        depositAddress: claimed.deposit_address,
+        tokenAddress: String(tokenMeta.contractAddress).trim(),
+        amount: 0,
+      })
+    }
 
     const txHash = sweep.txId || deploy.txId || claimed.tx_hash || null
     await markJob(claimed.id, {
@@ -285,7 +398,8 @@ export async function executeDepositSweepJob(params: {
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Sweep execution failed'
-    const retryable = isRetryableTronSweepError(message)
+    const retryable =
+      isRetryableTronSweepError(message) || isRetryableEvmSweepError(message)
     await markJob(claimed.id, {
       job_status: retryable ? rollbackStatus : 'failed',
       last_error: message,
@@ -330,7 +444,6 @@ export async function runAutoDepositSweeps(params?: {
   const jobs = await prisma.deposit_sweep_jobs.findMany({
     where: {
       status: 1,
-      chain_id: CHAINS.TRON,
       job_status: { in: ['pending', 'deploy_required', 'failed'] },
     },
     orderBy: { id: 'asc' },
@@ -358,30 +471,84 @@ export async function runAutoDepositSweeps(params?: {
       continue
     }
 
-    const create2 = withCreate2ForNetwork(settings as never, job.network === 1 ? 1 : 2)
-    const treasury = String(create2.create2_treasury_address || '').trim()
-    if (!treasury) {
+    if (!isCreate2SupportedChain(job.chain_id)) {
       skipped += 1
       continue
     }
 
-    const loaded = await loadStoreTronDeployWallet({
+    const network = (job.network === 1 ? 1 : 2) as CpsNetworkId
+    const create2 = withCreate2ForChain(settings as EscrowSettingsRow, job.chain_id, network)
+    const scheme = depositSchemeForChain(job.chain_id)
+    let treasury = String(create2.create2_treasury_address || '').trim()
+    if (scheme === 'hd' || scheme === 'xrp_tag') {
+      try {
+        treasury = await resolveHdTreasuryAddress({
+          userId: settings.user_id,
+          storeId: job.store_id,
+          chainId: job.chain_id,
+          network: job.network,
+          configuredTreasury: treasury,
+        })
+      } catch (e) {
+        skipped += 1
+        results.push({
+          jobId: job.id,
+          storeId: job.store_id,
+          ok: false,
+          message: e instanceof Error ? e.message : 'treasury missing',
+        })
+        continue
+      }
+    } else if (!treasury) {
+      skipped += 1
+      continue
+    }
+
+    if (scheme === 'hd' || scheme === 'xrp_tag') {
+      attempted += 1
+      const outcome = await executeDepositSweepJob({
+        storeId: job.store_id,
+        userId: settings.user_id,
+        jobId: job.id,
+        privateKey: '',
+        signerAddress: treasury,
+      })
+      if (outcome.ok) {
+        completed += 1
+        results.push({ jobId: job.id, storeId: job.store_id, ok: true })
+      } else {
+        failed += 1
+        results.push({
+          jobId: job.id,
+          storeId: job.store_id,
+          ok: false,
+          message: outcome.message,
+        })
+      }
+      continue
+    }
+
+    const loaded = await loadStoreCreate2DeployWallet({
       userId: settings.user_id,
       storeId: job.store_id,
       network: job.network,
+      chainId: job.chain_id,
     })
     if (!loaded.ok) {
       skipped += 1
       results.push({ jobId: job.id, storeId: job.store_id, ok: false, message: loaded.message })
       continue
     }
-    if (!sameTronAddress(treasury, loaded.wallet.address)) {
+    const sameTreasury = isEvmCreate2Chain(job.chain_id)
+      ? sameEvmAddress(treasury, loaded.wallet.address)
+      : sameTronAddress(treasury, loaded.wallet.address)
+    if (!sameTreasury) {
       skipped += 1
       results.push({
         jobId: job.id,
         storeId: job.store_id,
         ok: false,
-        message: 'auto_sweep requires treasury == store Tron payment address',
+        message: 'auto_sweep requires treasury == store payment address',
       })
       continue
     }

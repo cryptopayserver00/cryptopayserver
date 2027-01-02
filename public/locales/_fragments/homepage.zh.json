@@ -14,7 +14,7 @@
     "heroBody": "自托管发票、钱包、出款与店铺插件，覆盖 Bitcoin、Lightning、EVM、Solana、TRON、TON 等 — 无需把密钥或历史交给托管方。",
     "builtForMerchants": "为商户而建",
     "capabilitiesTitle": "与控制台同一套能力 — 从发票到钱包再到插件。",
-    "capabilitiesBody": "CryptoPayServer 是这套栈背后的开源网关：结账、出款、报表、多链自托管，以及可嵌入的店铺插件。",
+    "capabilitiesBody": "CryptoPayServer 是这套栈背后的开源网关：结账、出款、报表、多链自托管、只读 AI 助手，以及可嵌入的店铺插件。",
     "ctaTitle": "在 localhost:8888 运行，或部署自己的实例。",
     "ctaBody": "在应用中切换主网/测试网，集成时领取水龙头资金，准备好后再上线。",
     "createAccount": "创建账号",
@@ -40,6 +40,10 @@
       {
         "title": "Webhook 与报表",
         "body": "签名的支付回调对接你的后端，以及可导出的交易列表与店铺报表。"
+      },
+      {
+        "title": "AI 助手",
+        "body": "只读解释发票、报表和配置。可用店铺 Key，或在定价页购买 Starter / Pro 使用平台 Key。"
       },
       {
         "title": "自托管设计",

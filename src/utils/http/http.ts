@@ -85,6 +85,7 @@ export class Http {
   static update_escrow_setting = this.baseApiPath + '/setting/update_escrow_setting'
   static preview_create2_deploy = this.baseApiPath + '/setting/preview_create2_deploy'
   static confirm_create2_deploy = this.baseApiPath + '/setting/confirm_create2_deploy'
+  static apply_xrp_signer_list = this.baseApiPath + '/setting/apply_xrp_signer_list'
 
   // email setting of store
   static find_email_setting = this.baseApiPath + '/setting/find_email_setting'
@@ -277,4 +278,16 @@ export class Http {
     this.baseApiPath + '/schedule/schedule_pull_payment_expired'
   static schedule_payment_request_expired =
     this.baseApiPath + '/schedule/schedule_payment_request_expired'
+
+  // AI assistant
+  static find_ai_setting = this.baseApiPath + '/setting/find_ai_setting'
+  static update_ai_setting = this.baseApiPath + '/setting/update_ai_setting'
+  static test_ai_setting = this.baseApiPath + '/setting/test_ai_setting'
+  static ai_status = this.baseApiPath + '/ai/status'
+  static ai_usage = this.baseApiPath + '/ai/usage'
+  static ai_ask = this.baseApiPath + '/ai/ask'
+  static ai_report_summary = this.baseApiPath + '/ai/report_summary'
+  static ai_troubleshoot = this.baseApiPath + '/ai/troubleshoot'
+  static billing_ai_plans = this.baseApiPath + '/billing/ai_plans'
+  static billing_buy_ai_plan = this.baseApiPath + '/billing/buy_ai_plan'
 }

@@ -113,7 +113,8 @@
     "account": "अकाउंट",
     "notifications": "सूचनाएँ",
     "capabilities": "क्षमताएँ",
-    "faq": "अक्सर पूछे जाने वाले प्रश्न"
+    "faq": "अक्सर पूछे जाने वाले प्रश्न",
+    "assistant": "AI assistant"
   },
   "sidebar": {
     "manageAccount": "अकाउंट प्रबंधित करें",
@@ -579,8 +580,85 @@
       {
         "q": "क्या ईमेल सत्यापन और 2FA शामिल है?",
         "a": "सभी टियर पर हाँ। सेल्फ-होस्ट Free के लिए SMTP और SESSION_SECRET कॉन्फ़िग करें; Cloud और Enterprise में प्रबंधित सेटअप का हिस्सा मेल वायरिंग शामिल है।"
+      },
+      {
+        "q": "How do I pay for platform AI?",
+        "a": "Sign in, open Pricing, and buy AI Starter or Pro for the current store. CPS creates an invoice on the platform billing store, paid to the address a platform admin sets in /admin/ai. After the invoice settles, the plan and quota activate for about 30 days."
+      },
+      {
+        "q": "Can a platform admin invoice a customer?",
+        "a": "Yes. On /admin/ai the platform account can issue a Starter or Pro invoice for any store and send the checkout link. Settlement still activates that store’s plan."
       }
-    ]
+    ],
+    "ai": {
+      "eyebrow": "AI packages",
+      "title": "Buy a platform AI plan, or bring your own key.",
+      "body": "Hosted stores can pay a monthly invoice for the platform key and quota. Self-hosted stores can keep BYOK at no CPS AI fee. A platform admin can also issue the same invoice for a customer store.",
+      "quotaNote": "{{requests}} requests / {{tokens}} tokens · {{days}} days",
+      "signInToBuy": "Sign in to buy",
+      "billingOff": "Billing not configured",
+      "selfHostHint": "This instance has no platform billing store. A platform admin can set one, with a receive address, in /admin/ai. Self-host operators can also grant complimentary AI, or merchants can use a store key.",
+      "needStore": "Create or select a store before buying an AI plan.",
+      "buyFailed": "Could not create the AI plan invoice.",
+      "plans": {
+        "byok": {
+          "badge": "Self-managed",
+          "name": "BYOK",
+          "price": "$0",
+          "priceNote": "you pay the model provider",
+          "summary": "Save your own OpenAI-compatible key in Settings. CPS records usage and does not charge an AI plan fee.",
+          "cta": "Open assistant settings",
+          "includes": [
+            "Read-only invoice, escrow, report, and setup help",
+            "Your provider, your model, your bill",
+            "Platform monthly caps do not apply",
+            "Works on Free, Cloud, and self-host"
+          ]
+        },
+        "starter": {
+          "badge": "Add-on",
+          "name": "AI Starter",
+          "price": "$9",
+          "priceNote": "per store · 30 days",
+          "summary": "Platform key with a modest monthly quota. Pay the invoice, then turn the assistant on in Settings.",
+          "cta": "Buy Starter",
+          "includes": [
+            "200 platform requests / month",
+            "200,000 platform tokens / month",
+            "Invoice, report, and diagnosis assistant",
+            "Renew by paying another invoice"
+          ]
+        },
+        "pro": {
+          "badge": "Higher quota",
+          "name": "AI Pro",
+          "price": "$29",
+          "priceNote": "per store · 30 days",
+          "summary": "Same platform assistant with a larger monthly quota for busier stores.",
+          "cta": "Buy Pro",
+          "includes": [
+            "1,000 platform requests / month",
+            "1,000,000 platform tokens / month",
+            "Same read-only tools as Starter",
+            "Renew by paying another invoice"
+          ]
+        },
+        "enterpriseAi": {
+          "badge": "Custom",
+          "name": "Enterprise AI",
+          "price": "Custom",
+          "priceNote": "quoted with hosting or volume",
+          "summary": "Custom quotas, complimentary grants, or a dedicated provider path. Contact the team for a quote.",
+          "cta": "Contact on Telegram",
+          "includes": [
+            "Custom monthly request and token caps",
+            "Complimentary grants when needed",
+            "Support for multi-store rollouts",
+            "Quoted after a short scope call"
+          ]
+        }
+      }
+    }
   },
   "welcome": {
     "capabilities": "क्षमताएँ",
@@ -623,6 +701,10 @@
       {
         "title": "Webhook और रिपोर्टिंग",
         "body": "आपके बैकएंड के लिए हस्ताक्षरित भुगतान कॉलबैक, साथ ही निर्यात योग्य लेनदेन सूचियाँ और स्टोर रिपोर्ट।"
+      },
+      {
+        "title": "AI सहायक",
+        "body": "इनवॉइस, रिपोर्ट और सेटअप के लिए केवल-पढ़ने वाली मदद। स्टोर कुंजी इस्तेमाल करें, या Pricing पर Starter / Pro खरीदें।"
       },
       {
         "title": "डिज़ाइन से सेल्फ-होस्टेड",
@@ -1023,13 +1105,13 @@
         "createStepEscrow": "If escrow is on, set beneficiary when known",
         "createStepEscrowDesc": "Can also be supplied at release time.",
         "listTitle": "Invoice workflow",
-        "listDescription": "Create → customer pays → settled (optional escrow held) → release / refund / CREATE2 sweep.",
+        "listDescription": "Create → customer pays → settled (optional escrow held) → release / refund / deposit sweep.",
         "listStepCreate": "Create an invoice",
         "listStepCreateDesc": "Use Create Invoice with the chain your store wallet supports.",
         "listStepPay": "Have the customer pay the destination address",
         "listStepPayDesc": "Blockscan must be monitoring the network for settlement.",
         "listStepEscrow": "If held, open the invoice and use Escrow actions",
-        "listStepEscrowDesc": "Release split, refund, or Broadcast / Propose CREATE2 sweep."
+        "listStepEscrowDesc": "Release split, refund, or broadcast a deposit sweep. Factory chains can also propose a multisig sweep."
       },
       "form": {
         "monitoringDisabledTitle": "Blockchain monitoring disabled",
@@ -1157,6 +1239,7 @@
         "createPayoutsHint": "Payouts appear under Payments → Payouts as Awaiting Payment.",
         "queueSweep": "Queue CREATE2 deposit sweep",
         "queueSweepHint": "Queues a sweep job. Use “Broadcast CREATE2 sweep” (or auto_sweep cron) to deployDeposit + sweepToken on-chain.",
+        "queueSweepHintGeneric": "Queues a sweep job. Use “Broadcast deposit sweep” (or auto_sweep cron) to move invoice funds to the treasury.",
         "confirmRelease": "Confirm release",
         "refundDialogTitle": "Refund escrow",
         "refundDialogTitlePost": "Post-release refund",
@@ -1194,7 +1277,8 @@
           "refundFull": "Escrow fully refunded.",
           "refundPartial": "Partial escrow refund recorded.",
           "refundFailed": "Refund failed."
-        }
+        },
+        "broadcastSweep": "Broadcast deposit sweep"
       }
     },
     "transactions": {
@@ -1212,7 +1296,10 @@
       "noRowsToExport": "No rows to export for the selected filters.",
       "exportedRows": "Exported {{count}} row.",
       "exportedRows_plural": "Exported {{count}} rows.",
-      "exportFailed": "Failed to export CSV."
+      "exportFailed": "Failed to export CSV.",
+      "summarize": "Summarize",
+      "summarizing": "Summarizing…",
+      "summaryFailed": "Could not summarize this report."
     },
     "requests": {
       "title": "Payment Requests",
@@ -1301,7 +1388,7 @@
       "menuNetwork": "Networks",
       "menuNetworkDesc": "Review RPC endpoints and explorer URLs for each chain.",
       "menuAudit": "Security & open source",
-      "menuAuditDesc": "Transparency notes and the CryptoPayServer GitHub repository.",
+      "menuAuditDesc": "Contract sources, bytecode hashes, and third-party audit status.",
       "addressBook": {
         "title": "Address book",
         "description": "Save frequent payout and send destinations for this store.",
@@ -1383,14 +1470,14 @@
       },
       "audit": {
         "title": "Security & open source",
-        "description": "Transparency notes and the CryptoPayServer GitHub repository.",
+        "description": "Contract sources, bytecode hashes, and the current third-party audit status.",
         "heroLine1": "Trust comes from transparency",
         "heroLine2": "Web3 assets are in your control",
-        "heroSubtitle": "Comprehensive third-party audit, extensive open source code, and jointly build web3 security",
+        "heroSubtitle": "Deposit contracts are open source. Third-party audit badges appear only after a matching report is recorded.",
         "features": {
           "multiParty": {
-            "title": "Multi-party audit",
-            "description": "Crypto Pay Server wallets are regularly reviewed by reputable security auditing companies to ensure asset security"
+            "title": "Contract audit status",
+            "description": "Each CREATE2 contract lists source, bytecode hash, and whether a third-party report covers the current build."
           },
           "selfManagement": {
             "title": "Self-management",
@@ -1398,12 +1485,15 @@
           },
           "openSource": {
             "title": "Open source code",
-            "description": "Multi-terminal code open source, technical details are freely viewed and audited, open and transparent"
+            "description": "Contract sources and application code can be reviewed in the CryptoPayServer repository."
           }
         },
         "openSourceTitle": "Open source code",
         "openSourceBody": "The wallet has completed open source of core code, including core algorithms such as mnemonics, private keys, transaction routing, etc., which have been widely verified by the technical community.",
-        "githubCta": "Go to CryptoPayServer GitHub"
+        "githubCta": "Go to CryptoPayServer GitHub",
+        "contractsTitle": "Contracts in use",
+        "contractsBody": "Open the contracts page to inspect DepositReceiver, the Tron and EVM CREATE2 factories, and the Safe contracts used for EVM payouts.",
+        "contractsCta": "View contracts"
       },
       "privateKey": {
         "title": "Private keys",
@@ -1911,7 +2001,8 @@
       "store": "Store",
       "teamAccess": "Team & access",
       "payments": "Payments",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "assistant": "Assistant"
     },
     "tabs": {
       "general": "General",
@@ -1925,7 +2016,8 @@
       "emails": "Emails",
       "forms": "Forms",
       "escrow": "Escrow",
-      "auditlog": "Audit log"
+      "auditlog": "Audit log",
+      "ai": "AI assistant"
     },
     "shared": {
       "save": "Save",
@@ -2274,19 +2366,19 @@
     "payout": {
       "guide": {
         "title": "Payout & multisig guide",
-        "description": "EOA auto-send is simplest. Tron Multisig needs on-chain Account Permission first.",
+        "description": "EOA auto-send is simplest. Each chain uses its own multisig scheme: Tron Account Permission, EVM Safe, UTXO P2WSH, XRP SignerList, or CPS threshold.",
         "steps": {
           "configureChain": {
-            "title": "Open Configure for Tron (or your payout chain)",
+            "title": "Open Configure for the payout chain",
             "description": "Set interval, fee target, and approval requirements."
           },
           "eoaOrMultisig": {
             "title": "Choose EOA or Multisig mode",
-            "description": "Multisig is Tron-only here. Set permission id (often 2) and signature threshold."
+            "description": "Choose Multisig and fill the fields shown for that chain, plus the signature threshold."
           },
           "accountPermission": {
-            "title": "Set Account Permission on the from-wallet",
-            "description": "CPS settings are a checklist only — the chain permission must already exist."
+            "title": "Prepare the on-chain treasury",
+            "description": "Prepare the treasury for that chain: Tron permission, EVM Safe, UTXO public keys, XRP signer list, or CPS signer addresses."
           },
           "flow": {
             "title": "Propose → Sign → Broadcast",
@@ -2308,16 +2400,46 @@
       "thresholdHint": "Auto-send only includes payouts whose fiat amount is ≥ this USD threshold (0 = all).",
       "executionMode": "Payout execution mode",
       "modeEoa": "EOA (single-key wallet send)",
-      "modeMultisig": "Multisig (Tron Account Permission)",
-      "executionModeHint": "EOA keeps the current Send flow. Multisig builds unsigned transfers for threshold signatures (Tron only).",
+      "modeMultisig": "Multisig",
+      "modeMultisigTron": "Multisig (Tron Account Permission)",
+      "modeMultisigEvm": "Multisig (EVM Safe)",
+      "executionModeHint": "EOA keeps the current Send flow. Multisig collects threshold signatures for the selected chain.",
+      "executionModeHintTron": "EOA keeps the current Send flow. Multisig builds unsigned Tron transfers for Account Permission threshold signatures.",
+      "executionModeHintEvm": "EOA keeps the current Send flow. Multisig builds unsigned Safe transactions for owner threshold signatures.",
+      "executionModeHintUnsupported": "EOA keeps the current Send flow. Multisig is available on CPS payment chains.",
       "multisig": {
         "permissionId": "Permission id",
         "permissionIdHint": "Usually Active permission id = 2.",
         "signatureThreshold": "Signature threshold",
-        "signerAddresses": "Signer addresses (comma-separated)",
-        "signerPlaceholder": "TSigner1…, TSigner2…",
-        "signerHint": "UI checklist only — on-chain Account Permission remains authoritative."
-      }
+        "signerAddresses": "Signers (comma-separated)",
+        "signerPlaceholder": "TSigner1… / 0xOwner1…, 0xOwner2…",
+        "signerPlaceholderTron": "TSigner1…, TSigner2…",
+        "signerPlaceholderEvm": "0xOwner1…, 0xOwner2…",
+        "signerHint": "UTXO uses compressed public keys. Other chains use signer addresses that exist in this account’s wallets.",
+        "safeAddress": "Safe address",
+        "safeAddressHint": "EVM Safe contract used as the payout source and CREATE2 treasury. On-chain owners remain authoritative.",
+        "signerPlaceholderUtxo": "02pubkey1…, 03pubkey2…",
+        "signerPlaceholderChain": "Signer1…, Signer2…",
+        "treasuryAddress": "Treasury address",
+        "treasuryPlaceholder": "Leave blank to use the store payment address",
+        "treasuryHint": "Payout source. Apply a SignerList on the XRP treasury before broadcasting multisig payouts.",
+        "treasuryHintUtxo": "Optional. CPS derives the P2WSH address from the public keys and threshold.",
+        "treasuryHintBch": "Optional. CPS derives the P2SH cashaddr from the public keys and threshold.",
+        "applyXrpSignerList": "Apply SignerList on-chain",
+        "applyXrpSignerListHint": "Writes the configured signer accounts and quorum to the store XRP treasury. Broadcast then requires those signatures. The master key stays enabled unless you disable it in an XRP wallet.",
+        "applyXrpSignerListPrompt": "Enter your account password to apply the XRP SignerList",
+        "applyXrpSignerListSuccess": "XRP SignerList applied",
+        "applyXrpSignerListFailed": "Could not apply the XRP SignerList",
+        "safeContractsLink": "View Safe contract notes and vendor audits"
+      },
+      "modeMultisigUtxo": "Multisig (UTXO P2WSH)",
+      "modeMultisigXrp": "Multisig (XRP SignerList)",
+      "modeMultisigThreshold": "Multisig (CPS threshold)",
+      "executionModeHintUtxo": "EOA keeps the current Send flow. Multisig builds a P2WSH treasury from compressed public keys and collects PSBT signatures.",
+      "executionModeHintXrp": "EOA keeps the current Send flow. Apply a SignerList on the treasury, then collect signer blobs and submit a multisigned payment.",
+      "executionModeHintThreshold": "EOA keeps the current Send flow. CPS collects threshold approvals, then broadcasts from the treasury wallet. Solana and TON do not enforce m-of-n on the account itself.",
+      "modeMultisigBch": "Multisig (BCH P2SH)",
+      "executionModeHintBch": "EOA keeps the current Send flow. Multisig builds a P2SH cashaddr treasury from compressed public keys and collects CHECKMULTISIG signatures."
     },
     "email": {
       "guide": {
@@ -2412,28 +2534,28 @@
     "escrow": {
       "loading": "Loading escrow settings…",
       "guide": {
-        "title": "Escrow & CREATE2 guide",
-        "description": "Recommended Nile path before mainnet. Mark steps as you complete them.",
+        "title": "Escrow & per-invoice deposit guide",
+        "description": "Try the current test network before mainnet. Mark steps as you complete them.",
         "steps": {
           "enable": {
             "title": "Enable escrow and set fee split",
             "description": "Choose platform fee bps and platform address; optionally require beneficiary allowlist."
           },
           "depositMode": {
-            "title": "Pick fixed vs CREATE2 deposits",
-            "description": "CREATE2 gives per-invoice addresses; needs factory deploy on this network."
+            "title": "Pick fixed vs per-invoice deposits",
+            "description": "Per-invoice mode uses CREATE2 on factory chains, HD addresses on UTXO/Solana/TON, and destination tags on XRP."
           },
           "create2Deploy": {
-            "title": "Preview + deploy CREATE2 contracts (testnet first)",
-            "description": "Use Preview deploy, fund deployer with TRX/energy, then confirm. Force redeploy only when upgrading bytecode."
+            "title": "Preview + deploy factory contracts when the chain needs them",
+            "description": "Factory deploy is required on Tron and EVM. Other chains only need the store wallet."
           },
           "smoke": {
             "title": "Smoke-test one invoice",
-            "description": "Create a tiny invoice → pay → release or Broadcast CREATE2 sweep."
+            "description": "Create a tiny invoice → pay → release or broadcast the deposit sweep."
           },
           "multisig": {
-            "title": "Optional: Tron multisig treasury",
-            "description": "If treasury uses Account Permission, configure Payout → Multisig and use Propose/Sign/Broadcast on the invoice."
+            "title": "Optional: multisig treasury",
+            "description": "Configure Payout → Multisig for the chain, then Propose/Sign/Broadcast. Factory-chain invoice sweeps can also use multisig."
           }
         }
       },
@@ -2444,7 +2566,7 @@
       "badges": {
         "escrowOn": "Escrow on",
         "escrowOff": "Escrow off",
-        "create2Deposits": "CREATE2 deposits",
+        "create2Deposits": "Per-invoice deposits",
         "fixedDeposits": "Fixed deposits",
         "split": "{{platform}}% / {{beneficiary}}% split",
         "payoutsPaused": "Payouts paused",
@@ -2466,6 +2588,10 @@
         "create2Factory": {
           "title": "CREATE2 factory",
           "description": "Deploy DepositReceiver + DepositFactory on {{networkLabel}}, or paste existing addresses."
+        },
+        "perInvoice": {
+          "title": "Per-invoice deposits",
+          "description": "HD addresses or XRP destination tags identify each invoice without a factory contract."
         }
       },
       "switches": {
@@ -2486,17 +2612,20 @@
           "description": "Blocks release and platform / beneficiary / refund payout sends until cleared."
         },
         "autoSweep": {
-          "label": "Auto-sweep CREATE2 deposits",
-          "description": "Cron broadcasts deployDeposit + sweepToken when treasury equals the store Tron payment wallet. Leave off for multisig treasury — use Propose multisig sweep on the invoice instead."
+          "label": "Auto-sweep per-invoice deposits",
+          "description": "Cron sweeps invoice deposits to the treasury or store address. Factory chains also deploy the deposit contract first. Leave off for a multisig treasury and use Propose on factory-chain invoices."
         }
       },
       "depositMode": {
         "label": "Deposit mode",
         "fixed": "Fixed store address",
-        "create2": "CREATE2 per invoice (Tron)",
+        "create2": "Per-invoice deposit",
         "factoryIncompleteWarning": "Factory addresses are incomplete — deploy below or paste them manually.",
         "create2Hint": "Each invoice gets a deterministic deposit address from DepositFactory.",
-        "fixedHint": "Invoices reuse the store payment address."
+        "fixedHint": "Invoices reuse the store payment address.",
+        "hdHint": "Each invoice gets a unique HD address derived from the store mnemonic. Sweeps send funds to the treasury or store address.",
+        "xrpHint": "Invoices share the store XRP address and are matched by destination tag. Funds already land on the store account.",
+        "walletRequiredWarning": "Enable an HD store wallet for this chain and network before using per-invoice deposits."
       },
       "platformFee": {
         "label": "Platform fee (basis points)",
@@ -2513,7 +2642,7 @@
         "label": "Beneficiary allowlist",
         "count": "{{count}} address",
         "count_plural": "{{count}} addresses",
-        "placeholder": "TSchool1…\nTSchool2…",
+        "placeholder": "Address1…\nAddress2…",
         "hint": "One address per line, or comma-separated."
       },
       "create2": {
@@ -2528,10 +2657,19 @@
         "implementationAddress": "Implementation address",
         "implementationPlaceholder": "DepositReceiver implementation",
         "treasuryAddress": "Treasury address",
-        "treasuryPlaceholder": "Authorized to sweep deposits (defaults to deployer)"
+        "treasuryPlaceholder": "Authorized to sweep deposits (defaults to deployer)",
+        "chainLabel": "Deposit chain",
+        "chainHint": "Deploy or paste the {{chainName}} factory on {{networkLabel}}. Each invoice then gets its own deposit address.",
+        "hdTreasuryPlaceholder": "Sweep destination (defaults to the store payment address)",
+        "chainHintFactory": "Deploy or paste the {{chainName}} factory on {{networkLabel}}. Each invoice then gets its own deposit address.",
+        "chainHintHd": "Each {{chainName}} invoice gets a unique HD address from the store mnemonic, or from a watch-only/hardware account xpub. Receive-only wallets can issue addresses but cannot sweep in CPS.",
+        "chainHintXrp": "XRP invoices share the treasury address and are matched by destination tag.",
+        "contractsTitle": "Contracts used on this chain",
+        "viewContracts": "View contracts and audit status",
+        "contractsHint": "Source and bytecode hashes are public. A third-party audit badge appears only after a matching report is recorded."
       },
       "footer": {
-        "hint": "Saves hold, policy, pause, and CREATE2 addresses together.",
+        "hint": "Saves hold, policy, pause, and per-invoice deposit settings together.",
         "save": "Save escrow settings",
         "saving": "Saving…"
       },
@@ -2545,7 +2683,8 @@
         "forceRedeployRequired": "Check \"Force redeploy new contracts\" to overwrite the existing factory.",
         "deploymentFailed": "Deployment failed",
         "deployedSuccess": "Deployed factory {{address}} on {{network}}",
-        "accountPasswordPrompt": "Enter your account password to deploy DepositReceiver + DepositFactory"
+        "accountPasswordPrompt": "Enter your account password to deploy DepositReceiver + DepositFactory",
+        "nativeTooLow": "Deployer {{symbol}} too low (have {{balance}}, recommend ≥ {{min}})."
       },
       "deployDialog": {
         "title": "Confirm CREATE2 deployment",
@@ -2555,8 +2694,8 @@
         "treasury": "Treasury:",
         "contractLine": "{{name}} — {{role}} ({{bytes}} bytes)",
         "feeLimit": "Fee limit per deploy: {{sun}} sun",
-        "deployerBalance": "Deployer balance: {{balance}} TRX",
-        "deployerBalanceLow": "Deployer balance: {{balance}} TRX (recommend ≥ {{min}} TRX)",
+        "deployerBalance": "Deployer balance: {{balance}} {{symbol}}",
+        "deployerBalanceLow": "Deployer balance: {{balance}} {{symbol}} (recommend ≥ {{min}} {{symbol}})",
         "alreadySavedTitle": "CREATE2 addresses are already saved for this store.",
         "alreadySavedBody": "Redeploying creates a new factory and does not migrate old invoice deposit addresses. Existing held invoices still use the previous factory.",
         "forceRedeploy": "Force redeploy new contracts",
@@ -2567,7 +2706,8 @@
       },
       "network": {
         "mainnet": "Mainnet",
-        "nileTestnet": "Nile testnet"
+        "nileTestnet": "Nile testnet",
+        "testnet": "testnet"
       }
     },
     "auditLog": {
@@ -2597,6 +2737,46 @@
         "escrow": "Escrow"
       },
       "actorUserSuffix": " (user #{{userId}})"
+    },
+    "ai": {
+      "title": "AI assistant",
+      "desc": "Read-only help for invoice and escrow status. The assistant cannot move funds or see wallet secrets.",
+      "enable": "Enable assistant",
+      "enableHint": "Off by default. Turning this on sends sanitized store context to the selected model provider.",
+      "keyMode": "Key mode",
+      "modePlatform": "Platform key",
+      "modeByok": "Store key (BYOK)",
+      "modePlatformHint": "Uses the platform-provided key after this store has an active plan or a complimentary grant. Monthly quotas apply.",
+      "modeByokHint": "Uses your own OpenAI-compatible API key. Platform monthly caps do not apply; usage is still recorded.",
+      "platformStatus": "Platform AI",
+      "platformOn": "Enabled",
+      "platformOff": "Not enabled",
+      "grantStatus": "Store grant",
+      "granted": "Granted",
+      "notGranted": "Not granted yet",
+      "planCode": "Plan code",
+      "quotaLine": "Monthly cap: {{requests}} requests / {{tokens}} tokens. Requests remaining: {{remaining}}.",
+      "unlimited": "unlimited",
+      "baseUrl": "API base URL",
+      "model": "Model",
+      "apiKey": "API key",
+      "apiKeyPlaceholder": "Paste the provider API key",
+      "apiKeyKeep": "Saved {{tail}}. Leave blank to keep it.",
+      "apiKeyHint": "Stored encrypted. Never shown again in full.",
+      "usageLine": "Usage {{period}}: platform {{platformRequests}} requests / {{platformTokens}} tokens; BYOK {{byokRequests}} requests / {{byokTokens}} tokens.",
+      "test": "Test connection",
+      "testOk": "AI provider responded",
+      "testFailed": "AI connection test failed",
+      "clearKey": "Remove store key",
+      "keyCleared": "Store AI key removed",
+      "openAssistant": "Open assistant",
+      "saved": "AI settings saved",
+      "saveFailed": "Could not save AI settings",
+      "loadFailed": "Could not load AI settings",
+      "subscriptionLine": "Subscription: {{source}} · expires {{expires}}",
+      "noExpiry": "no expiry",
+      "buyPlanHint": "Platform-key AI on this host needs an active plan.",
+      "openPricing": "View AI pricing"
     }
   },
   "dialogs": {
@@ -2676,7 +2856,8 @@
       "noDestination": "No destination",
       "copyPaymentUri": "Copy payment URI",
       "paymentsClosed": "Payments are closed for this invoice status.",
-      "copied": "Copied"
+      "copied": "Copied",
+      "destinationTag": "Destination tag"
     },
     "store": {
       "invalidLink": "Invalid store link",
@@ -2767,7 +2948,8 @@
       "telegram": "Telegram",
       "home": "Home",
       "tagline": "MIT · self-hosted · v0.1.0",
-      "discord": "Discord"
+      "discord": "Discord",
+      "contracts": "Contracts"
     },
     "plugins": {
       "crowdfund": {
@@ -2907,5 +3089,80 @@
       "noKey": "Created with the first release or refund.",
       "keyHint": "Publish this ID so others can confirm receipts came from your store. It is separate from your wallet keys."
     }
+  },
+  "contracts": {
+    "title": "Contracts",
+    "description": "Contracts CryptoPayServer deploys or calls, with source, bytecode hashes, and audit status.",
+    "honesty": "A third-party audited badge is shown only when a firm, date, report URL, and matching bytecode hash are recorded for the current build.",
+    "cpsTitle": "CryptoPayServer contracts",
+    "cpsDescription": "These Solidity contracts are compiled into the app and deployed for per-invoice CREATE2 deposits.",
+    "externalTitle": "External contracts",
+    "externalDescription": "CryptoPayServer calls these contracts. Their audits belong to the vendor, not to CryptoPayServer.",
+    "tokensNote": "Token contracts such as USDT are issued by third parties. CryptoPayServer transfers those tokens and does not ship or audit the token contracts.",
+    "viewDetails": "View",
+    "backToList": "Back to contracts",
+    "notFoundTitle": "Contract not found",
+    "notFoundDesc": "This contract is not in the CryptoPayServer catalog.",
+    "auditTitle": "Audit status",
+    "detailsTitle": "Build details",
+    "chains": "Chains",
+    "compiler": "Compiler",
+    "optimized": "optimized, {{runs}} runs",
+    "create2Prefix": "CREATE2 prefix",
+    "bytecodeHash": "Bytecode keccak256",
+    "viewGithub": "View source on GitHub",
+    "downloadSource": "Download source",
+    "tabSource": "Source",
+    "tabAbi": "ABI",
+    "sourceUnavailable": "Source could not be loaded.",
+    "copied": "Copied",
+    "copyFailed": "Could not copy",
+    "firm": "Firm",
+    "date": "Date",
+    "report": "Open audit report",
+    "vendorAudits": "Open {{vendor}} audit reports",
+    "safeNote": "CryptoPayServer does not deploy Safe bytecode. Merchants paste or deploy a Safe, then CPS calls that contract for EVM multisig payouts.",
+    "roles": {
+      "depositReceiver": "EIP-1167 clone that holds native coin or tokens until the treasury sweeps.",
+      "depositFactoryTron": "Tron CREATE2 factory using prefix 0x41 (TIP-26).",
+      "depositFactoryEvm": "EVM CREATE2 factory using prefix 0xff (EIP-1014).",
+      "gnosisSafe": "Merchant Safe used as the EVM payout source and optional CREATE2 treasury."
+    },
+    "badges": {
+      "unaudited": "Not third-party audited",
+      "in_review": "Audit in progress",
+      "audited": "Third-party audited",
+      "needs_reaudit": "Needs re-audit",
+      "vendor": "Vendor audited"
+    },
+    "auditNotes": {
+      "unaudited": "Source and bytecode are public. A third-party audit of this CryptoPayServer contract has not been recorded yet.",
+      "in_review": "A third-party audit is in progress. The audited badge will appear after the report is recorded.",
+      "audited": "A third-party report covers the current bytecode hash.",
+      "needs_reaudit": "The recorded audit does not match the current bytecode hash. Treat this build as unaudited until a new report is recorded.",
+      "vendor": "This contract is supplied by an external vendor. Use the vendor audit reports for that codebase."
+    }
+  },
+  "assistant": {
+    "title": "Operations assistant",
+    "pageTitle": "AI assistant",
+    "pageDesc": "Ask about recent invoices, escrow holds, and webhook delivery.",
+    "pageDescNamed": "Ask about invoices and escrow for {{store}}.",
+    "readonlyHint": "Read-only. It cannot sign, send, sweep, release, or refund.",
+    "ready": "Ready",
+    "unavailable": "Unavailable",
+    "setupHint": "Turn the assistant on in Settings → Assistant, then use a store key or a platform grant.",
+    "remainingRequests": "{{count}} platform requests remaining this month",
+    "usingByok": "Using the store API key",
+    "presetInvoice": "Explain the current status of invoice {{orderId}}, including escrow and webhooks.",
+    "presetRecent": "Summarize recent invoices and any that need attention.",
+    "explainInvoice": "Explain this invoice",
+    "summarizeRecent": "Summarize recent invoices",
+    "empty": "Ask a question about this store.",
+    "placeholder": "Why is this invoice still held?",
+    "ask": "Ask",
+    "askFailed": "Could not get an assistant reply",
+    "diagnose": "Diagnose setup",
+    "diagnosePrompt": "Diagnose this store setup: health, worker, Blockscan, SMTP, and failed webhooks."
   }
 }

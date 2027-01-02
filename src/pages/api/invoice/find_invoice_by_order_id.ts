@@ -107,6 +107,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         orderStatus: invoice.order_status,
         paymentMethod: invoice.payment_method,
         destinationAddress: invoice.destination_address,
+        destinationTag: invoice.destination_tag,
         paid: invoice.paid,
         metadata: invoice.metadata,
         notificationUrl: invoice.notification_url,

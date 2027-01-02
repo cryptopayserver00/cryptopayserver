@@ -8,7 +8,10 @@ import {
   STORE_PERMISSION,
   storeAccessHasPermission,
 } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { proposeMultisigDepositSweep } from '@/lib/escrow/multisig-sweep-tron'
+import { proposeSafeMultisigDepositSweep } from '@/lib/escrow/multisig-sweep-safe'
+import { isCreate2FactoryChain, isEvmCreate2Chain } from '@/lib/create2/supported'
 import { createStoreOwnerNotification } from '@/lib/notifications/notify'
 import { deliverEmailRules } from '@/lib/email/deliver-rules'
 import {
@@ -72,13 +75,43 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         ? (stepRaw as 'deploy' | 'sweep')
         : undefined
 
-    const result = await proposeMultisigDepositSweep({
-      storeId,
-      userId: auth.userId,
-      orderId: orderId || undefined,
-      jobId: jobId || undefined,
-      step,
-    })
+    const invoice = orderId
+      ? await prisma.invoices.findFirst({
+          where: { store_id: storeId, order_id: orderId, status: 1 },
+          select: { chain_id: true },
+        })
+      : null
+    const job =
+      !invoice && jobId
+        ? await prisma.deposit_sweep_jobs.findFirst({
+            where: { id: jobId, store_id: storeId, status: 1 },
+            select: { chain_id: true },
+          })
+        : null
+    const chainId = Number(invoice?.chain_id || job?.chain_id || 0)
+    if (!isCreate2FactoryChain(chainId)) {
+      return res.status(200).json({
+        message: 'Multisig deposit sweep is available for factory deposit chains. Use Broadcast sweep for HD and destination-tag invoices.',
+        result: false,
+        data: null,
+      })
+    }
+
+    const result = isEvmCreate2Chain(chainId)
+      ? await proposeSafeMultisigDepositSweep({
+          storeId,
+          userId: auth.userId,
+          orderId: orderId || undefined,
+          jobId: jobId || undefined,
+          step,
+        })
+      : await proposeMultisigDepositSweep({
+          storeId,
+          userId: auth.userId,
+          orderId: orderId || undefined,
+          jobId: jobId || undefined,
+          step,
+        })
 
     if (!result.ok) {
       return res.status(200).json({ message: result.message, result: false, data: null })

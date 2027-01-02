@@ -22,11 +22,16 @@ i18n
     },
     backend: {
       loadPath: '/locales/{{lng}}/translation.json',
+      queryStringParams: { v: '20270103-ai-usage' },
     },
     detection: {
       order: ['localStorage', 'navigator'],
       caches: ['localStorage'],
     },
   })
+
+if (typeof window !== 'undefined' && i18n.isInitialized && i18n.language) {
+  void i18n.reloadResources()
+}
 
 export default i18n

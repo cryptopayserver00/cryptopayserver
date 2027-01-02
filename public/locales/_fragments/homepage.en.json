@@ -14,7 +14,7 @@
     "heroBody": "Self-hosted invoices, wallets, payouts, and store plugins across Bitcoin, Lightning, EVM, Solana, TRON, TON, and more — without handing keys or history to a custodian.",
     "builtForMerchants": "Built for merchants",
     "capabilitiesTitle": "The same rails you run in the dashboard — invoices through wallets to plugins.",
-    "capabilitiesBody": "CryptoPayServer is the open-source gateway behind this stack: checkout, payouts, reporting, multi-chain custody on your host, and embeddable store plugins.",
+    "capabilitiesBody": "CryptoPayServer is the open-source gateway behind this stack: checkout, payouts, reporting, multi-chain custody on your host, a read-only AI assistant, and embeddable store plugins.",
     "ctaTitle": "Run it on localhost:8888, or deploy your own instance.",
     "ctaBody": "Switch mainnet and testnet in the app, claim faucet funds while you integrate, then go live when you are ready.",
     "createAccount": "Create account",
@@ -40,6 +40,10 @@
       {
         "title": "Webhooks & reporting",
         "body": "Signed payment callbacks for your backend, plus transaction lists and store reports you can export."
+      },
+      {
+        "title": "AI assistant",
+        "body": "Read-only help for invoices, reports, and setup. Use a store key, or buy Starter / Pro on Pricing for the platform key."
       },
       {
         "title": "Self-hosted by design",

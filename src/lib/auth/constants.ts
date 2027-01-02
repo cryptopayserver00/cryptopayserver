@@ -76,13 +76,15 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/pointofsale/create_point_of_sale_invoice',
   // Shopify inbound webhook (HMAC verified in handler)
   '/api/shopify/webhook',
+  // Public AI package catalog for the marketing pricing section
+  '/api/billing/ai_plans',
 ])
 
 export const SCHEDULE_API_PREFIX = '/api/schedule/'
 
 /**
  * Paths that may authenticate with X-API-Key instead of a session cookie.
- * Middleware only skips the session gate for these routes when the header is present;
+ * Proxy only skips the session gate for these routes when the header is present;
  * handlers must still call requireAuthOrApiKey / requireApiKey.
  */
 export const API_KEY_API_PATHS = new Set([
@@ -93,4 +95,8 @@ export const API_KEY_API_PATHS = new Set([
   '/api/invoice/create_deposit_sweep_job',
   '/api/invoice/find_escrow_reconciliation',
   '/api/invoice/find_escrow_decisions',
+  '/api/agent/store',
+  '/api/agent/invoices',
+  '/api/agent/invoice',
+  '/api/mcp',
 ])

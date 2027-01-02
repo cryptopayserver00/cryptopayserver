@@ -124,6 +124,9 @@ const HardwareWalletConnect = () => {
           path: account.path,
           address: account.address,
           public_key: account.publicKey,
+          xpub: account.xpub,
+          xpub_public_key: account.xpubPublicKey,
+          xpub_chain_code: account.xpubChainCode,
         })),
       })
 

@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
+import Link from 'next/link'
 import { Landmark, ShieldCheck, SquareCode } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ManagePageHeader } from '@/components/Wallets/Manage/ManagePageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { SiGithub } from '@icons-pack/react-simple-icons'
+import { CONTRACTS_PAGE_PATH } from '@/lib/contracts/catalog'
 
 const ManageAudit = () => {
   const { t } = useTranslation()
@@ -66,19 +68,24 @@ const ManageAudit = () => {
       </div>
 
       <div className="mt-10">
-        <h2 className="text-lg font-semibold">{t('wallets.manage.audit.openSourceTitle')}</h2>
+        <h2 className="text-lg font-semibold">{t('wallets.manage.audit.contractsTitle')}</h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          {t('wallets.manage.audit.openSourceBody')}
+          {t('wallets.manage.audit.contractsBody')}
         </p>
-        <Button className="mt-4" asChild>
-          <a
-            href="https://github.com/cryptopayserver00/cryptopayserver"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <SiGithub className="mr-2 h-4 w-4" /> {t('wallets.manage.audit.githubCta')}
-          </a>
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href={CONTRACTS_PAGE_PATH}>{t('wallets.manage.audit.contractsCta')}</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <a
+              href="https://github.com/cryptopayserver00/cryptopayserver"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <SiGithub className="mr-2 h-4 w-4" /> {t('wallets.manage.audit.githubCta')}
+            </a>
+          </Button>
+        </div>
       </div>
     </div>
   )

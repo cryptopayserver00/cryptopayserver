@@ -12,6 +12,7 @@
     "start": "next start -p 8888",
     "start:all": "concurrently -k -n web,worker -c cyan,magenta \"yarn start\" \"yarn worker\"",
     "worker": "node scripts/schedule-worker.mjs",
+    "mcp": "node scripts/cps-mcp.mjs",
     "lint": "eslint . --max-warnings 2000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -27,6 +28,7 @@
   },
   "dependencies": {
     "@icons-pack/react-simple-icons": "^13.13.0",
+    "@bitauth/libauth": "^3.1.0-next.8",
     "@ledgerhq/hw-app-btc": "^13.0.0",
     "@ledgerhq/hw-app-eth": "^7.15.0",
     "@ledgerhq/hw-transport-webhid": "^6.36.0",

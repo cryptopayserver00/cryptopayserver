@@ -25,6 +25,9 @@ export type HardwareAccountInput = {
   path: string
   address: string
   publicKey: string
+  xpub?: string
+  xpubPublicKey?: string
+  xpubChainCode?: string
 }
 
 export type HardwareAccountSpec = {
@@ -178,6 +181,9 @@ export function validateHardwareAccounts(raw: unknown): HardwareAccountInput[] {
     const path = String(item?.path || '').trim()
     const address = String(item?.address || '').trim()
     const publicKey = normalizeHex(String(item?.public_key ?? item?.publicKey ?? ''))
+    const xpub = String(item?.xpub || '').trim()
+    const xpubPublicKey = normalizeHex(String(item?.xpub_public_key ?? item?.xpubPublicKey ?? ''))
+    const xpubChainCode = normalizeHex(String(item?.xpub_chain_code ?? item?.xpubChainCode ?? ''))
 
     const spec = expected.find(
       (row) => row.chainId === chainId && row.network === network && row.note === note
@@ -206,6 +212,10 @@ export function validateHardwareAccounts(raw: unknown): HardwareAccountInput[] {
       throw new Error(`Duplicate hardware wallet account ${note}`)
     }
     seen.add(key)
+    if (chainId === CHAINS.BITCOIN && !xpub && !(xpubPublicKey && xpubChainCode)) {
+      throw new Error(`Missing account xpub for ${note}`)
+    }
+
     parsed.push({
       chainId,
       network,
@@ -213,6 +223,9 @@ export function validateHardwareAccounts(raw: unknown): HardwareAccountInput[] {
       path: spec.path,
       address: chainId === CHAINS.ETHEREUM ? ethers.getAddress(address) : address,
       publicKey,
+      xpub: xpub || undefined,
+      xpubPublicKey: xpubPublicKey || undefined,
+      xpubChainCode: xpubChainCode || undefined,
     })
   }
 
@@ -250,6 +263,9 @@ export function hardwareMetaJson(opts: {
       path: account.path,
       address: account.address,
       publicKey: account.publicKey,
+      xpub: account.xpub || '',
+      xpubPublicKey: account.xpubPublicKey || '',
+      xpubChainCode: account.xpubChainCode || '',
     })),
   })
 }

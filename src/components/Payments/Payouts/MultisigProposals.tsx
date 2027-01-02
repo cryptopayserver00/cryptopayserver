@@ -31,6 +31,7 @@ type ProposalRow = {
   proposalStatus: string
   tx: string | null
   lastError: string | null
+  chainId?: number
 }
 
 export default function MultisigProposals(props: { refreshToken?: number }) {
@@ -162,11 +163,21 @@ export default function MultisigProposals(props: { refreshToken?: number }) {
       )
       if (!accountPassword) return
       setBusyId(row.id)
-      const response: any = await axios.post(Http.broadcast_multisig_payout, {
+      let response: any = await axios.post(Http.broadcast_multisig_payout, {
         store_id: storeId,
         proposal_id: row.id,
         account_password: accountPassword,
       })
+      if (!response.result && response.data?.needsWalletPassword && response.data?.walletId) {
+        const walletPassword = await promptWalletPasswordIfNeeded(Number(response.data.walletId))
+        if (walletPassword === null) return
+        response = await axios.post(Http.broadcast_multisig_payout, {
+          store_id: storeId,
+          proposal_id: row.id,
+          account_password: accountPassword,
+          wallet_password: walletPassword,
+        })
+      }
       if (response.result) {
         setSnackSeverity('success')
         setSnackMessage(`Broadcast tx ${response.data?.txHash || ''}`)

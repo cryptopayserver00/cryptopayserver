@@ -100,6 +100,7 @@ const InvoiceDetails = () => {
   const [crypto, setCrypto] = useState<COINS>()
   const [qrCode, setQrCode] = useState<string>('')
   const [destinationAddress, setDestinationAddress] = useState<string>('')
+  const [destinationTag, setDestinationTag] = useState<number | null>(null)
   const orderRef = useRef<OrderType | undefined>(undefined)
 
   const { setSnackSeverity, setSnackMessage, setSnackOpen } = useSnackPresistStore(
@@ -126,6 +127,9 @@ const InvoiceDetails = () => {
     setCrypto(data.crypto as COINS)
     setQrCode(String(data.qrCodeText || ''))
     setDestinationAddress(String(data.destinationAddress || ''))
+    setDestinationTag(
+      data.destinationTag == null ? null : Number(data.destinationTag)
+    )
   }, [])
 
   const init = useCallback(
@@ -732,6 +736,16 @@ const InvoiceDetails = () => {
                     ? OmitMiddleString(destinationAddress, 14)
                     : t('public.invoice.noDestination')}
                 </button>
+
+                {destinationTag ? (
+                  <button
+                    type="button"
+                    className="mt-2 w-full rounded-lg border bg-muted/30 px-3 py-2 font-mono text-xs transition-colors hover:bg-muted/50"
+                    onClick={() => copyToClipboard(String(destinationTag), 'tag')}
+                  >
+                    {t('public.invoice.destinationTag')}: {destinationTag}
+                  </button>
+                ) : null}
 
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button

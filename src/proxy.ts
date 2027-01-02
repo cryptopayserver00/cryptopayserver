@@ -57,7 +57,9 @@ function hasValidCronSecret(req: NextRequest): boolean {
 
 function hasApiKeyHeader(req: NextRequest): boolean {
   const apiKey = req.headers.get('x-api-key')
-  return Boolean(apiKey && apiKey.trim())
+  if (apiKey && apiKey.trim()) return true
+  const auth = req.headers.get('authorization') || ''
+  return /^Bearer\s+\S+/i.test(auth)
 }
 
 function generateNonce(): string {
@@ -118,7 +120,7 @@ function apiJson(
   return withApiNoStore(NextResponse.json(body, { status }))
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
   // HTML / app routes — attach CSP nonce (skip static asset-looking paths).

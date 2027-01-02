@@ -706,6 +706,11 @@ export const SETTING_TAB_DATAS: TAB_DATA[] = [
     title: 'Audit log',
     tabId: 'auditlog',
   },
+  {
+    id: 12,
+    title: 'AI assistant',
+    tabId: 'ai',
+  },
 ];
 
 /** Grouped nav for Settings sidebar (ids match SETTING_TAB_DATAS). */
@@ -714,6 +719,7 @@ export const SETTING_TAB_GROUPS: { label: string; tabIds: number[] }[] = [
   { label: 'Team & access', tabIds: [3, 4, 5, 11] },
   { label: 'Payments', tabIds: [7, 10] },
   { label: 'Notifications', tabIds: [6, 8] },
+  { label: 'Assistant', tabIds: [12] },
 ];
 
 export const ACCOUNT_TAB_DATAS: TAB_DATA[] = [

@@ -19,7 +19,7 @@ const MyApp = ({ Component, pageProps, cookies }: Props) => {
   )
 }
 
-// Force per-request SSR so middleware CSP nonces can be applied in _document.
+// Force per-request SSR so proxy CSP nonces can be applied in _document.
 // Without this, Automatic Static Optimization leaves scripts without matching nonces → blank page.
 MyApp.getInitialProps = async (appContext: AppContext) => {
   const appProps = await App.getInitialProps(appContext)
