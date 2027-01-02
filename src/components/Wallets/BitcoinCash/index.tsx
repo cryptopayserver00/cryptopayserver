@@ -32,8 +32,11 @@ import { useShallow } from 'zustand/react/shallow'
 import { ChainWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
+import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
 
 const BitcoinCash = () => {
+  const { receiveOnly } = useWalletReceiveOnly()
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
   const [loading, setLoading] = useState(true)
@@ -190,6 +193,7 @@ const BitcoinCash = () => {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      {receiveOnly ? <ReceiveOnlyHint className="mb-4" /> : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center">
           <Image
@@ -203,7 +207,7 @@ const BitcoinCash = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            disabled={loading}
+            disabled={loading || receiveOnly}
             onClick={() => (window.location.href = '/wallets/bitcoincash/send')}
           >
             Send
@@ -217,7 +221,7 @@ const BitcoinCash = () => {
             Receive
           </Button>
           <Button
-            disabled={loading}
+            disabled={loading || receiveOnly}
             onClick={() => (window.location.href = '/wallets/manage/privatekey')}
           >
             Private Key

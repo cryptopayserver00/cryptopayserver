@@ -28,6 +28,8 @@ export const AUDIT_ACTION = {
   WALLET_CREATE: 'wallet.create',
   WALLET_IMPORT_MNEMONIC: 'wallet.import.mnemonic',
   WALLET_IMPORT_PRIVATE_KEY: 'wallet.import.private_key',
+  WALLET_IMPORT_HARDWARE: 'wallet.import.hardware',
+  WALLET_IMPORT_WATCH_ONLY: 'wallet.import.watch_only',
   WALLET_REVOKE: 'wallet.revoke',
 
   API_KEY_CREATE: 'api_key.create',
@@ -71,6 +73,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   [AUDIT_ACTION.WALLET_CREATE]: 'Wallet created',
   [AUDIT_ACTION.WALLET_IMPORT_MNEMONIC]: 'Mnemonic wallet imported',
   [AUDIT_ACTION.WALLET_IMPORT_PRIVATE_KEY]: 'Private key wallet imported',
+  [AUDIT_ACTION.WALLET_IMPORT_HARDWARE]: 'Hardware wallet imported',
+  [AUDIT_ACTION.WALLET_IMPORT_WATCH_ONLY]: 'Watch-only wallet imported',
   [AUDIT_ACTION.WALLET_REVOKE]: 'Wallet revoked',
   [AUDIT_ACTION.API_KEY_CREATE]: 'API key created',
   [AUDIT_ACTION.API_KEY_DELETE]: 'API key deleted',

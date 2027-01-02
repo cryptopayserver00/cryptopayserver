@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { ResponseData, CorsMiddleware, CorsMethod, HttpMethod } from '..'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, requireStorePermission, STORE_PERMISSION } from '@/lib/auth'
+import { CHAINS, ETHEREUM_CATEGORY_CHAINS } from '@/packages/constants/blockchain/chain'
 
 export default async function handle(req: NextApiRequest, res: NextApiResponse<ResponseData>) {
   try {
@@ -44,6 +45,35 @@ export default async function handle(req: NextApiRequest, res: NextApiResponse<R
 
     let enabled = 0
     let id = 0
+
+    const storeWallet = await prisma.wallets.findFirst({
+      where: { store_id: storeId, status: 1 },
+      select: { id: true, kind: true },
+    })
+    if (storeWallet?.kind === 'hardware' || storeWallet?.kind === 'watch_only') {
+      const dbChainId = ETHEREUM_CATEGORY_CHAINS.includes(chainId as CHAINS)
+        ? CHAINS.ETHEREUM
+        : chainId
+      const address = await prisma.addresses.findFirst({
+        where: {
+          wallet_id: storeWallet.id,
+          chain_id: dbChainId,
+          network,
+          status: 1,
+        },
+        select: { id: true },
+      })
+      if (!address) {
+        return res.status(200).json({
+          message:
+            storeWallet.kind === 'hardware'
+              ? 'This hardware wallet currently receives Bitcoin and Ethereum (including shared EVM addresses) only'
+              : 'This watch-only wallet has no receive address for that chain',
+          result: false,
+          data: null,
+        })
+      }
+    }
 
     const coin_enable = await prisma.wallet_coin_enables.findFirst({
       where: {

@@ -3,6 +3,7 @@ import { WEB3 } from '@/packages/web3'
 import { Bip39 } from '@/packages/web3/bip39'
 import { CHAINS } from '@/packages/constants/blockchain'
 import { decryptAndUpgrade } from '@/lib/crypto/secrets'
+import { RECEIVE_ONLY_MESSAGE, isReceiveOnlyWalletKind } from '@/lib/wallet/kinds'
 
 export type SigningKeySource = 'hd' | 'imported_pk'
 
@@ -31,6 +32,7 @@ type AddressRow = {
 type WalletRow = {
   id: number
   mnemonic: string
+  kind?: string
 }
 
 function addressesEqual(a: string, b: string, chainId: number): boolean {
@@ -105,6 +107,19 @@ export async function resolveSigningKey(opts: {
   clearStoredPrivateKey?: boolean
 }): Promise<SigningMaterial> {
   const clearStored = opts.clearStoredPrivateKey !== false
+
+  let kind = opts.wallet.kind
+  if (kind == null) {
+    const row = await prisma.wallets.findFirst({
+      where: { id: opts.wallet.id },
+      select: { kind: true },
+    })
+    kind = row?.kind
+  }
+  if (isReceiveOnlyWalletKind(kind)) {
+    throw new Error(RECEIVE_ONLY_MESSAGE)
+  }
+
   const mnemonicUpgrade = decryptAndUpgrade(opts.wallet.mnemonic)
   if (mnemonicUpgrade.upgraded) {
     await prisma.wallets.update({
@@ -206,7 +221,7 @@ export async function resolveSigningKeyByAddressId(opts: {
       status: 1,
       ...(opts.storeId ? { store_id: opts.storeId } : {}),
     },
-    select: { id: true, mnemonic: true },
+    select: { id: true, mnemonic: true, kind: true },
   })
   if (!wallet) {
     throw new Error('Wallet not found')

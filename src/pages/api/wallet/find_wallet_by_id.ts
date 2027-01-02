@@ -54,7 +54,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           name: wallet.name,
           hasPassword,
           isBackup: wallet.is_backup,
+          kind: wallet.kind || 'hd',
+          hardwareVendor: wallet.hardware_vendor || '',
+          receiveOnly: wallet.kind === 'hardware' || wallet.kind === 'watch_only',
         },
+      })
+    }
+
+    if (wallet.kind === 'hardware' || wallet.kind === 'watch_only') {
+      return res.status(200).json({
+        message: 'Receive-only wallets have no mnemonic stored in CryptoPayServer',
+        result: false,
+        data: null,
       })
     }
 

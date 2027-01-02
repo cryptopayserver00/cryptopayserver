@@ -37,6 +37,8 @@ import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { AssetWalletType } from '@/utils/types'
 import { useHideSensitiveInfo } from '@/hooks/useHideSensitiveInfo'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
+import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
 
 function getSendPath(id: number): string | null {
   switch (id) {
@@ -70,6 +72,7 @@ function getSendPath(id: number): string | null {
 
 const AssetsToken = () => {
   const { t } = useTranslation()
+  const { receiveOnly } = useWalletReceiveOnly()
   const router = useRouter()
   const { chain, coin } = router.query
 
@@ -167,6 +170,12 @@ const AssetsToken = () => {
   const chainLabel = chainId ? FindChainNamesByChains(chainId) : ''
 
   const onClickSend = () => {
+    if (receiveOnly) {
+      setSnackSeverity('error')
+      setSnackMessage(t('wallets.receiveOnly.hint'))
+      setSnackOpen(true)
+      return
+    }
     if (!chainId) return
     const path = getSendPath(chainId)
     if (!path) {
@@ -221,6 +230,7 @@ const AssetsToken = () => {
 
   return (
     <PageShell className={cn(loading ? 'opacity-60 pointer-events-none' : '')}>
+      {receiveOnly ? <ReceiveOnlyHint className="mb-4" /> : null}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <Link href="/wallets/assets" className="hover:text-foreground hover:underline">
           {t('wallets.assets.tokenPage.breadcrumbAssets')}
@@ -237,7 +247,7 @@ const AssetsToken = () => {
         })}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onClickSend} className="gap-1.5">
+            <Button size="sm" onClick={onClickSend} className="gap-1.5" disabled={receiveOnly}>
               <ArrowUpRight className="h-4 w-4" />
               {t('wallets.chain.sendLabel')}
             </Button>

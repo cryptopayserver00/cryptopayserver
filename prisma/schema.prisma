@@ -635,17 +635,23 @@ model users {
 }
 
 model wallets {
-  id          Int      @id @default(autoincrement())
-  user_id     Int
-  store_id    Int
-  name        String
-  mnemonic    String
-  is_backup   Int
-  is_generate Int
-  password    String
-  status      Int
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  id               Int      @id @default(autoincrement())
+  user_id          Int
+  store_id         Int
+  name             String
+  mnemonic         String
+  /// hd | imported_pk | hardware | watch_only
+  kind             String   @default("hd")
+  /// ledger | trezor when kind=hardware
+  hardware_vendor  String   @default("")
+  /// Public derivation metadata only — never private keys or mnemonics.
+  hardware_meta    String   @default("") @db.LongText
+  is_backup        Int
+  is_generate      Int
+  password         String
+  status           Int
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
 
   @@index([user_id, store_id, status])
   @@index([store_id, status])

@@ -177,11 +177,11 @@ const GenerateWallet = () => {
           disabled={creating}
         />
         <WalletOptionCard
-          disabled
-          badge="Soon"
           title={t('wallets.setup.hardwareWallet')}
-          description="Generate or connect with a hardware device. Not available yet."
+          description={t('wallets.hardware.generateDesc')}
           icon={<HardDrive className="h-5 w-5" />}
+          onClick={() => router.push('/wallet/hardware')}
+          disabled={creating}
         />
       </div>
     </WalletSetupLayout>

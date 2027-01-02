@@ -83,6 +83,7 @@ function buildCsp(nonce: string): string {
     // Reown AppKit loads KHTeka from fonts.reown.com
     "font-src 'self' data: https://fonts.reown.com",
     "connect-src 'self' https: wss:",
+    "frame-src 'self' https://connect.trezor.io https://suite.trezor.io",
     "object-src 'none'",
     "frame-ancestors 'self'",
     "base-uri 'self'",

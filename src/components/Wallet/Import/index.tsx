@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useStorePresistStore, useWalletPresistStore } from '@/lib/store'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletOptionCard, WalletSetupLayout } from '../WalletSetupLayout'
+import { ReceiveOnlyHint } from '../ReceiveOnlyHint'
 
 const IMPORT_STEPS = ['Choose', 'Import', 'Secure']
 
@@ -47,30 +48,26 @@ const WalletImport = () => {
         <WalletOptionCard
           recommended
           title={t('wallets.setup.importMnemonicOrKey')}
-          description="Prefer a mnemonic (HD-only — private keys are derived at sign time). Single-chain private key import is also supported."
+          description={t('wallets.setup.importMnemonicOrKeyDesc')}
           icon={<FileKey2 className="h-5 w-5" />}
           onClick={() => router.push('/wallet/import/mnemonicphrase')}
         />
 
-        <div className="space-y-3 pt-2">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Coming soon
-          </p>
-          <WalletOptionCard
-            disabled
-            badge="Soon"
-            title="Hardware wallet"
-            description="Connect Ledger, Trezor, and similar devices without exposing keys to the server."
-            icon={<HardDrive className="h-5 w-5" />}
-          />
-          <WalletOptionCard
-            disabled
-            badge="Soon"
-            title="Watch-only wallet"
-            description="Track balances with a public address or xpub — no private keys required."
-            icon={<ShieldOff className="h-5 w-5" />}
-          />
-        </div>
+        <WalletOptionCard
+          title={t('wallets.setup.hardwareWallet')}
+          description={t('wallets.hardware.importDesc')}
+          icon={<HardDrive className="h-5 w-5" />}
+          onClick={() => router.push('/wallet/hardware')}
+        />
+
+        <WalletOptionCard
+          title={t('wallets.setup.watchOnly')}
+          description={t('wallets.watchOnly.importDesc')}
+          icon={<ShieldOff className="h-5 w-5" />}
+          onClick={() => router.push('/wallet/watch-only')}
+        />
+
+        <ReceiveOnlyHint />
       </div>
     </WalletSetupLayout>
   )

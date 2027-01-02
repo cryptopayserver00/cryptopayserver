@@ -30,6 +30,8 @@ import { GetImgSrcByCrypto } from '@/utils/qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { ChainWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
+import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 
 type Props = {
@@ -51,6 +53,7 @@ const UtxoChainWalletPage = ({
   getBlockchainAddressUrl,
 }: Props) => {
   const { t } = useTranslation()
+  const { receiveOnly } = useWalletReceiveOnly()
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<ChainWalletType[]>([])
   const [settingId, setSettingId] = useState<number>(0)
@@ -207,13 +210,17 @@ const UtxoChainWalletPage = ({
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      {receiveOnly ? <ReceiveOnlyHint className="mb-4" /> : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center">
           <Image src={chainSvg} alt="chain" width={44} height={44} className="h-11 w-11" />
           <h1 className="pl-2 text-xl font-semibold">{displayName}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => (window.location.href = sendHref)} disabled={loading}>
+          <Button
+            onClick={() => (window.location.href = sendHref)}
+            disabled={loading || receiveOnly}
+          >
             {t('wallets.chain.sendLabel')}
           </Button>
           <Button
@@ -226,7 +233,7 @@ const UtxoChainWalletPage = ({
           </Button>
           {showPrivateKeyButton && (
             <Button
-              disabled={loading}
+              disabled={loading || receiveOnly}
               onClick={() => (window.location.href = '/wallets/manage/privatekey')}
             >
               {t('wallets.chain.privateKey')}

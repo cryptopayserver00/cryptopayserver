@@ -95,6 +95,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         store_id: storeId,
         name: GetSecureRandomString(12),
         mnemonic: '',
+        kind: 'imported_pk',
         password: '',
         is_backup: 1,
         is_generate: 2,

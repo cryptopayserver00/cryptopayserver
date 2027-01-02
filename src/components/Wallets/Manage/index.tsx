@@ -26,6 +26,8 @@ type WalletSummary = {
   name: string
   hasPassword: boolean
   isBackup: boolean
+  receiveOnly: boolean
+  hardwareVendor: string
 }
 
 const Manage = () => {
@@ -112,6 +114,12 @@ const Manage = () => {
             name: response.data.name || t('wallets.manage.untitledWallet'),
             hasPassword: Boolean(response.data.hasPassword || response.data.password),
             isBackup: response.data.isBackup === 1 || response.data.isBackup === true,
+            receiveOnly: Boolean(
+              response.data.receiveOnly ||
+                response.data.kind === 'hardware' ||
+                response.data.kind === 'watch_only'
+            ),
+            hardwareVendor: String(response.data.hardwareVendor || ''),
           })
         } else {
           setSummary(null)
@@ -192,10 +200,21 @@ const Manage = () => {
                     ? t('wallets.manage.paymentPasswordOn')
                     : t('wallets.manage.noPaymentPassword')}
                 </Badge>
+                {summary.receiveOnly ? (
+                  <Badge className="border-transparent bg-slate-100 text-slate-700 hover:bg-slate-100">
+                    {t('wallets.receiveOnly.badge')}
+                    {summary.hardwareVendor ? ` · ${summary.hardwareVendor}` : ''}
+                  </Badge>
+                ) : null}
               </div>
+              {summary.receiveOnly ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {t('wallets.receiveOnly.hint')}
+                </p>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              {!summary.isBackup ? (
+              {!summary.isBackup && !summary.receiveOnly ? (
                 <Button asChild className="bg-teal-800 hover:bg-teal-700">
                   <Link href="/wallet/phrase/intro">{t('wallets.manage.backupNow')}</Link>
                 </Button>

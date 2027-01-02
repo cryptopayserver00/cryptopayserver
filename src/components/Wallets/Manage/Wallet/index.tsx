@@ -87,6 +87,7 @@ const ManageWallet = () => {
   const [walletName, setWalletName] = useState('')
   const [newWalletName, setNewWalletName] = useState('')
   const [isBackup, setIsBackup] = useState(false)
+  const [receiveOnly, setReceiveOnly] = useState(false)
   const [open, setOpen] = useState(false)
   const [blockchains, setBlockchains] = useState<BlockchainType[]>([])
   const [loading, setLoading] = useState(true)
@@ -140,6 +141,13 @@ const ManageWallet = () => {
     if (response.result && response.data) {
       setWalletName(response.data.name || '')
       setIsBackup(response.data.isBackup === 1 || response.data.isBackup === true)
+      setReceiveOnly(
+        Boolean(
+          response.data.receiveOnly ||
+            response.data.kind === 'hardware' ||
+            response.data.kind === 'watch_only'
+        )
+      )
     }
   }
 
@@ -337,6 +345,14 @@ const ManageWallet = () => {
         description={t('wallets.manage.wallet.description')}
       />
 
+      {receiveOnly ? (
+        <Alert className="mb-4">
+          <Info className="h-4 w-4" />
+          <AlertTitle>{t('wallets.receiveOnly.title')}</AlertTitle>
+          <AlertDescription>{t('wallets.receiveOnly.hint')}</AlertDescription>
+        </Alert>
+      ) : null}
+
       <Card>
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -373,15 +389,16 @@ const ManageWallet = () => {
               }}>
                 {t('wallets.manage.wallet.rename')}
               </Button>
-              {!isBackup ? (
+              {!receiveOnly && !isBackup ? (
                 <Button className="bg-teal-800 hover:bg-teal-700" asChild>
                   <Link href="/wallet/phrase/intro">{t('wallets.manage.wallet.backupWallet')}</Link>
                 </Button>
-              ) : (
+              ) : null}
+              {!receiveOnly && isBackup ? (
                 <Button variant="outline" asChild>
                   <Link href="/wallet/phrase/intro">{t('wallets.manage.wallet.viewBackup')}</Link>
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
 

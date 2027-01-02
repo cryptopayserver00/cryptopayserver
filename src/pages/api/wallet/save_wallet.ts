@@ -65,6 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         store_id: storeId,
         name: name,
         mnemonic: encryptSecret(walletAccount.mnemonic),
+        kind: 'hd',
         is_backup: 2,
         is_generate: walletAccount.isGenerate ? 1 : 2,
         password: '',

@@ -51,10 +51,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     const wallet = await prisma.wallets.findFirst({
       where: { id: walletId, user_id: session.userId, status: 1 },
-      select: { id: true, password: true, mnemonic: true, store_id: true },
+      select: { id: true, password: true, mnemonic: true, store_id: true, kind: true },
     })
     if (!wallet) {
       return forbidden(res)
+    }
+    if (wallet.kind === 'hardware' || wallet.kind === 'watch_only') {
+      return res.status(200).json({
+        message: 'Receive-only wallets do not store private keys in CryptoPayServer',
+        result: false,
+        data: null,
+      })
     }
     if (
       !(await requireAccountPassword(

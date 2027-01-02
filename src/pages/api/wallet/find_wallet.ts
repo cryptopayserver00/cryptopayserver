@@ -44,6 +44,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       orderBy: { id: 'desc' },
       select: {
         id: true,
+        kind: true,
+        hardware_vendor: true,
       },
     })
 
@@ -56,6 +58,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       result: true,
       data: {
         id: wallet.id,
+        kind: wallet.kind || 'hd',
+        hardwareVendor: wallet.hardware_vendor || '',
+        receiveOnly: wallet.kind === 'hardware' || wallet.kind === 'watch_only',
       },
     })
   } catch (e) {

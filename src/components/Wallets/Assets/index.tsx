@@ -32,6 +32,8 @@ import {
 import { PageHeader, PageShell } from '@/components/Layout/PageHeader'
 import TransactionDataGrid from '@/components/DataList/TransactionDataGrid'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
+import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
 import { SensitiveValue } from '@/components/Common/SensitiveValue'
 import NftsPanel from '@/components/Wallets/Assets/NftsPanel'
 import DefiPanel from '@/components/Wallets/Assets/DefiPanel'
@@ -112,6 +114,7 @@ function getSendPath(chainId: number): string | null {
 
 export default function MyAssets() {
   const { t } = useTranslation()
+  const { receiveOnly } = useWalletReceiveOnly()
   const [assetWallet, setAssetWallet] = useState<AssetWalletType>()
   const [chainName, setChainName] = useState<CHAINNAMES>(CHAINNAMES.BITCOIN)
   const [alignment, setAlignment] = useState<string>(WALLET_ITEM_TYPE.TOKENS)
@@ -209,6 +212,12 @@ export default function MyAssets() {
   }, [chainName, walletId, storeId, network, chainOptions])
 
   const onClickSend = () => {
+    if (receiveOnly) {
+      setSnackSeverity('error')
+      setSnackMessage(t('wallets.receiveOnly.hint'))
+      setSnackOpen(true)
+      return
+    }
     const chainId = FindChainIdsByChainNames(chainName)
     const path = getSendPath(chainId)
     if (!path) {
@@ -277,6 +286,7 @@ export default function MyAssets() {
 
   return (
     <PageShell className="max-w-7xl">
+      {receiveOnly ? <ReceiveOnlyHint className="mb-4" /> : null}
       <PageHeader
         title={t('wallets.assets.title')}
         description={t('wallets.assets.description')}
@@ -343,7 +353,7 @@ export default function MyAssets() {
                 <Copy className="h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             ) : null}
-            <Button size="sm" onClick={onClickSend} className="gap-1.5">
+            <Button size="sm" onClick={onClickSend} className="gap-1.5" disabled={receiveOnly}>
               <ArrowUpRight className="h-4 w-4" />
               {t('wallets.assets.send')}
             </Button>
@@ -586,7 +596,7 @@ export default function MyAssets() {
                 </Card>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Button className="h-16 flex-col gap-1" onClick={onClickSend}>
+                  <Button className="h-16 flex-col gap-1" onClick={onClickSend} disabled={receiveOnly}>
                     <ArrowUpRight className="h-4 w-4" />
                     <span className="text-xs">{t('wallets.assets.send')}</span>
                   </Button>

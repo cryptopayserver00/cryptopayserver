@@ -29,7 +29,7 @@ The hosted instance is [cryptopayserver.space](https://cryptopayserver.space). D
 ## Why CryptoPayServer?
 
 - One dashboard for UTXO, EVM, Solana, TRON, TON, and XRP settlements
-- Self-custody wallets (mnemonic / private key) — keys never leave your stack
+- Self-custody wallets (mnemonic / private key, or receive-only Ledger / Trezor) — keys never leave your stack
 - Merchant-ready: invoices, payment requests, pull payments, payouts, webhooks
 - Privacy-first — no telemetry, no third-party analytics baked in
 - MIT licensed and built to fork, extend, or embed behind your own storefront
@@ -60,6 +60,8 @@ Mainnet and testnet can be switched in the app. Chain coverage continues to grow
 ### Wallets
 
 - Generate or import wallets via mnemonic or private key
+- Connect Ledger or Trezor as a receive-only Bitcoin and Ethereum hardware wallet
+- Import a receive-only watch-only wallet from public addresses or xpubs
 - HD wallets derive signing keys at use time (no long-lived per-address private-key ciphertext)
 - Multi-chain address derivation from a single seed
 - Balances, fee estimation, and on-chain / Lightning sends; My Assets adds EVM NFT / DeFi / spending-cap views

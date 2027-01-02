@@ -174,6 +174,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           data: null,
         })
       }
+      const storeWallet = await prisma.wallets.findFirst({
+        where: { store_id: owned.store_id, status: 1 },
+        select: { kind: true },
+      })
+      if (storeWallet?.kind === 'hardware' || storeWallet?.kind === 'watch_only') {
+        return res.status(200).json({
+          message: 'Auto-send is unavailable for receive-only wallets',
+          result: false,
+          data: null,
+        })
+      }
     }
 
     if (Object.keys(updateData).length === 0) {

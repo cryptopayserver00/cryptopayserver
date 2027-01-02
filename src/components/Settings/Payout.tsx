@@ -29,9 +29,12 @@ import { FindChainNamesByChains } from '@/utils/web3'
 import { useShallow } from 'zustand/react/shallow'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
 import { GuideChecklist } from '@/components/Guide/GuideChecklist'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
+import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
 
 const Payout = () => {
   const { t } = useTranslation()
+  const { receiveOnly } = useWalletReceiveOnly()
   const [id, setId] = useState<number>(0)
   const [isConfigure, setIsConfigure] = useState<boolean>(false)
   const [configureChain, setConfigureChain] = useState<CHAINS>(CHAINS.BITCOIN)
@@ -130,6 +133,7 @@ const Payout = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      {receiveOnly ? <ReceiveOnlyHint /> : null}
       <GuideChecklist
         guideId="settings-payout"
         storeId={storeId}
@@ -236,8 +240,8 @@ const Payout = () => {
           <div className="flex items-start space-x-3 pt-2">
             <Switch
               id="auto-send"
-              checked={autoSend && payoutMode === 'eoa'}
-              disabled={payoutMode !== 'eoa'}
+              checked={autoSend && payoutMode === 'eoa' && !receiveOnly}
+              disabled={payoutMode !== 'eoa' || receiveOnly}
               onCheckedChange={setAutoSend}
               className="mt-0.5"
             />
@@ -246,7 +250,9 @@ const Payout = () => {
                 {t('settings.payout.eoaAutoSend')}
               </Label>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                {t('settings.payout.eoaAutoSendHint')}
+                {receiveOnly
+                  ? t('wallets.receiveOnly.hint')
+                  : t('settings.payout.eoaAutoSendHint')}
               </p>
             </div>
           </div>

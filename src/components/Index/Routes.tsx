@@ -21,6 +21,9 @@ import StorePublicPage from '@/components/Stores/PublicPage'
 import CreateWallet from '@/components/Wallet/Create'
 import WalletImport from '@/components/Wallet/Import'
 import GenerateWallet from '@/components/Wallet/Generate'
+import HardwareWalletConnect from '@/components/Wallet/Hardware'
+import WatchOnlyWalletImport from '@/components/Wallet/WatchOnly'
+import { HardwareReceiveOnlyGate } from '@/components/Wallet/HardwareReceiveOnlyGate'
 import SetPassword from '@/components/Wallet/SetPassword'
 import PhraseIntro from '@/components/Wallet/Phrase/Intro'
 import PhraseBackup from '@/components/Wallet/Phrase/Backup'
@@ -162,7 +165,11 @@ export const routes: RouteType[] = [
     path: '/wallets/bitcoin/send',
     name: 'BitcoinSend',
     title: 'BitcoinSend',
-    component: <BitcoinSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <BitcoinSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -172,7 +179,11 @@ export const routes: RouteType[] = [
     path: '/wallets/bitcoin/lightning',
     name: 'Lightning',
     title: 'Lightning',
-    component: <Lightning />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <Lightning />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -192,7 +203,11 @@ export const routes: RouteType[] = [
     path: '/wallets/send',
     name: 'WalletsSend',
     title: 'WalletsSend',
-    component: <WalletsSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <WalletsSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -222,7 +237,11 @@ export const routes: RouteType[] = [
     path: '/wallets/solana/send',
     name: 'SolanaSend',
     title: 'SolanaSend',
-    component: <SolanaSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <SolanaSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -252,7 +271,11 @@ export const routes: RouteType[] = [
     path: '/wallets/litecoin/send',
     name: 'LitecoinSend',
     title: 'LitecoinSend',
-    component: <LitecoinSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <LitecoinSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -272,7 +295,11 @@ export const routes: RouteType[] = [
     path: '/wallets/tron/send',
     name: 'TronSend',
     title: 'TronSend',
-    component: <TronSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <TronSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -292,7 +319,11 @@ export const routes: RouteType[] = [
     path: '/wallets/ton/send',
     name: 'TonSend',
     title: 'TonSend',
-    component: <TonSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <TonSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -312,7 +343,11 @@ export const routes: RouteType[] = [
     path: '/wallets/xrp/send',
     name: 'XrpSend',
     title: 'XrpSend',
-    component: <XrpSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <XrpSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -332,7 +367,11 @@ export const routes: RouteType[] = [
     path: '/wallets/bitcoincash/send',
     name: 'BitcoinCashSend',
     title: 'BitcoinCashSend',
-    component: <BitcoinCashSend />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <BitcoinCashSend />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -442,7 +481,11 @@ export const routes: RouteType[] = [
     path: '/wallets/manage/privatekey',
     name: 'ManagePrivateKey',
     title: 'Private Keys',
-    component: <ManagePrivateKey />,
+    component: (
+      <HardwareReceiveOnlyGate>
+        <ManagePrivateKey />
+      </HardwareReceiveOnlyGate>
+    ),
     enableSidebar: true,
     enableHomeHeader: true,
     enableHomeFooter: true,
@@ -663,6 +706,26 @@ export const routes: RouteType[] = [
     name: 'GenerateWallet',
     title: 'GenerateWallet',
     component: <GenerateWallet />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/wallet/hardware',
+    name: 'HardwareWalletConnect',
+    title: 'HardwareWalletConnect',
+    component: <HardwareWalletConnect />,
+    enableSidebar: false,
+    enableHomeHeader: true,
+    enableHomeFooter: true,
+    needLogin: true,
+  },
+  {
+    path: '/wallet/watch-only',
+    name: 'WatchOnlyWalletImport',
+    title: 'WatchOnlyWalletImport',
+    component: <WatchOnlyWalletImport />,
     enableSidebar: false,
     enableHomeHeader: true,
     enableHomeFooter: true,

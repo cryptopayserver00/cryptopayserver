@@ -35,8 +35,11 @@ import { useShallow } from 'zustand/react/shallow'
 import { EvmWalletType } from '@/utils/types'
 import { LoadingBlock } from '@/components/Common/LoadingBlock'
 import { parseNumericInputOr, toNumericInputValue } from '@/utils/number'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
+import { ReceiveOnlyHint } from '@/components/Wallet/ReceiveOnlyHint'
 
 const Ton = () => {
+  const { receiveOnly } = useWalletReceiveOnly()
   const [isSettings, setIsSettings] = useState<boolean>(false)
   const [wallet, setWallet] = useState<EvmWalletType[]>([])
   const [loading, setLoading] = useState(true)
@@ -187,6 +190,7 @@ const Ton = () => {
   return (
     <div>
       <div className="mx-auto max-w-screen-xl px-4">
+        {receiveOnly ? <ReceiveOnlyHint className="mt-6" /> : null}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-10">
           <div className="flex items-center gap-2">
             <Image src={TonSVG} alt="ton" width={50} height={50} className="h-12 w-12" />
@@ -195,7 +199,7 @@ const Ton = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              disabled={loading}
+              disabled={loading || receiveOnly}
               onClick={() => {
                 window.location.href = '/wallets/ton/send'
               }}
@@ -213,7 +217,7 @@ const Ton = () => {
               Receive
             </Button>
             <Button
-              disabled={loading}
+              disabled={loading || receiveOnly}
               onClick={() => {
                 window.location.href = '/wallets/manage/privatekey'
               }}

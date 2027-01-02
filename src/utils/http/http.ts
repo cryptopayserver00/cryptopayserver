@@ -113,6 +113,8 @@ export class Http {
   static update_name_by_wallet_id = this.baseApiPath + '/wallet/update_name_by_wallet_id'
   static save_wallet = this.baseApiPath + '/wallet/save_wallet'
   static save_wallet_by_private_key = this.baseApiPath + '/wallet/save_wallet_by_private_key'
+  static import_hardware_wallet = this.baseApiPath + '/wallet/import_hardware_wallet'
+  static import_watch_only_wallet = this.baseApiPath + '/wallet/import_watch_only_wallet'
   static find_wallet_balance_by_network =
     this.baseApiPath + '/wallet/find_wallet_balance_by_network'
   static find_wallet_balances_summary =

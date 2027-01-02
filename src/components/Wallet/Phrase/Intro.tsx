@@ -6,6 +6,7 @@ import { CheckCircle2, ShieldAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useStorePresistStore } from '@/lib/store'
+import { useWalletReceiveOnly } from '@/hooks/useWalletReceiveOnly'
 import { useShallow } from 'zustand/react/shallow'
 import { WalletSetupLayout } from '../WalletSetupLayout'
 
@@ -43,12 +44,17 @@ const PhraseIntro = () => {
       isStore: state.isStore,
     }))
   )
+  const { receiveOnly } = useWalletReceiveOnly()
 
   useEffect(() => {
     if (!isStore) {
       router.push('/stores/create')
+      return
     }
-  }, [isStore, router])
+    if (receiveOnly) {
+      router.push('/dashboard')
+    }
+  }, [isStore, receiveOnly, router])
 
   return (
     <WalletSetupLayout
